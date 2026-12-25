@@ -21,15 +21,26 @@ const { chromium } = require('playwright'), fs = require('fs'), path = require('
     for (const o of Object.keys(parts).sort()) node(o, Object.entries(parts[o]).map(([k, q]) => prim(k, q.p, q.n, q.t, q.i)), piv[o]);
     // 平滑行走碰撞面：不含台阶棱
     { const st = .25, p = [], n = [], t = [], ix = [], id = new Map(), at = (i, j) => { const k = i + ',' + j; if (id.has(k)) return id.get(k); const x = i * st, z = j * st; p.push(x, V.walkY(x, z), z); n.push(0, 1, 0); t.push(x, z); id.set(k, p.length / 3 - 1); return p.length / 3 - 1; }; for (let i = -160; i < 160; i++) for (let j = -360; j < 60; j++) if (V.walkSd((i + .5) * st, (j + .5) * st) < .2) ix.push(at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i, j), at(i + 1, j + 1), at(i + 1, j)); node('COL_walk', [prim('dark', p, n, t, ix)]); }
+    // 多层地面：每个体积一块碰撞面，留出楼梯洞；地下按可走范围铺
+    { const p = [], n = [], t = [], ix = [], quad = q => { const s = p.length / 3; q.forEach(c => { p.push(...c); n.push(0, 1, 0); t.push(c[0], c[2]); }); ix.push(s, s + 1, s + 2, s, s + 2, s + 3); };
+      const cell = (x, z, g, f, ok) => { if (ok(x + g / 2, z + g / 2)) quad([[x, f(x, z + g), z + g], [x + g, f(x + g, z + g), z + g], [x + g, f(x + g, z), z], [x, f(x, z), z]]); };
+      const st = V.under.find(u => u.stair), g = .2;
+      for (const v of V.vols) { const R = Math.hypot(v.w, v.d) / 2 + g, i0 = Math.floor((v.x - R) / g), i1 = Math.ceil((v.x + R) / g), j0 = Math.floor((v.z - R) / g), j1 = Math.ceil((v.z + R) / g); for (let i = i0; i < i1; i++) for (let j = j0; j < j1; j++) cell(i * g, j * g, g, (x, z) => V.volY(v, x, z), (x, z) => V.rectSd(v, x, z) < .02 && !V.inHole(v, x, z)); }
+      for (let i = -70; i < 90; i++) for (let j = -150; j < 12; j++) cell(i * g, j * g, g, V.underAt, (x, z) => V.underSd(x, z) < .12);
+      for (const q of V.CX.bank) quad([[q.x - .6, q.y, q.z + .3], [q.x + .6, q.y, q.z + .3], [q.x + .6, q.y, q.z - .3], [q.x - .6, q.y, q.z - .3]]);
+      node('COL_walk_layers', [prim('ground', p, n, t, ix)]); }
     node('MARK_X', null, [10, 0, 0]); node('MARK_Z', null, [0, 0, 10]);
     g.buffers.push({ byteLength: bytes }); const enc = new TextEncoder(); let js = enc.encode(JSON.stringify(g)); const jp = (4 - js.length % 4) % 4, J = new Uint8Array(js.length + jp).fill(32); J.set(js); const tot = 28 + J.length + bytes, O = new Uint8Array(tot), D = new DataView(O.buffer); D.setUint32(0, 0x46546C67, true); D.setUint32(4, 2, true); D.setUint32(8, tot, true); D.setUint32(12, J.length, true); D.setUint32(16, 0x4E4F534A, true); O.set(J, 20); let o = 20 + J.length; D.setUint32(o, bytes, true); D.setUint32(o + 4, 0x004E4942, true); o += 8; for (const c of chunks) { O.set(c, o); o += c.length; }
     let s = ''; for (let i = 0; i < O.length; i += 32768) s += String.fromCharCode(...O.subarray(i, i + 32768));
-    const L = { version: 9, note: 'right-handed, metres, +x east, -z north; use MARK_X / MARK_Z in the glb to map axes', spawn: { x: .5, y: R(V.walkY(.5, 5) ), z: 5 },
+    const L = { version: 10, note: 'right-handed, metres, +x east, -z north; use MARK_X / MARK_Z in the glb to map axes', spawn: { x: .5, y: R(V.walkY(.5, 5) ), z: 5 },
       lanes: Object.entries(V.LANES).map(([k, l]) => ({ id: k, name: l.name, tier: l.tier, length: R(l.len, 1), points: l.S.filter((q, i) => i % 3 === 0 || i === l.S.length - 1).map(q => ({ x: R(q.x), y: R(q.y), z: R(q.z), width: R(q.r * 2, 2), surface: V.isStair(k, q.s) ? 'stair' : l.surf })) })),
       yards: V.YARDS.map(y => ({ id: y.id, x: y.x, y: R(y.h), z: y.z, radius: y.r })),
       houses: V.B.map(b => ({ node: b.key, name: b.id || '', kind: b.kind, lane: b.lane || '', filler: !!b.infill, x: R(b.x), y: R(b.y), z: R(b.z), fx: R(b.nx, 4), fz: R(b.nz, 4), width: R(b.w, 2), depth: R(b.d, 2), eave: R(b.wall, 2) })),
       overpasses: V.OVER.map(o => ({ node: o.key, x: R(o.x), y: R(o.y), z: R(o.z), fx: R(o.nx, 4), fz: R(o.nz, 4), width: R(o.w, 2), depth: R(o.d, 2) })),
-      views: __dbg.VIEWS.map((v, i) => { const f = v.f(); return { id: 'V' + String(i + 1).padStart(2, '0'), name: v.n, x: R(f.x), y: R(V.walkY(f.x, f.z) + 1.6), z: R(f.z), dx: R(-Math.sin(f.yaw) * Math.cos(f.pitch), 4), dy: R(Math.sin(f.pitch), 4), dz: R(-Math.cos(f.yaw) * Math.cos(f.pitch), 4) }; }),
+      floors: V.vols.map(v => ({ x: R(v.x), z: R(v.z), fx: R(v.nx, 4), fz: R(v.nz, 4), width: R(v.w, 2), depth: R(v.d, 2), y0: R(v.y0), y1: R(v.y1), indoor: !!v.cover })),
+      doors: V.doors.map(d => ({ id: d.id, name: d.name, x: R(d.px), y: R(d.y), z: R(d.pz), fx: R(d.axis === 'x' ? d.F.nz : d.F.nx, 4), fz: R(d.axis === 'x' ? -d.F.nx : d.F.nz, 4), side: d.side, width: d.grate ? 1.35 : 1.2, height: d.grate ? 1.75 : 2.02 })),
+      links: V.links.map(l => ({ id: l.id, ax: R(l.a[0]), ay: R(l.a[1]), az: R(l.a[2]), bx: R(l.b[0]), by: R(l.b[1]), bz: R(l.b[2]) })),
+      views: __dbg.VIEWS.map((v, i) => { const f = v.f(); return { id: 'V' + String(i + 1).padStart(2, '0'), name: v.n, x: R(f.x), y: R((f.y ?? V.walkY(f.x, f.z)) + 1.6), z: R(f.z), dx: R(-Math.sin(f.yaw) * Math.cos(f.pitch), 4), dy: R(Math.sin(f.pitch), 4), dz: R(-Math.cos(f.yaw) * Math.cos(f.pitch), 4) }; }),
       lights: G.glow.map(q => ({ x: R(q.p[0]), y: R(q.p[1]), z: R(q.p[2]), color: '#' + q.c.toString(16).padStart(6, '0'), range: q.r, tv: !!q.tv })),
       fogZones: [{ id: 'base', x: 0, y: 0, z: 0, inner: 0, outer: 0, scale: 1 }, { id: 'stage', x: R(V.stage.x), y: 0, z: R(V.stage.z), inner: 3.4, outer: 7, scale: .42 }, { id: 'approach', x: .5, y: 0, z: 8, inner: 9, outer: 22, scale: .62 }],
       redSpots: __dbg.SPOTS.map(q => ({ x: R(q.x), y: R(q.y), z: R(q.z) })) };

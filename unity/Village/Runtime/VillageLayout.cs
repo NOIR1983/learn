@@ -7,7 +7,7 @@ namespace WuCun
     [Serializable] public class VillageLayout
     {
         public int version; public Pt spawn; public Lane[] lanes; public Yard[] yards; public House[] houses;
-        public House[] overpasses; public View[] views; public Lamp[] lights; public Zone[] fogZones; public Pt[] redSpots;
+        public House[] overpasses; public View[] views; public Lamp[] lights; public Zone[] fogZones; public Pt[] redSpots; public Floor[] floors; public Door[] doors; public Link[] links;
         [Serializable] public class Pt { public float x, y, z; }
         [Serializable] public class LanePoint { public float x, y, z, width; public string surface; }
         [Serializable] public class Lane { public string id, name, tier; public float length; public LanePoint[] points; }
@@ -15,6 +15,9 @@ namespace WuCun
         [Serializable] public class House { public string node, name, kind, lane; public bool filler; public float x, y, z, fx, fz, width, depth, eave; }
         [Serializable] public class View { public string id, name; public float x, y, z, dx, dy, dz; }
         [Serializable] public class Lamp { public float x, y, z, range; public string color; public bool tv; }
+        [Serializable] public class Floor { public float x, z, fx, fz, width, depth, y0, y1; public bool indoor; }
+        [Serializable] public class Door { public string id, name; public float x, y, z, fx, fz, side, width, height; }
+        [Serializable] public class Link { public string id; public float ax, ay, az, bx, by, bz; }
         [Serializable] public class Zone { public string id; public float x, y, z, inner, outer, scale; }
     }
 

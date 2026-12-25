@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 
 namespace WuCun
 {
-    /// 只用于走场验收的第一人称控制器，正式角色另做。WASD、鼠标、Shift 快走、C 蹲下。
+    /// 只用于走场验收的第一人称控制器，正式角色另做。WASD、鼠标、Shift 快走、C 蹲下，E 开门或下井。
     [RequireComponent(typeof(CharacterController))]
     public class VillageWalker : MonoBehaviour
     {
@@ -16,20 +16,21 @@ namespace WuCun
 
         void Update()
         {
-            Vector2 mv = Vector2.zero, ms = Vector2.zero; bool fast = false, low = false;
+            Vector2 mv = Vector2.zero, ms = Vector2.zero; bool fast = false, low = false, use = false;
 #if ENABLE_INPUT_SYSTEM
             var k = Keyboard.current; var m = Mouse.current;
             if (k != null)
             {
                 mv.x = (k.dKey.isPressed ? 1 : 0) - (k.aKey.isPressed ? 1 : 0); mv.y = (k.wKey.isPressed ? 1 : 0) - (k.sKey.isPressed ? 1 : 0);
-                fast = k.leftShiftKey.isPressed; low = k.cKey.isPressed;
+                fast = k.leftShiftKey.isPressed; low = k.cKey.isPressed; use = k.eKey.wasPressedThisFrame;
             }
             if (m != null) ms = m.delta.ReadValue();
 #else
             mv = new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
             ms = new Vector2(Input.GetAxis("Mouse X"), Input.GetAxis("Mouse Y")) * 10f;
-            fast = Input.GetKey(KeyCode.LeftShift); low = Input.GetKey(KeyCode.C);
+            fast = Input.GetKey(KeyCode.LeftShift); low = Input.GetKey(KeyCode.C); use = Input.GetKeyDown(KeyCode.E);
 #endif
+            if (use && Use()) return;
             transform.Rotate(0f, ms.x * look, 0f);
             pitch = Mathf.Clamp(pitch - ms.y * look, -80f, 80f);
             float h = low ? 1.05f : 1.7f; body.height = Mathf.MoveTowards(body.height, h, Time.deltaTime * 4f); body.center = Vector3.up * body.height * .5f;
@@ -37,6 +38,24 @@ namespace WuCun
             fall = body.isGrounded ? -2f : fall - 9.8f * Time.deltaTime;
             var v = Vector3.ClampMagnitude(transform.right * mv.x + transform.forward * mv.y, 1f) * (fast ? run : walk) * (low ? .55f : 1f);
             body.Move((v + Vector3.up * fall) * Time.deltaTime);
+        }
+
+        bool Use()
+        {
+            var p = transform.position;
+            foreach (var l in Object.FindObjectsOfType<VillageLink>())
+            {
+                Vector3 a = l.transform.TransformPoint(l.a), b = l.transform.TransformPoint(l.b);
+                bool na = Vector3.Distance(p, a) < 1.3f, nb = Vector3.Distance(p, b) < 1.3f; if (!na && !nb) continue;
+                body.enabled = false; transform.position = (na ? b : a) + Vector3.up * .1f; body.enabled = true; fall = 0f; return true;
+            }
+            foreach (var d in Object.FindObjectsOfType<VillageDoor>())
+            {
+                if (d.open || Vector3.Distance(p, d.transform.position) > 1.8f) continue;
+                if (d.CanOpen(p)) d.open = true; else Debug.Log("[雾村] 从里面闩着：" + d.name);
+                return false;
+            }
+            return false;
         }
     }
 }

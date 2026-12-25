@@ -33,8 +33,8 @@ namespace WuCun.EditorTools
                 string n = OwnerName(r.transform, geo.transform);
                 var ms = r.sharedMaterials; for (int i = 0; i < ms.Length; i++) if (ms[i] != null) ms[i] = Mat(ms[i], cache); r.sharedMaterials = ms;
                 // 路面只用平滑碰撞面，台阶棱不参与碰撞
-                if (n == "COL_walk") { r.enabled = false; go.AddComponent<MeshCollider>().sharedMesh = mf.sharedMesh; continue; }
-                if (n.StartsWith("H") || n == "WALL" || n == "PROP") go.AddComponent<MeshCollider>().sharedMesh = mf.sharedMesh;
+                if (n.StartsWith("COL_walk")) { r.enabled = false; go.AddComponent<MeshCollider>().sharedMesh = mf.sharedMesh; continue; }
+                if (n.StartsWith("H") || n.StartsWith("CX_") || n == "UNDER" || n == "PASS" || n == "WALL" || n == "PROP") go.AddComponent<MeshCollider>().sharedMesh = mf.sharedMesh;
                 GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.ContributeGI | StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic | StaticEditorFlags.ReflectionProbeStatic);
             }
             var lamps = Child(root, "Lights");
@@ -43,6 +43,16 @@ namespace WuCun.EditorTools
                 var go = Child(lamps, q.tv ? "电视" : "灯"); go.transform.localPosition = ax.To(q.x, q.y, q.z);
                 var li = go.AddComponent<Light>(); li.type = LightType.Point; li.range = q.range; li.intensity = 1.2f; Color c; if (ColorUtility.TryParseHtmlString(q.color, out c)) li.color = c;
             }
+            var doors = Child(root, "Doors");
+            foreach (var d in L.doors)
+            {
+                var go = Child(doors, "门_" + d.name); go.transform.localPosition = ax.To(d.x, d.y, d.z); go.transform.localRotation = Quaternion.LookRotation(ax.To(d.fx, 0, d.fz));
+                var hinge = Child(go, "Hinge"); hinge.transform.localPosition = Vector3.left * d.width * .5f;
+                var leaf = GameObject.CreatePrimitive(PrimitiveType.Cube); leaf.name = "Leaf"; leaf.transform.SetParent(hinge.transform, false); leaf.transform.localPosition = new Vector3(d.width * .5f, d.height * .5f, 0f); leaf.transform.localScale = new Vector3(d.width, d.height, .06f);
+                var dm = AssetDatabase.LoadAssetAtPath<Material>(Root + "/Materials/M_wood.mat"); if (dm != null) leaf.GetComponent<MeshRenderer>().sharedMaterial = dm;
+                var vd = go.AddComponent<VillageDoor>(); vd.hinge = hinge.transform; vd.inner = Vector3.forward * d.side; vd.openAngle = 100f * d.side;
+            }
+            foreach (var k in L.links) { var go = Child(doors, "通道_" + k.id); var vl = go.AddComponent<VillageLink>(); vl.a = ax.To(k.ax, k.ay, k.az); vl.b = ax.To(k.bx, k.by, k.bz); }
             var player = Child(root, "Walker"); player.transform.localPosition = ax.To(L.spawn.x, L.spawn.y + .1f, L.spawn.z); player.transform.localRotation = Quaternion.LookRotation(ax.To(0, 0, -1));
             var cc = player.AddComponent<CharacterController>(); cc.radius = .24f; cc.height = 1.7f; cc.center = Vector3.up * .85f; cc.stepOffset = .45f; cc.slopeLimit = 60f; cc.skinWidth = .02f;
             var eye = Child(player, "Eye"); eye.transform.localPosition = Vector3.up * 1.6f; var cam = eye.AddComponent<Camera>(); cam.nearClipPlane = .06f; cam.farClipPlane = 200f; cam.fieldOfView = 68f; cam.clearFlags = CameraClearFlags.SolidColor;
@@ -82,7 +92,7 @@ namespace WuCun.EditorTools
         static VillageLayout Load() { return JsonUtility.FromJson<VillageLayout>(File.ReadAllText(Root + "/layout.json")); }
         static GameObject Child(GameObject p, string n) { var g = new GameObject(n); g.transform.SetParent(p.transform, false); return g; }
         // 多材质部件可能被导入器拆成子物体，往上找到直属 Geometry 场景节点的那一层
-        static string OwnerName(Transform t, Transform top) { for (; t != null && t != top; t = t.parent) if (t.name.StartsWith("COL_") || t.name.StartsWith("OVER_") || t.name == "WALL" || t.name == "PATH" || t.name == "TERRAIN" || t.name == "PROP" || (t.name.Length > 5 && t.name[0] == 'H' && char.IsDigit(t.name[1]))) return t.name; return ""; }
+        static string OwnerName(Transform t, Transform top) { for (; t != null && t != top; t = t.parent) if (t.name.StartsWith("COL_") || t.name.StartsWith("OVER_") || t.name.StartsWith("CX_") || t.name == "UNDER" || t.name == "PASS" || t.name == "WALL" || t.name == "PATH" || t.name == "TERRAIN" || t.name == "PROP" || (t.name.Length > 5 && t.name[0] == 'H' && char.IsDigit(t.name[1]))) return t.name; return ""; }
 
         // 同名材质只建一次。之后直接改 Materials/M_xxx.mat，重建灰盒不会覆盖
         static Material Mat(Material src, Dictionary<string, Material> cache)

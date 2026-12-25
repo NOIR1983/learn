@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN"><head><meta charset="utf-8"><title>雾中老村 v9 示范</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>雾中老村 v10 示范</title>
 <meta name="claude:search" content="第一人称步行原型：一座挤在山坡上的中式夯土老村，雾很浓，巷子宽窄不一。可以自由走、自动走一遍、切换雾晨和夜晚、鸟瞰屋顶，并与上一版平面同比例对照。恐怖游戏地图白盒，步行模拟，walking simulator。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
@@ -16,15 +16,16 @@ button:hover{background:#303733}button[aria-pressed=true]{background:#8c3323;col
 .in #ui{opacity:1}.in #ui>*{pointer-events:auto}.r{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;max-width:100%}
 #lum{width:110px;accent-color:#c9c6ba;height:44px}label{display:flex;align-items:center;gap:8px;font-size:14px;flex:none;text-shadow:0 1px 3px #000}
 #say{position:fixed;left:50%;bottom:122px;transform:translateX(-50%);width:min(620px,92vw);text-align:center;text-shadow:0 1px 6px #000,0 0 2px #000;opacity:0;transition:opacity .9s;pointer-events:none}.in #say.on{opacity:1}
-#planbox{position:fixed;inset:0;background:#171c1af5;display:flex;flex-direction:column;padding:12px;gap:8px;z-index:2}#plan{flex:1;width:100%;min-height:0}
+#act{position:fixed;left:50%;top:58%;transform:translateX(-50%);background:#8c3323;color:#fff}#act:disabled{background:#1a1f1dcc;color:#b9b6aa}#planbox{position:fixed;inset:0;background:#171c1af5;display:flex;flex-direction:column;padding:12px;gap:8px;z-index:2}#plan{flex:1;width:100%;min-height:0}
 #planbox>div{display:flex;gap:16px;align-items:end;justify-content:space-between;flex-wrap:wrap}table{border-collapse:collapse;font-size:15px}td,th{padding:2px 14px 2px 0;text-align:left;font-weight:400}td:last-child{color:#e8957f}th{color:#a5a89e}
 #joy{position:fixed;display:none;width:96px;height:96px;margin:-48px;border:1px solid #e4e0d466;border-radius:50%;pointer-events:none}#joy i{position:absolute;inset:30px;border-radius:50%;background:#e4e0d466}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
 <canvas id="gl"></canvas>
 <div id="say" role="status"></div><div id="joy"><i></i></div>
+<button id="act" hidden></button>
 <div id="ui"><div class="r" id="views"></div><div class="r"><button id="auto" aria-pressed="false">自动走</button><button id="mode">入夜</button><button id="air" aria-pressed="false">鸟瞰</button><button id="planb" aria-pressed="false">对比 v7</button><button id="sound">静音</button><label>亮度<input id="lum" type="range" min=".5" max="2" step=".05" value="1"></label></div></div>
 <div id="planbox" hidden><canvas id="plan"></canvas><div><table id="nums"></table><button id="planx">回到村里</button></div></div>
-<div id="intro"><h1>雾中老村</h1><p>v9 示范。不是先摆房子再留路，而是房子一栋挤一栋，人从剩下的缝里往上爬。</p><p id="msg">正在起村……</p><div id="bar"><div id="fill"></div></div><div id="go" hidden><button id="walk">进村</button><button id="tour">自动走一遍</button></div></div>
-<script src="three.min.js"></script><script src="layout.js"></script><script src="textures.js"></script><script src="build.js"></script><script src="v7data.js"></script><script src="main.js"></script>
+<div id="intro"><h1>雾中老村</h1><p>v10 示范。巷子之外多了三座能穿的大屋、一条跨街阁道和一套地下水路，从井口下去，能从村口爬出来。</p><p id="msg">正在起村……</p><div id="bar"><div id="fill"></div></div><div id="go" hidden><button id="walk">进村</button><button id="tour">自动走一遍</button></div></div>
+<script src="three.min.js"></script><script src="layout.js"></script><script src="textures.js"></script><script src="build.js"></script><script src="depth.js"></script><script src="v7data.js"></script><script src="main.js"></script>
 </body></html>

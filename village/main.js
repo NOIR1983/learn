@@ -51,17 +51,20 @@
     air: { fog: 0x98a29e, den: .0058, hemi: 3.6, key: 2.4, ex: 1.35, flash: 0, sat: .82, glow: 0 },
   };
   let mode = 'dawn', air = false, flashOn = true;
-  const apply = () => { const m = MODES[air ? 'air' : mode]; scene.fog.color.set(m.fog); scene.fog.density = m.den; scene.background = scene.fog.color.clone().multiplyScalar(air ? 1 : 1.1); hemi.intensity = m.hemi; key.intensity = m.key; post.uniforms.ex.value = m.ex * bright; post.uniforms.sat.value = m.sat; post.uniforms.vig.value = air ? .25 : 1; flash.intensity = flashOn ? m.flash : 0; U.uFogK.value = air ? 0 : 1; };
+  let wellSky = null;
+  const apply = () => { const m = MODES[air ? 'air' : mode]; scene.fog.color.set(m.fog); scene.fog.density = m.den; scene.background = scene.fog.color.clone().multiplyScalar(air ? 1 : 1.1); if (wellSky) wellSky.material.color.copy(scene.background).multiplyScalar(.8); hemi.intensity = m.hemi; key.intensity = m.key; post.uniforms.ex.value = m.ex * bright; post.uniforms.sat.value = m.sat; post.uniforms.vig.value = air ? .25 : 1; flash.intensity = flashOn ? m.flash : 0; U.uFogK.value = air ? 0 : 1; };
   const size = () => { const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, 1.75) * scale; renderer.setPixelRatio(d); renderer.setSize(w, h, false); rt.setSize(w * d | 0, h * d | 0); cam.aspect = w / h; cam.fov = w < h ? 84 : 72; cam.updateProjectionMatrix(); };
 
   // ---------- 人 ----------
-  const P = { x: 0, z: 0, y: 0, yaw: 0, pitch: 0, bob: 0, crouch: 0, spd: 0 }, keys = {}, joy = { x: 0, y: 0 };
+  const P = { x: 0, z: 0, y: 0, yaw: 0, pitch: 0, bob: 0, crouch: 0, spd: 0, fy: 0, eye: 1.6, dark: 0 }, keys = {}, joy = { x: 0, y: 0 };
   let auto = false, autoS = 0, started = false, last = 0, stepAcc = 0;
   const route = ['main'].flatMap(k => LANES[k].S);
   { const l = route[route.length - 1]; let s = l.s; for (const z of [-73.5, -75.8, -77, -78.2]) { const p = route[route.length - 1]; s += Math.hypot(p.x, p.z - z); route.push({ x: 0, z, s }); } }
   const endS = route[route.length - 1].s, near = s => route.reduce((a, b) => Math.abs(b.s - s) < Math.abs(a.s - s) ? b : a);
   const lerpAt = s => { let i = route.findIndex(q => q.s >= s); if (i < 0) i = route.length - 1; if (!i) return route[0]; const a = route[i - 1], b = route[i], f = clamp((s - a.s) / (b.s - a.s || 1), 0, 1); return { x: mix(a.x, b.x, f), z: mix(a.z, b.z, f) }; };
   const at = (k, s, back, pitch = .04) => { const L = LANES[k].S, q = L.reduce((a, b) => Math.abs(b.s - s) < Math.abs(a.s - s) ? b : a), d = back ? -1 : 1; return { x: q.x, z: q.z, yaw: Math.atan2(-q.tx * d, -q.tz * d), pitch }; };
+  // 局部坐标里的机位：从 (x,z) 看向 (tx,tz)
+  const inn = (F, x, z, y, tx, tz, pitch = 0) => () => { const a = F.at(x, z), b = F.at(tx, tz); return { x: a[0], z: a[1], y, yaw: Math.atan2(a[0] - b[0], a[1] - b[1]), pitch }; }, { A, C, D, T } = V.CX;
   const VIEWS = [
     { n: '村口', f: () => at('main', 7, 0, .1), t: '进村前留了约 24 米直巷，两边一路收紧，隔着雾能看见尽头。这是进腹地前唯一能看远的地方。' },
     { n: '过街楼', f: () => at('main', 24.6, 0, .08), t: '房子骑在巷子上，净高 2.2 米。从亮处钻进暗处，再从暗处钻出来，这是最便宜的惊吓节拍。' },
@@ -73,24 +76,50 @@
     { n: '泥路', f: () => at('high', 34, 0, .05), t: '高台后面是踩出来的泥路，脚下时有时无几块石头。' },
     { n: '戏台', f: () => ({ x: 0, z: -69.5, yaw: 0, pitch: .06 }), t: '全村唯一的开阔处，只有 9 米见方。条凳全部背对戏台，朝着你进来的方向。' },
     { n: '台上回望', f: () => ({ x: V.stage.x, z: V.stage.z, yaw: Math.PI, pitch: -.12 }), t: '上台转身，雾在这里薄了一层，来路变成一片压下去的瓦。满场条凳都背对着你。' },
+    { n: '酒坊天井', f: inn(A, -4.2, -1.2, A.L0, -.4, -5.6, .22), t: '从夹墙巷进来是一楼，沿天井楼梯上去是二楼，二楼后门外就是上面那条主巷。' },
+    { n: '酒窖', f: inn(A, 3.9, -1.0, A.C, -3, -3.4, -.04), t: '酒坛排成弯路，挡视线也挡人。墙角那个洞通向蓄水池。' },
+    { n: '蓄水池', f: inn(T, -2.5, .2, -.1, 2.4, -.2, .02), t: '全村的水都从这儿过。一头通井底，一头通酒窖，一头通村口的排水口。' },
+    { n: '井底', f: () => ({ x: 13.3, z: -15.75, y: .1, yaw: .35, pitch: .95 }), t: '抬头是井口。按 E 可以爬上去，回到水井边。' },
+    { n: '跨街阁道', f: () => ({ x: V.CX.bx, z: -28.4, y: D.L, yaw: 0, pitch: -.12 }), t: '踩着主巷的头顶过去。板缝里能看见下面的路，下面的人也能听见你。' },
+    { n: '叠院天井', f: inn(C, -2.4, 1.2, C.L0, 2.6, -3, .32), t: '山坡大屋：一楼开在水圳巷，顶楼开门却是上面那条主巷，差了一层半山。' },
+    { n: '叠院阁楼', f: inn(C, -1.2, -3.4, C.L2, 3, -5.2, -.08), t: '老人给自己备好的寿材，家家都有，本来不吓人。门从里面闩着，开了就是一条近道。' },
   ];
-  const go = v => { P.x = v.x; P.z = v.z; P.yaw = v.yaw; P.pitch = v.pitch; P.y = V.walkY(P.x, P.z); };
+  const go = v => { P.x = v.x; P.z = v.z; P.yaw = v.yaw; P.pitch = v.pitch; P.y = P.fy = v.y ?? V.walkY(P.x, P.z); };
   const say = t => { $('say').textContent = t; $('say').classList.toggle('on', !!t); clearTimeout(say.t); say.t = setTimeout(() => $('say').classList.remove('on'), 9000); };
   const MARGIN = .24;
-  const blocked = (x, z) => V.walkSd(x, z) > -MARGIN || V.obst.some(o => Math.hypot(x - o.x, z - o.z) < o.r + MARGIN - .06);
+  // 多层行走：同一平面位置可能有几层地面，按当前脚高选
+  const footAt = (x, z, y) => { const f = V.floorAt(x, z, y, MARGIN); return f === null || V.obst.some(o => Math.hypot(x - o.x, z - o.z) < o.r + MARGIN - .06 && Math.abs((o.y ??= V.walkY(o.x, o.z)) - f) < 1.3) ? null : f; };
+  const tryTo = (x, z) => { const f = footAt(x, z, P.fy); if (f === null) return false; P.x = x; P.z = z; P.fy = f; return true; };
   const move = (dx, dz) => {
     const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / .12)); dx /= n; dz /= n;
     for (let i = 0; i < n; i++) {
-      if (!blocked(P.x + dx, P.z + dz)) { P.x += dx; P.z += dz; continue; }
-      let done = false; for (const a of [.35, -.35, .7, -.7, 1.05, -1.05, 1.35, -1.35]) { const c = Math.cos(a), s = Math.sin(a), k = Math.max(.25, c), x = P.x + (dx * c - dz * s) * k, z = P.z + (dx * s + dz * c) * k; if (!blocked(x, z)) { P.x = x; P.z = z; done = true; break; } } if (!done) break;
+      if (tryTo(P.x + dx, P.z + dz)) continue;
+      let done = false; for (const a of [.35, -.35, .7, -.7, 1.05, -1.05, 1.35, -1.35]) { const c = Math.cos(a), s = Math.sin(a), k = Math.max(.25, c), x = P.x + (dx * c - dz * s) * k, z = P.z + (dx * s + dz * c) * k; if (tryTo(x, z)) { done = true; break; } } if (!done) break;
     }
   };
+
+  // ---------- 门和井：单向捷径，从里面打开后两边都能走 ----------
+  const leaves = new Map(), doorLocal = d => { const dx = P.x - d.px, dz = P.z - d.pz, F = d.F; return d.axis === 'x' ? dx * F.nz - dz * F.nx : dx * F.nx + dz * F.nz; };
+  const mkDoors = () => G.leaf.forEach(d => {
+    const F = d.F, w = d.grate ? 1.35 : 1.2, h = d.grate ? 1.75 : 2.02, g = new THREE.Group(), hinge = new THREE.Group(), add = (sx, sy, sz, x, y, m) => { const ge = new THREE.BoxGeometry(sx, sy, sz); ge.setAttribute('color', new THREE.BufferAttribute(new Float32Array(ge.attributes.position.count * 3).fill(d.grate ? .12 : .42), 3)); const q = new THREE.Mesh(ge, M[m]); q.position.set(x, y, 0); hinge.add(q); };
+    if (d.grate) { for (let i = 0; i < 8; i++) add(.035, h, .035, .06 + i * (w - .12) / 7, h / 2, 'prop'); for (const y of [.3, 1.4]) add(w, .05, .05, w / 2, y, 'prop'); }
+    else { for (let i = 0; i < 4; i++) add(w / 4 - .012, h, .05, (i + .5) * w / 4, h / 2, 'wood'); for (const y of [.35, 1.6]) add(w - .1, .1, .1, w / 2, y, 'wood'); }
+    hinge.position.x = -w / 2; g.add(hinge); g.position.set(d.px, d.y, d.pz); g.rotation.y = Math.atan2(F.nx, F.nz) + (d.axis === 'x' ? Math.PI / 2 : 0); scene.add(g); leaves.set(d, hinge);
+  });
+  let hot = null; const act = $('act');
+  const findHot = () => {
+    for (const l of V.links) for (const [m, n, t] of [[l.a, l.b, l.down], [l.b, l.a, l.up]]) if (Math.hypot(P.x - m[0], P.z - m[2]) < 1.2 && Math.abs(P.fy - m[1]) < .9) return { t, go: () => { P.x = n[0]; P.z = n[2]; P.y = P.fy = n[1]; } };
+    for (const d of V.doors) { if (d.open || Math.hypot(P.x - d.px, P.z - d.pz) > 1.7 || Math.abs(P.fy - d.y) > 1.2) continue; const ok = doorLocal(d) * d.side > 0; return ok ? { t: '打开' + d.name, go: () => { d.open = true; say(d.name + '开了，以后两边都能走。'); } } : { t: '从里面闩着，这边打不开', no: 1 }; }
+    return null;
+  };
+  const use = () => { if (hot?.go) { step(); hot.go(); hot = null; } };
+  const doorTick = dt => { leaves.forEach((h, d) => h.rotation.y += ((d.open ? -1.75 * d.side : 0) - h.rotation.y) * Math.min(1, dt * 3)); hot = air || auto ? null : findHot(); const t = hot ? hot.t : ''; if (act.dataset.t !== t) { act.dataset.t = t; act.textContent = t + (hot?.go && !touch ? '（E）' : ''); act.hidden = !t; act.disabled = !hot?.go; } };
 
   // ---------- 红衣：只在你看不清的距离出现，看过一次就不在了 ----------
   const red = new THREE.Group(), SPOTS = [['main', 38], ['main', 66], ['main', 92], ['high', 34], ['ditch', 26]].map(([k, s]) => LANES[k].S.reduce((a, b) => Math.abs(b.s - s) < Math.abs(a.s - s) ? b : a)); let ri = 0, seen = 0;
   const redMesh = () => { const lam = (c) => { const m = new THREE.MeshStandardMaterial({ color: c, roughness: .95, transparent: true }); m.onBeforeCompile = s => Object.assign(s.uniforms, U); return m; }; const prof = [[.30, 0], [.27, .25], [.21, .75], [.17, 1.02], [.21, 1.28], [.15, 1.42], [.05, 1.47]].map(p => new THREE.Vector2(...p)), a = new THREE.Mesh(new THREE.LatheGeometry(prof, 18), lam(0x5e0f0c)); a.scale.z = .72; const h = new THREE.Mesh(new THREE.SphereGeometry(.115, 14, 12), lam(0x070707)); h.position.y = 1.56; h.scale.set(1, 1.18, 1.05); const hair = new THREE.Mesh(new THREE.CylinderGeometry(.09, .12, .5, 10), lam(0x070707)); hair.position.set(0, 1.3, .07); red.add(a, h, hair); for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(.05, .075, .62, 8), lam(0x5e0f0c)); m.position.set(s * .225, 1.02, 0); m.rotation.z = s * .09; red.add(m); } scene.add(red); };
   const redPlace = () => { const q = SPOTS[ri]; red.position.set(q.x, V.laneY(q.x, q.z), q.z); red.visible = true; seen = 0; };
-  const redTick = dt => { if (!red.children.length || air) return; const d = Math.hypot(red.position.x - P.x, red.position.z - P.z); if (red.visible) { const vx = (red.position.x - P.x) / d, vz = (red.position.z - P.z) / d, look = -Math.sin(P.yaw) * vx - Math.cos(P.yaw) * vz; if (d < 14 && look > .8) seen += dt; const o = clamp((d - 5.5) / 2.5, 0, 1); red.children.forEach(m => m.material.opacity = o); if (d < 5.6 || (seen > .8 && look < .3)) { red.visible = false; ri = (ri + 1) % SPOTS.length; } } else if (Math.hypot(SPOTS[ri].x - P.x, SPOTS[ri].z - P.z) > 16) redPlace(); };
+  const redTick = dt => { if (!red.children.length || air) return; const d = Math.hypot(red.position.x - P.x, (red.position.y - P.y) * 1.5, red.position.z - P.z); if (red.visible) { const vx = (red.position.x - P.x) / d, vz = (red.position.z - P.z) / d, look = -Math.sin(P.yaw) * vx - Math.cos(P.yaw) * vz; if (d < 14 && look > .8) seen += dt; const o = clamp((d - 5.5) / 2.5, 0, 1); red.children.forEach(m => m.material.opacity = o); if (d < 5.6 || (seen > .8 && look < .3)) { red.visible = false; ri = (ri + 1) % SPOTS.length; } } else if (Math.hypot(SPOTS[ri].x - P.x, SPOTS[ri].z - P.z) > 16) redPlace(); };
 
   // ---------- 声音：风、脚步、很远的水 ----------
   let ac = null, wind, mute = false;
@@ -104,7 +133,7 @@
     const draw = (ox, oy, cx, cz, title, f) => { g.save(); g.translate(ox + pw / 2, oy + ph / 2 + 14); g.scale(k, k); g.translate(-cx, -cz); f(); g.restore(); g.fillStyle = '#e4e0d4'; g.font = '16px sans-serif'; g.textAlign = 'center'; g.fillText(title, ox + pw / 2, oy + 22); };
     const poly = (p, col) => { g.fillStyle = col; g.beginPath(); p.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.fill(); };
     draw(0, 0, 0, -56, 'v7：18 栋，房子之间是空地', () => { g.strokeStyle = '#b9a67a'; V7.street.forEach((q, i) => { if (!i) return; const p = V7.street[i - 1]; g.lineWidth = q[2]; g.lineCap = 'round'; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke(); }); V7.polys.forEach(p => poly(p, '#7d8480')); });
-    draw(side ? pw : 0, side ? 0 : ph, -1, -39, `v9：${V.B.length} 个体量，红色巷子只容一人`, () => { S.forEach(q => { g.fillStyle = q.lane && LANES[q.lane].tier === 'one' ? '#e0563c' : q.lane && LANES[q.lane].tier === 'mid' ? '#a08f68' : '#d9c48f'; g.beginPath(); g.arc(q.x, q.z, q.r, 0, 7); g.fill(); }); V.B.forEach(b => poly(V.corners(b), b.id || b.kind === 'stage' ? '#54706e' : b.infill ? '#5e6562' : '#7d8480')); V.OVER.forEach(b => poly(V.corners(b), '#c9cfc8aa')); g.fillStyle = '#fff'; g.beginPath(); g.arc(P.x, P.z, .9, 0, 7); g.fill(); });
+    draw(side ? pw : 0, side ? 0 : ph, -1, -39, `v10：红=险路，蓝=地下，黄=能进的多层屋`, () => { S.forEach(q => { g.fillStyle = q.lane && LANES[q.lane].tier === 'one' ? '#e0563c' : q.lane && LANES[q.lane].tier === 'mid' ? '#a08f68' : '#d9c48f'; g.beginPath(); g.arc(q.x, q.z, q.r, 0, 7); g.fill(); }); V.B.forEach(b => poly(V.corners(b), b.id || b.kind === 'stage' ? '#54706e' : b.infill ? '#5e6562' : '#7d8480')); V.OVER.forEach(b => poly(V.corners(b), '#c9cfc8aa')); V.vols.forEach(v => { if (v.cover) poly(V.corners(v), v.bridge ? '#e8c04a' : '#b8923a66'); }); V.under.forEach(u => { if (u.c) { g.fillStyle = '#4b8fc4'; g.beginPath(); g.arc(u.x, u.z, u.r, 0, 7); g.fill(); } else poly(V.corners(u), '#4b8fc4aa'); }); g.fillStyle = '#fff'; g.beginPath(); g.arc(P.x, P.z, .9, 0, 7); g.fill(); });
     g.strokeStyle = g.fillStyle = '#e4e0d4'; g.lineWidth = 2; g.beginPath(); g.moveTo(16, h - 14); g.lineTo(16 + 20 * k, h - 14); g.stroke(); g.textAlign = 'left'; g.font = '13px sans-serif'; g.fillText('20 米', 16, h - 21);
   };
 
@@ -117,13 +146,14 @@
       let f = (keys.w ? 1 : 0) - (keys.s ? 1 : 0) - joy.y, r = (keys.d ? 1 : 0) - (keys.a ? 1 : 0) + joy.x; const l = Math.hypot(f, r); if (l > 1) { f /= l; r /= l; }
       if (l > .1 && auto) setAuto(false);
       P.crouch += ((keys.c ? 1 : 0) - P.crouch) * Math.min(1, dt * 9); const v = (keys.shift ? 3.3 : 1.65) * (1 - .45 * P.crouch), ox = P.x, oz = P.z;
-      if (auto) { autoS += dt * 1.25; if (autoS > endS + 7) { setAuto(false); say(VIEWS[VIEWS.length - 1].t); } const q = lerpAt(autoS), a = lerpAt(autoS + 2.6); P.x = q.x; P.z = q.z; const ty = autoS > endS - .4 ? Math.PI : Math.atan2(-(a.x - q.x), -(a.z - q.z)); let dy = ty - P.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); P.yaw += dy * Math.min(1, dt * 2.1); P.pitch += (.06 + .05 * Math.sin(now / 2600) - P.pitch) * dt; }
+      if (auto) { autoS += dt * 1.25; if (autoS > endS + 7) { setAuto(false); say(VIEWS[VIEWS.length - 1].t); } const q = lerpAt(autoS), a = lerpAt(autoS + 2.6); P.x = q.x; P.z = q.z; P.fy = V.walkY(P.x, P.z); const ty = autoS > endS - .4 ? Math.PI : Math.atan2(-(a.x - q.x), -(a.z - q.z)); let dy = ty - P.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); P.yaw += dy * Math.min(1, dt * 2.1); P.pitch += (.06 + .05 * Math.sin(now / 2600) - P.pitch) * dt; }
       else if (l > .05) { const s = Math.sin(P.yaw), c = Math.cos(P.yaw); move((-s * f + c * r) * v * dt, (-c * f - s * r) * v * dt); }
       const moved = Math.hypot(P.x - ox, P.z - oz); P.bob += moved * 4.3; stepAcc += moved; if (stepAcc > .74) { stepAcc = 0; step(); }
-      const gy = V.walkY(P.x, P.z); P.y += (gy - P.y) * Math.min(1, dt * 9);
-      cam.position.set(P.x + Math.cos(P.yaw) * Math.sin(P.bob / 2) * .012, P.y + mix(1.6, .95, P.crouch) + Math.sin(P.bob) * .022, P.z); cam.rotation.set(P.pitch + .003 * Math.sin(now / 1700), P.yaw, .004 * Math.sin(P.bob / 2) + .003 * Math.sin(now / 2300));
+      P.y += (P.fy - P.y) * Math.min(1, dt * 9); doorTick(dt);
+      const hr = G.headroom(P.x, P.z, P.fy), dk = G.indoor(P.x, P.y + 1.4, P.z), eye = Math.min(mix(1.6, .95, P.crouch), hr === null ? 9 : hr - .2); P.eye += (eye - P.eye) * Math.min(1, dt * 8); P.dark += ((hr !== null ? 1 : dk === null ? 0 : clamp(1.1 - dk * 1.8, 0, .6)) - P.dark) * Math.min(1, dt * (window.__snap ? 60 : 2.5)); flash.intensity = flashOn ? Math.max(MODES[mode].flash, P.dark * 15) : 0;
+      cam.position.set(P.x + Math.cos(P.yaw) * Math.sin(P.bob / 2) * .012, P.y + P.eye + Math.sin(P.bob) * .022, P.z); cam.rotation.set(P.pitch + .003 * Math.sin(now / 1700), P.yaw, .004 * Math.sin(P.bob / 2) + .003 * Math.sin(now / 2300));
       // 雾是关卡工具：两处远眺变薄，屋里几乎没有，巷子里封死
-      const se = Math.hypot(P.x - V.stage.x, P.z - V.stage.z), rh = V.rects[V.rects.length - 2], dr = Math.hypot(P.x - rh.x, P.z - rh.z), base = MODES[mode].den, want = base * Math.min(mix(.42, 1, smooth(3.4, 7, se)), mix(.62, 1, smooth(-4, -14, P.z)), mix(.25, 1, smooth(3.4, 6.5, dr)));
+      const se = Math.hypot(P.x - V.stage.x, P.z - V.stage.z), rh = V.rects[V.rects.length - 2], dr = Math.hypot(P.x - rh.x, P.z - rh.z), base = MODES[mode].den, want = base * Math.min(mix(.42, 1, smooth(3.4, 7, se)), mix(.62, 1, smooth(-4, -14, P.z)), mix(.25, 1, smooth(3.4, 6.5, dr)), mix(1, .3, clamp(P.dark * 1.6, 0, 1)));
       scene.fog.density += (want - scene.fog.density) * Math.min(1, dt * (window.__snap ? 60 : 1.4));
       redTick(dt); if (ac) { wind.gain.value = .17 + .1 * Math.sin(now / 3100) + .05 * Math.sin(now / 1130); audio.f.frequency.value = 230 + 90 * Math.sin(now / 4700); }
     }
@@ -145,9 +175,10 @@
   $('views').onclick = e => { const i = e.target.dataset.i; if (i === undefined) return; setAir(false); setAuto(false); setPlan(false); go(VIEWS[i].f()); say(VIEWS[i].t); e.target.blur(); };
   $('auto').onclick = e => { setAir(false); setPlan(false); setAuto(!auto); e.currentTarget.blur(); }; $('air').onclick = e => { setPlan(false); setAuto(false); setAir(!air); e.currentTarget.blur(); }; $('mode').onclick = e => { setMode(mode === 'dawn' ? 'night' : 'dawn'); e.currentTarget.blur(); }; $('planb').onclick = () => setPlan($('planbox').hidden); $('planx').onclick = () => setPlan(false);
   $('sound').onclick = e => { mute = !mute; if (audio.m) audio.m.gain.value = mute ? 0 : .8; e.currentTarget.textContent = mute ? '开声音' : '静音'; e.currentTarget.blur(); };
+  act.onclick = () => { use(); act.blur(); };
   $('lum').oninput = e => { bright = +e.target.value; apply(); };
   const KM = { KeyW: 'w', ArrowUp: 'w', KeyS: 's', ArrowDown: 's', KeyA: 'a', ArrowLeft: 'a', KeyD: 'd', ArrowRight: 'd', ShiftLeft: 'shift', ShiftRight: 'shift', KeyC: 'c' };
-  addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || !started) return; if (e.code === 'Escape') return setPlan(false); if (e.target.matches?.('input,button') && !KM[e.code]) return; if (KM[e.code]) { if (e.target.id === 'lum') return; keys[KM[e.code]] = 1; e.preventDefault(); } if (e.code === 'KeyF') { flashOn = !flashOn; apply(); } if (e.code === 'KeyN') $('mode').click(); if (e.code === 'KeyM') $('planb').click(); });
+  addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || !started) return; if (e.code === 'Escape') return setPlan(false); if (e.target.matches?.('input,button') && !KM[e.code]) return; if (KM[e.code]) { if (e.target.id === 'lum') return; keys[KM[e.code]] = 1; e.preventDefault(); } if (e.code === 'KeyE') use(); if (e.code === 'KeyF') { flashOn = !flashOn; apply(); } if (e.code === 'KeyN') $('mode').click(); if (e.code === 'KeyM') $('planb').click(); });
   addEventListener('keyup', e => { if (KM[e.code]) keys[KM[e.code]] = 0; }); addEventListener('blur', () => { for (const k in keys) keys[k] = 0; });
   const look = (dx, dy, k) => { if (air) { orb -= dx * .005; orbEl = clamp(orbEl + dy * .004, .15, 1.5); } else { if (auto) setAuto(false); P.yaw -= dx * k; P.pitch = clamp(P.pitch - dy * k, -1.35, 1.4); } };
   addEventListener('mousemove', e => { if (document.pointerLockElement === cv) look(e.movementX, e.movementY, .0021); });
@@ -164,13 +195,15 @@
     mats(); for (const k in G.geo) { if (!M[k]) { console.warn('no material', k); continue; } const m = new THREE.Mesh(G.geo[k], M[k]); m.matrixAutoUpdate = false; scene.add(m); }
     const hc = document.createElement('canvas'); hc.width = hc.height = 128; const hg = hc.getContext('2d'), gr = hg.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, '#fff'); gr.addColorStop(.25, '#777'); gr.addColorStop(1, '#000'); hg.fillStyle = gr; hg.fillRect(0, 0, 128, 128); const ht = new THREE.CanvasTexture(hc);
     G.glow.forEach(g => { const m = new THREE.Mesh(new THREE.PlaneGeometry(g.s * 2, g.s * 2), new THREE.MeshBasicMaterial({ map: ht, color: g.c, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); m.position.set(...g.p); scene.add(m); halos.push(m); });
-    redMesh(); redPlace(); apply(); size(); go(VIEWS[0].f()); cam.position.set(P.x, P.y + 1.6, P.z); cam.rotation.set(P.pitch, P.yaw, 0);
-    const m = V.metrics(); window.__m = m; const T = [['建筑覆盖率', '38%', Math.round(m.cover * 100) + '%'], ['街上视距（中位）', '16.8 米', m.sight.toFixed(1) + ' 米'], ['每处最远能看到（中位）', '60 米以上', Math.round(m.far) + ' 米'], ['主巷净宽', '5.6 米', m.wideW[0].toFixed(1) + '～' + m.wideW[2].toFixed(1) + ' 米'], ['只容一人的险路', '无', Math.round(m.one) + ' 米，宽 ' + m.oneW[0].toFixed(1) + '～' + m.oneW[1].toFixed(1) + ' 米'], ['村口到戏台抬升', '4.2 米', m.rise.toFixed(1) + ' 米']];
-    $('nums').innerHTML = '<tr><th></th><th>v7</th><th>v9</th></tr>' + T.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
-    requestAnimationFrame(frame); $('bar').hidden = true; $('go').hidden = false; $('msg').textContent = touch ? '左手拖动走路，右手拖动看。' : 'WASD 走，鼠标看，Shift 快走，C 蹲下。'; window.__ready = 1;
+    // 井口天光：地下唯一能看见天的地方
+    wellSky = new THREE.Mesh(new THREE.CircleGeometry(.5, 32), new THREE.MeshBasicMaterial({ fog: false })); wellSky.rotation.x = Math.PI / 2; wellSky.position.set(13.25, 2.62, -16.15); scene.add(wellSky);
+    mkDoors(); redMesh(); redPlace(); apply(); size(); go(VIEWS[0].f()); cam.position.set(P.x, P.y + 1.6, P.z); cam.rotation.set(P.pitch, P.yaw, 0);
+    const m = V.metrics(); window.__m = m; const T = [['建筑覆盖率', '38%', Math.round(m.cover * 100) + '%'], ['街上视距（中位）', '16.8 米', m.sight.toFixed(1) + ' 米'], ['每处最远能看到（中位）', '60 米以上', Math.round(m.far) + ' 米'], ['主巷净宽', '5.6 米', m.wideW[0].toFixed(1) + '～' + m.wideW[2].toFixed(1) + ' 米'], ['只容一人的险路', '无', Math.round(m.one) + ' 米，宽 ' + m.oneW[0].toFixed(1) + '～' + m.oneW[1].toFixed(1) + ' 米'], ['村口到戏台抬升', '4.2 米', m.rise.toFixed(1) + ' 米'], ['能走的最低处到最高处', '4.2 米', (V.stage.eye - 1.6 - Math.min(...V.under.map(u => u.y0)) ).toFixed(1) + ' 米'], ['单向捷径门', '0', V.doors.length + ' 处，另有一口能下的井']];
+    $('nums').innerHTML = '<tr><th></th><th>v7</th><th>v10</th></tr>' + T.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+    requestAnimationFrame(frame); $('bar').hidden = true; $('go').hidden = false; $('msg').textContent = touch ? '左手拖动走路，右手拖动看。' : 'WASD 走，鼠标看，Shift 快走，C 蹲下，E 开门或下井。'; window.__ready = 1;
   };
   const start = a => { if (started) return; started = true; document.body.classList.add('in'); audio(); if (a) setAuto(true); say(VIEWS[0].t); };
   $('walk').onclick = () => start(false); $('tour').onclick = () => start(true);
   let i = 0; const next = () => { if (i >= tasks.length) return finish(); $('msg').textContent = tasks[i][0] + '……'; $('fill').style.width = i / tasks.length * 100 + '%'; setTimeout(() => { tasks[i++][1](); next(); }, 16); }; next();
-  window.__dbg = { SPOTS, P, go, VIEWS, setMode, setAir, start, cam, at, setAuto, G, blocked, move, renderer, setPlan, red };
+  window.__dbg = { SPOTS, P, go, VIEWS, setMode, setAir, start, cam, at, setAuto, G, footAt, use, findHot, move, renderer, setPlan, red };
 }

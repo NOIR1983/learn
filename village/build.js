@@ -191,6 +191,7 @@ const G = {};
     if (dep > 0) for (let k = 0; k < 2; k++) branch(a, d.clone().add(v3(rr(-.8, .8), rr(-.1, .5), rr(-.8, .8))).normalize(), len * rr(.6, .8), r * rr(.55, .75), dep - 1, tint);
   };
 
+  G.kit = { surf, quad, box, tube, pot, card, roof, v3, K };
   G.steps = [
     ['砌石阶', () => {
       for (const k in LANES) {
@@ -225,7 +226,7 @@ const G = {};
       }
       for (const y of YARDS) for (let x = -y.r - .2; x < y.r + .4; x += .62) for (let z = -y.r - .2; z < y.r + .4; z += .5) { if (Math.hypot(x, z) > y.r + .3) continue; const c = rr(.7, 1.1), X = y.x + x + rr(-.03, .03), Z = y.z + z + rr(-.03, .03), h = y.h + rr(-.03, .015) + .015, w = rr(.27, .3), d = rr(.21, .24); quad('pave', [X - w, h, Z + d], [X + w, h + rr(-.01, .01), Z + d], [X + w, h, Z - d], [X - w, h, Z - d], [c, c, c], ID, (u, v) => [u * .35 + X, v * .3 + Z]); }
     }],
-    ['夯土起墙，上瓦', () => { B.forEach((b, i) => { b.key = `H${String(i).padStart(3, '0')}_${b.kind}`; G.owner = b.key; house(b); }); OVER.forEach((o, i) => { o.key = G.owner = `OVER_${i}`; over(o); }); }],
+    ['夯土起墙，上瓦', () => { B.forEach((b, i) => { if (b.kind === 'cx') { b.key = 'CX_' + b.cx; return; } b.key = `H${String(i).padStart(3, '0')}_${b.kind}`; G.owner = b.key; house(b); }); OVER.forEach((o, i) => { o.key = G.owner = `OVER_${i}`; over(o); }); }],
     ['封死巷子两侧', () => {
       const key = p => p[0].toFixed(2) + ',' + p[1].toFixed(2), from = new Map(), ends = new Set(); segs.forEach(q => { from.set(key(q.a), q); ends.add(key(q.b)); });
       const used = new Set(), chains = [], walk = q => { const c = []; while (q && !used.has(q)) { used.add(q); c.push(q); q = from.get(key(q.b)); } if (c.length) chains.push(c); };
@@ -249,12 +250,13 @@ const G = {};
         }
       }
     }],
+    ['挖地窖、搭阁楼', () => G.depth()],
     ['铺山坡', () => {
-      surf('ground', 40, 40, (u, v) => { const x = mix(-320, 320, u), z = mix(280, -360, v); return [x, H(x, z) - 2.5, z]; }, (u, v, q) => [q[0] / 3, q[2] / 3], [.9, .95, .8]);
+      surf('ground', 40, 40, (u, v) => { const x = mix(-320, 320, u), z = mix(280, -360, v); return [x, H(x, z) - 2.5, z]; }, (u, v, q) => [q[0] / 3, q[2] / 3], [.9, .95, .8], undefined, (u, v) => { const x = mix(-320, 320, u), z = mix(280, -360, v); return x > -80 && x < 80 && z > -120 && z < 40; });
       const x0 = -100, x1 = 98, z0 = -140, z1 = 60, g = 1, nx = Math.round((x1 - x0) / g), nz = Math.round((z1 - z0) / g);
-      const hy = (x, z) => { const s = laneSd(x, z); let y = s < 1 ? mix(laneY(x, z) - .17, H(x, z) - .08, smooth(.15, .9, s)) : H(x, z) - .08; if (z > 0) y -= 1.35 * smooth(2.1, 1.2, Math.abs(z - 4.2 - .6 * Math.sin(x * .3))); for (const b of B) if ((b.open || b.kind === 'stage') && rectSd(b, x, z) < .8) y = Math.min(y, b.y - .3); return y; };
+      const hy = (x, z) => { const s = laneSd(x, z); let y = s < 1 ? mix(laneY(x, z) - .17, H(x, z) - .08, smooth(.15, .9, s)) : H(x, z) - .08; if (z > 0) y -= 1.35 * smooth(2.1, 1.2, Math.abs(z - 4.2 - .6 * Math.sin(x * .3))); for (const b of B) if ((b.open || b.kind === 'stage') && rectSd(b, x, z) < .8) y = Math.min(y, b.y - .3); y = G.dig(x, z, y); return y; };
       G.hy = hy;
-      surf('ground', nx, nz, (u, v) => { const x = mix(x0, x1, u), z = mix(z1, z0, v); return [x, hy(x, z), z]; }, (u, v, q) => [q[0] / 3, q[2] / 3], [.9, .95, .8]);
+      surf('ground', nx, nz, (u, v) => { const x = mix(x0, x1, u), z = mix(z1, z0, v); return [x, hy(x, z), z]; }, (u, v, q) => [q[0] / 3, q[2] / 3], [.9, .95, .8], undefined, (u, v) => { const x = mix(x0, x1, u), z = mix(z1, z0, v); return Math.abs(x - 3.9) < 1.1 && z > -.4 && z < 2 || V.B.some(b => b.kind === 'cx' && b.cx !== 'D' && rectSd(b, x, z) < -.75); });
       for (const R of V.B.filter(b => b.open)) { /* 室内地面已单独铺 */ }
       quad('water', [-40, H(0, 4.2) - .75, 7.4], [40, H(0, 4.2) - .75, 7.4], [40, H(0, 4.2) - .75, 1.4], [-40, H(0, 4.2) - .75, 1.4], [1, 1, 1]);
     }],
@@ -299,7 +301,7 @@ const G = {};
       const g = .3, x0 = -46, z0 = -94, nx = 310, nz = 346, bot = new Float32Array(nx * nz).fill(1e3), top = new Float32Array(nx * nz).fill(-1e3);
       const fill = (o, w, zb, zf, fn) => { const R = Math.hypot(w / 2, Math.max(zb, zf)); for (let j = Math.max(0, Math.floor((o.z - R - z0) / g)); j < Math.min(nz, (o.z + R - z0) / g); j++) for (let i = Math.max(0, Math.floor((o.x - R - x0) / g)); i < Math.min(nx, (o.x + R - x0) / g); i++) { const dx = x0 + (i + .5) * g - o.x, dz = z0 + (j + .5) * g - o.z, lx = dx * o.nz - dz * o.nx, lz = dx * o.nx + dz * o.nz; if (Math.abs(lx) < w / 2 && lz < zf && lz > -zb) { const [a, b] = fn(lx, lz), k = j * nx + i; if (a < bot[k]) bot[k] = a; if (b > top[k]) top[k] = b; } } };
       for (const r of G.roofs) fill(r.b, r.w, r.zb, r.zf, () => [r.b.y + r.bot, r.b.y + r.top]);
-      for (const b of B) fill(b, b.w, b.d / 2, b.kind === 'stage' ? -b.d / 2 + 1.4 : b.d / 2, () => [b.open ? b.y + 2.6 : -50, b.y + b.wall]);
+      for (const b of B) if (b.kind !== 'cx') fill(b, b.w, b.d / 2, b.kind === 'stage' ? -b.d / 2 + 1.4 : b.d / 2, () => [b.open ? b.y + 2.6 : -50, b.y + b.wall]);
       for (const o of OVER) fill(o, o.w, o.d / 2, o.d / 2, () => [o.y - .1, o.y + o.h]);
       for (const s of segs) { const x = (s.a[0] + s.b[0]) / 2 + s.nx * .35, z = (s.a[1] + s.b[1]) / 2 + s.nz * .35, i = Math.floor((x - x0) / g), j = Math.floor((z - z0) / g), k = j * nx + i; if (i > 0 && j > 0 && i < nx && j < nz) { bot[k] = -50; top[k] = Math.max(top[k], laneY(x, z) + 2.2); } }
       const dirs = []; for (let a = 0; a < 8; a++) for (const e of [.25, .62, 1.0, 1.35]) dirs.push([Math.cos(a * .7854 + e) * Math.cos(e), Math.sin(e), Math.sin(a * .7854 + e) * Math.cos(e)]);
@@ -319,12 +321,12 @@ const G = {};
             if (k === 'ground' && (laneSd(x, z) > 12)) a = 1;
             else if (big) { const key = `${Math.round(x / .6)},${Math.round(y / .6)},${Math.round(z / .6)}`; a = memo.get(key); if (a === undefined) { a = G.sky(x, y + .35, z, null); memo.set(key, a); } }
             else a = flat ? G.sky(x, y + .2, z, null) : G.sky(x + n[0] * .4, y + n[1] * .25, z + n[2] * .4, n);
-            a = .13 + .87 * Math.pow(a, .72); { const o = B.find(o => (o.open || o.kind === 'stage') && rectSd(o, x, z) < -.05); if (o && y < o.y + o.wall + .3) a = Math.max(a, o.open ? .34 : .42); } c[i * 3] *= a; c[i * 3 + 1] *= a; c[i * 3 + 2] *= a;
+            a = .13 + .87 * Math.pow(a, .72); { const q = G.indoor(x, y, z); if (q !== null) a = q; const o = B.find(o => (o.open || o.kind === 'stage') && rectSd(o, x, z) < -.05); if (o && y < o.y + o.wall + .3) a = Math.max(a, o.open ? .34 : .42); } c[i * 3] *= a; c[i * 3 + 1] *= a; c[i * 3 + 2] *= a;
           }
         }
         geo.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); G.geo = G.geo || {}; G.geo[k] = geo; b.p = b.u = b.c = b.i = null;
       }
     }],
   ];
-  ['PATH', '', 'WALL', 'TERRAIN', 'PROP', ''].forEach((o, i) => { if (!o) return; const f = G.steps[i][1]; G.steps[i][1] = () => { G.owner = o; f(); }; });
+  ['PATH', '', 'WALL', '', 'TERRAIN', 'PROP', ''].forEach((o, i) => { if (!o) return; const f = G.steps[i][1]; G.steps[i][1] = () => { G.owner = o; f(); }; });
 }

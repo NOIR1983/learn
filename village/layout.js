@@ -43,6 +43,8 @@ const V = {};
     ditch: { name: '水圳坡路', tier: 'wide', surf: 'cobble', min: 1, pts: [[14.2, 23, 1.05], [21, 27, 1.15], [23.8, 34, 1.3], [21, 42, 1.1], [16, 47, 1.0], [10, 50.5, 1.1]] },
     dead: { name: '冷饭死巷', tier: 'one', surf: 'dirt', max: .6, pts: [[0.2, 28.6, .6], [2.6, 32.5, .52], [1.2, 36.4, .6]] },
     back: { name: '祠后巷', tier: 'one', surf: 'dirt', max: .58, pts: [[7.6, 56.6, .55], [14.5, 60.5, .56], [13.4, 67, .5], [6.5, 71, .58], [3.5, 72, .58]] },
+    gate: { name: '院门巷', tier: 'one', surf: 'slab', max: .62, pts: [[17.2, 24.9, .6], [15.7, 28.4, .56], [14.6, 30.9, .58]] },
+    hole: { name: '墙洞', tier: 'one', surf: 'dirt', max: .5, pts: [[2.2, 33.7, .5], [4.8, 34.8, .5]] },
   };
   const S = [];            // 可走采样点 {x,z,r,y,lane,tx,tz,s}
   for (const k in LANES) {
@@ -101,6 +103,7 @@ const V = {};
     }
     return true;
   };
+  const clearVol = b => vols.every(v => rectSd(v, b.x, b.z) > 9 || !hit(v, b, .05) && !hit(b, v, .05));
   const clearLane = (b, gap = .05) => S.every(q => Math.abs(q.x - b.x) + Math.abs(q.z - b.z) > 14 || rectSd(b, q.x, q.z) >= q.r + gap);
   const free = (b, sh = .13) => B.every(o => Math.abs(o.x - b.x) + Math.abs(o.z - b.z) > 16 || !hit(o, b, sh));
   const put = (b) => {
@@ -126,17 +129,90 @@ const V = {};
     const cx = e.x - nx * (e.r + .2 + d / 2), cz = e.z - nz * (e.r + .2 + d / 2);
     const h = put(face(cx, cz, nx, nz, 5.6, d, { kind: 'rice', wall: 3.5, open: true, id: '冷饭屋' }));
     h.y = e.y + .1;
-    rects.push({ x: cx, z: cz, nx, nz, w: 4.6, d: 3.6, y: h.y }, { x: cx + nx * d / 2, z: cz + nz * d / 2, nx, nz, w: .75, d: 1.6, y: h.y });
+    rects.push({ x: cx, z: cz, nx, nz, w: 4.6, d: 3.6, y: h.y }, { x: cx + nx * d / 2, z: cz + nz * d / 2, nx, nz, w: 1.0, d: 1.7, y: h.y });
   }
+  // ---------- 立体骨架：三座能穿的大屋、一条跨街阁道、一套地下 ----------
+  // 体积 vol = 一块可站的地面。同一平面位置可以叠好几层，靠高度区分
+  const vols = [], doors = [], links = [], under = [], CX = {};
+  const frame = (x, d, deg) => { const a = deg * Math.PI / 180, nx = Math.sin(a), nz = Math.cos(a); return { x, z: -d, nx, nz, at: (lx, lz) => [x + nz * lx + nx * lz, -d - nx * lx + nz * lz] }; };
+  // 局部矩形 -> 体积。y0 在 lz0 端，y1 在 lz1 端；axis 'x' 时沿 lx 起坡
+  const vol = (F, x0, x1, z0, z1, y0, y1 = y0, o = {}) => { const [x, z] = F.at((x0 + x1) / 2, (z0 + z1) / 2), ax = o.axis === 'x', v = { x, z, nx: ax ? F.nz : F.nx, nz: ax ? -F.nx : F.nz, w: ax ? z1 - z0 : x1 - x0, d: ax ? x1 - x0 : z1 - z0, y0, y1, ease: .3, h: 2.6, ...o }; vols.push(v); return v; };
+  const volY = (v, x, z) => { if (v.y0 === v.y1) return v.y0; const lz = (x - v.x) * v.nx + (z - v.z) * v.nz; return mix(v.y0, v.y1, clamp((lz + v.d / 2 - v.ease) / (v.d - 2 * v.ease), 0, 1)); };
+  const reserve = (F, x0, x1, z0, z1, id) => { const [x, z] = F.at((x0 + x1) / 2, (z0 + z1) / 2); const b = put(face(x, z, F.nx, F.nz, x1 - x0, z1 - z0, { kind: 'cx', wall: 3, cx: id })); return b; };
+  // 门：side 表示从局部哪一侧能打开（+1 为 v 的 +z 侧）。没开之前体积不可走
+  const door = (id, name, v, side, o = {}) => { const D = { id, name, open: false, side, v, ...o }; v.door = D; doors.push(D); return D; };
+  {
+    // 酒坊：夹墙巷进，上到主巷出；底下是酒窖，顶上接跨街阁道
+    const A = CX.A = { ...frame(-4.5, 21.1, 3), L0: 5.0, L1: 8.2, L2: 11.8, C: 1.2 };
+    reserve(A, -5.5, 5.5, -5.9, 5.9, 'A');
+    const hole = [[3.2, 4.6, .4, 5.2]], hA = [[3.9, 5.1, -5.2, -.6]];
+    vol(A, -5.5, 5.5, 0, 5.9, A.L0, A.L0, { cover: 1, holes: hole });
+    vol(A, -5.5, 0, -5.9, 0, A.L0, A.L0, { h: 9 });                                         // 后天井
+    vol(A, -3.6, -2.2, -.9, .9, A.L0, A.L0, { cover: 1 });
+    vol(A, -1.2, 0.05, -5.3, -.2, A.L1, A.L0, { ease: .5, h: 9, stair: 1 });                    // 天井楼梯
+    vol(A, -1.2, 1.2, -5.85, -4.75, A.L1, A.L1);
+    vol(A, 0, 5.5, -5.9, 0, A.L1, A.L1, { cover: 1 }); vol(A, 1.6, 2.7, -.9, .9, A.L1, A.L1, { cover: 1 }); vol(A, -5.5, 5.5, 0, 5.9, A.L1, A.L1, { cover: 1 });
+    vol(A, 3.9, 5.1, -5.6, -.2, A.L2, A.L1, { ease: .5, h: 6, stair: 1, cover: 1 });
+    vol(A, 0, 5.5, -5.9, 0, A.L2, A.L2, { cover: 1, holes: hA });
+    { const p = A.at(0, 8.2), y = laneY(p[0], p[1]); vol(A, -.62, .62, 5.2, 8.6, A.L0, y, { ease: .9, pass: 1 }); }
+    { const p = A.at(2.6, -8.1), y = laneY(p[0], p[1]); door('酒坊上门', '酒坊上门', vol(A, 2.0, 3.2, -8.5, -5.2, y, A.L1, { ease: .9, pass: 1 }), 1, { F: A, lx: 2.6, lz: -5.9, y: A.L1 }); }
+    // 地下
+    const U = (F, x0, x1, z0, z1, y0, y1, h, o = {}) => { const [x, z] = F.at((x0 + x1) / 2, (z0 + z1) / 2); under.push({ x, z, nx: F.nx, nz: F.nz, w: x1 - x0, d: z1 - z0, y0, y1, ease: .4, h, ...o }); };
+    const P = (pts, r, h) => { for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / .3); for (let j = 0; j <= n; j++) under.push({ c: 1, x: mix(a[0], b[0], j / n), z: -mix(a[1], b[1], j / n), r, y0: mix(a[2], b[2], j / n), h }); } };
+    U(A, -5.1, 4.9, -5.3, .9, A.C, A.C, 2.95, { name: '酒窖' });
+    U(A, 3.3, 4.5, -.3, 5.88, A.C, A.L0, 2.4, { shaft: A.L0, stair: 1, ease: .8 });
+    const T = CX.T = { ...frame(5, 20, 14) }; U(T, -3.1, 3.1, -2.5, 2.5, -.1, -.1, 3.6, { name: '蓄水池' });
+    P([[13.25, 16.15, .1], [10.4, 18.2, 0], [7, 19.4, -.1]], .62, 1.85); P([[-1, 22.4, A.C], [.2, 22.2, A.C - .1], [2.6, 20.8, -.1]], .6, 1.9);
+    P([[4.4, 18.6, -.1], [3.7, 14, -.3], [4.4, 9, -.6], [3.9, 3.5, -1.0], [3.9, -1.7, -1.4]], .62, 1.75);
+    under.push({ c: 1, x: 13.25, z: -16.15, r: 1.0, y0: .1, h: 3.2, name: '井底' });
+    links.push({ id: '井', a: [12.45, YARDS[0].h, -17.15], b: [12.7, .1, -16.6], up: '爬上井口', down: '下井' });
+    const bank = [[3.9, -1.2, -1.36], [3.6, -2.4, -1.75], [2.4, -3.3, -2.2], [1.1, -3.6, laneY(.6, 3.6)]]; CX.bank = [];
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 6; j++) CX.bank.push({ x: mix(bank[i][0], bank[i + 1][0], j / 6), z: -mix(bank[i][1], bank[i + 1][1], j / 6), r: .7, y: mix(bank[i][2], bank[i + 1][2], j / 6) }); 
+    CX.grate = { id: '排水口铁栅', name: '排水口铁栅', open: false, side: -1, x: 3.9, z: 1.3, F: frame(3.9, -1.3, 0), lx: 0, lz: 0, y: -1.38, grate: 1 }; doors.push(CX.grate);
+
+    // 叠院大屋：水圳巷进，三层绕天井，顶层开门就是上面那条主巷
+    const q = LANES.gate.S[LANES.gate.S.length - 1], C = CX.C = { ...frame(9.75, 37.6, 36), L0: q.y + .1 }; C.L2 = laneY(...C.at(0, -9)) + .05; C.L1 = (C.L0 + C.L2) / 2;
+    reserve(C, -5, 5, -7.5, 7.5, 'C');
+    vol(C, -5, 5, 2, 7.5, C.L0, C.L0, { cover: 1 }); vol(C, -5, 5, -2.5, 2, C.L0, C.L0, { h: 9 }); vol(C, -1.5, 1.5, 1, 3, C.L0, C.L0, { cover: 1 });
+    vol(C, -.62, .62, 6.8, 8.8, C.L0, q.y, { ease: .5, pass: 1 });
+    vol(C, 2.3, 3.5, -3.3, 2.2, C.L1, C.L0, { ease: .85, h: 9, stair: 1 });
+    vol(C, -5, -3.6, -3.1, 2.7, C.L1, C.L1, { h: 5 }); vol(C, 3.6, 5, -3.1, 2.7, C.L1, C.L1, { h: 5 }); vol(C, -5, 5, 2, 7.5, C.L1, C.L1, { cover: 1 }); vol(C, -5, 5, -7.5, -2.5, C.L1, C.L1, { cover: 1 }); vol(C, 2.3, 3.5, -3.6, -2.2, C.L1, C.L1);
+    vol(C, -4.8, -3.6, -7.1, -2.75, C.L2, C.L1, { ease: .45, h: 5.5, stair: 1, cover: 1 }); vol(C, -5, 5, -7.5, -2.5, C.L2, C.L2, { cover: 1, holes: [[-4.9, -3.5, -6.6, -2.6]] });
+    { const p = C.at(0, -9.2), y = laneY(p[0], p[1]); door('大屋顶门', '大屋顶层的门', vol(C, -.62, .62, -9.5, -6.8, y, C.L2, { ease: .7, pass: 1 }), 1, { F: C, lx: 0, lz: -7.5, y: C.L2 }); }
+    { const y = LANES.hole.S[LANES.hole.S.length - 1].y; door('墙洞门', '墙洞后的柜门', vol(C, -6.3, -4.2, -1.2, 0, y, C.L1, { axis: 'x', ease: .6, pass: 1 }), 1, { F: C, lx: -5, lz: -.6, y: C.L1, axis: 'x' }); }
+
+    // 跨街阁道：从酒坊阁楼踩着主巷头顶过去
+    const D = CX.D = { ...frame(-4, 36.2, 0), L: A.L2 }; reserve(D, -2, 2, -2.6, 2.6, 'D');
+    const s = A.at(1.1, -5.9); CX.bx = s[0]; vol(D, s[0] + 4 - .8, s[0] + 4 + .8, 1.9, -s[1] < 0 ? 0 : s[1] + 36.2 + .8, D.L, D.L, { cover: 1, bridge: 1 }); vol(D, -2, 2, -2.6, 2.6, D.L, D.L, { cover: 1 });
+    { const y = laneY(-8.3, -37.7); door('阁楼侧门', '阁楼侧门', vol(D, -4.2, -1.4, -2.1, -.9, y, D.L, { axis: 'x', ease: .55, pass: 1 }), 1, { F: D, lx: -2, lz: -1.5, y: D.L, axis: 'x' }); }
+  }
+  const uSd1 = (u, x, z) => u.c ? Math.hypot(x - u.x, z - u.z) - u.r : rectSd(u, x, z);
+  const underSd = (x, z) => { let m = 1e9; for (const u of under) { const s = uSd1(u, x, z); if (s < m) m = s; } return m; };
+  const underAt = (x, z, k = 'y') => { let w = 0, y = 0, a = 1; for (const u of under) { const s = uSd1(u, x, z); if (s > 2.5) continue; const g = Math.exp(-7 * s) * (u.stair ? 40 : 1); w += g; y += g * (k === 'y' ? (u.c ? u.y0 : volY(u, x, z)) : u.h); } return w ? y / w : 0; };
+  const inHole = (v, x, z) => v.holes && v.holes.some(h => { const lx = (x - v.x) * v.nz - (z - v.z) * v.nx + v.hx, lz = (x - v.x) * v.nx + (z - v.z) * v.nz + v.hz; return lx > h[0] && lx < h[1] && lz > h[2] && lz < h[3]; });
+  for (const v of vols) if (v.holes) { const F = Object.values(CX).find(f => f.at && Math.abs(f.nx - v.nx) < 1e-9 && Math.hypot(f.x - v.x, f.z - v.z) < 9); const dx = v.x - F.x, dz = v.z - F.z; v.hx = dx * F.nz - dz * F.nx; v.hz = dx * F.nx + dz * F.nz; }
+  const ramps = vols.filter(v => v.stair);          // 楼梯底下太矮的地方不让钻
+  // 在 (x,z)、当前脚高 y 附近能站到哪：取迈得上去的最高一层；站不住返回 null
+  const buckets = new Map(), near = (x, z) => { const i = Math.floor(x / 2), j = Math.floor(z / 2), k = i * 1000 + j; let b = buckets.get(k); if (!b) { b = S.filter(q => Math.hypot(q.x - i * 2 - 1, q.z - j * 2 - 1) < q.r + 2.2); buckets.set(k, b); } return b; };
+  const floorAt = (x, z, y, m = .24, up = .5, dn = .75) => {
+    let b = null; const t = h => { if (h <= y + up && h >= y - dn && (b === null || h > b)) b = h; };
+    { const L = near(x, z); let sd = 9, w = 0, yy = 0; for (const q of L) { const d = Math.hypot(x - q.x, z - q.z); if (d - q.r < sd) sd = d - q.r; const e = Math.max(0, q.yard ? d - q.r : d), k = 1 / (e * e + .02) ** 2; w += k; yy += k * q.y; } if (sd < -m) t(yy / w); }
+    for (const R of rects) if (rectSd(R, x, z) < -m) t(R.ramp ? R.ramp(z) : R.y);
+    for (const v of vols) if ((!v.door || v.door.open) && Math.abs(x - v.x) + Math.abs(z - v.z) < 14 && rectSd(v, x, z) < -m && !inHole(v, x, z)) { const f = volY(v, x, z); if (v.stair || !ramps.some(q => { if (rectSd(q, x, z) > .1) return false; const c = volY(q, x, z) - f; return c > .5 && c < 1.95; })) t(f); }
+    if (z < 1.9 && underSd(x, z) < -m && (z < 1.05 || CX.grate.open)) t(underAt(x, z));
+    if (z > .7 && z < 6 && (z > 1.55 || CX.grate.open)) for (const q of CX.bank) if (Math.hypot(x - q.x, z - q.z) < q.r - m) t(q.y);
+    return b;
+  };
+
   // 过街楼：骑在巷子上，净高 2.2m
-  const OVER = [['main', 27.6], ['main', 66], ['main', 103], ['clamp', 17]].map(([k, s]) => {
+  const OVER = [['main', 27.6], ['main', 103], ['clamp', 17]].map(([k, s]) => {
     const q = LANES[k].S.reduce((a, b) => Math.abs(b.s - s) < Math.abs(a.s - s) ? b : a);
     let y = -1e9; LANES[k].S.forEach(p => { if (Math.abs(p.s - q.s) < 2.3) y = Math.max(y, p.y); });
     return { x: q.x, z: q.z, nx: q.tx, nz: q.tz, w: q.r * 2 + 1.5, d: 3.9, y: y + 2.2, h: 2.3, seed: s, r: q.r };
   });
 
   // 沿巷两侧贴着排，山墙挨山墙
-  for (const k of ['main', 'clamp', 'high', 'ditch', 'link', 'back', 'dead']) {
+  for (const k of ['main', 'clamp', 'high', 'ditch', 'link', 'back', 'dead', 'gate']) {
     const L = LANES[k];
     for (const side of [1, -1]) {
       let s = k === 'main' ? 13.2 : .5;
@@ -149,7 +225,7 @@ const V = {};
           const d = rr(3.9, 6.2) * (t > 14 ? .75 : 1);
           for (let off = .1 + rnd() * .22; off < 1; off += .16) {
             const o = q.r + off + d / 2, b = face(q.x + px * o, q.z + pz * o, -px, -pz, w, d);
-            if (clearLane(b) && free(b)) { ok = b; break; }
+            if (clearLane(b) && free(b) && clearVol(b)) { ok = b; break; }
           }
         }
         if (ok) { ok.lane = k; put(ok); s += ok.w * .97; } else s += .5;
@@ -163,7 +239,7 @@ const V = {};
     let n = B[0], m = 1e9; for (const o of B) { const d = Math.hypot(o.x - x, o.z - z); if (d < m) { m = d; n = o; } }
     const a = Math.atan2(n.nx, n.nz) + (rnd() < .5 ? 0 : Math.PI / 2) + rr(-.08, .08), g = 1 - i / 5200 * .5;
     const b = face(x, z, Math.sin(a), Math.cos(a), rr(3, 7.4) * g + .8, rr(2.6, 5.2) * g + .6, { infill: true });
-    if (clearLane(b, .25) && free(b, .16)) put(b);
+    if (clearLane(b, .25) && free(b, .16) && clearVol(b)) put(b);
   }
   // 定层高与外观
   let tall = null;
@@ -179,11 +255,11 @@ const V = {};
   // 北端回望：戏台以南的视锥里，屋脊一律压到视线以下，越远的越低
   V.inView = (x, z) => z > -69 && z < -26 && Math.abs(x) < 3.5 + (z + 72) * .42;
   if (tall && Math.abs(tall.x) < 6) { const t = B.filter(b => b.lane === 'main' && b.w > 4.6 && b.z < -30 && b.z > -56 && Math.abs(b.x) > 6)[0]; if (t) tall = t; }
-  for (const b of B) if (b !== tall && b.kind !== 'stage' && V.inView(b.x, b.z)) { const m = V.stage.eye - b.y - .33 * b.d - .5 - .05 * (b.z + 77); if (m < b.wall) { b.wall = Math.max(2.35, m); if (b.wall < 4.5) b.loft = false; } }
+  for (const b of B) if (b !== tall && b.kind !== 'stage' && b.kind !== 'cx' && V.inView(b.x, b.z)) { const m = V.stage.eye - b.y - .33 * b.d - .5 - .05 * (b.z + 77); if (m < b.wall) { b.wall = Math.max(2.35, m); if (b.wall < 4.5) b.loft = false; } }
   if (tall) { tall.wall = 8.6; tall.kind = 'plaster'; tall.loft = false; tall.id = '旅店'; }
 
   // 檐口净高：凡是檐子会伸到人头上的地方，抬到 2.25m 以上
-  for (const b of B) { if (b.kind === 'stage') continue; let y = -1e9; for (const q of S) if (rectSd(b, q.x, q.z) < q.r + .9) y = Math.max(y, q.y); if (y > -1e8) b.wall = Math.max(b.wall, y + 2.25 + .55 - b.y); }
+  for (const b of B) { if (b.kind === 'stage' || b.kind === 'cx') continue; let y = -1e9; for (const q of S) if (rectSd(b, q.x, q.z) < q.r + .9) y = Math.max(y, q.y); if (y > -1e8) b.wall = Math.max(b.wall, y + 2.25 + .55 - b.y); }
 
   // ---------- 围墙：可走区边界上凡是没被房子挡住的地方，全部砌死 ----------
   const segs = [];
@@ -199,7 +275,7 @@ const V = {};
       }
       for (let e = 0; e + 1 < p.length; e += 2) {
         const [a, b] = [p[e], p[e + 1]], mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
-        if (mz > .6 || B.some(o => rectSd(o, mx, mz) < (o.kind === 'stage' ? 1.3 : .34))) continue;
+        if (mz > .6 || vols.some(v => !v.bridge && !v.stair && Math.min(v.w, v.d) < 1.3 && rectSd(v, mx, mz) < .02) || CX.bank.some(q => Math.hypot(mx - q.x, mz - q.z) < q.r) || B.some(o => rectSd(o, mx, mz) < (o.kind === 'stage' ? 1.3 : .34))) continue;
         // 朝外法线
         let nX = laneSd(mx + .1, mz) - laneSd(mx - .1, mz), nZ = laneSd(mx, mz + .1) - laneSd(mx, mz - .1); const l = Math.hypot(nX, nZ) || 1; nX /= l; nZ /= l;
         const swap = (b[0] - a[0]) * nZ - (b[1] - a[1]) * nX < 0;
@@ -213,7 +289,7 @@ const V = {};
   const isStair = (k, s) => { const L = LANES[k].len, a = laneAt(k, clamp(s - 1.3, 0, L)), b = laneAt(k, clamp(s + 1.3, 0, L)); return Math.abs(b.y - a.y) / Math.max(.5, Math.min(s, 1.3) + Math.min(L - s, 1.3)) > .23; };
   V.surfaces = () => { const o = { stair: 0 }; for (const k in LANES) for (let s = 0; s < LANES[k].len; s += .25) { const t = isStair(k, s) ? 'stair' : LANES[k].surf; o[t] = (o[t] || 0) + .25; } return o; };
 
-  Object.assign(V, { laneAt, isStair, rnd, rr, clamp, mix, smooth, hash, noise, H, YARDS, LANES, S, B, OVER, segs, rects, obst, rectSd, laneSd, walkSd, laneY, walkY, corners });
+  Object.assign(V, { vols, doors, links, under, CX, volY, underSd, underAt, inHole, floorAt, frame, laneAt, isStair, rnd, rr, clamp, mix, smooth, hash, noise, H, YARDS, LANES, S, B, OVER, segs, rects, obst, rectSd, laneSd, walkSd, laneY, walkY, corners });
 
   V.metrics = () => {
     const ds = [], mx = [], med = a => a.slice().sort((p, q) => p - q)[a.length >> 1];
