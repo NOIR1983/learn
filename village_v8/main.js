@@ -1,0 +1,174 @@
+{
+  const $ = id => document.getElementById(id), { clamp, mix, smooth, LANES, S } = V;
+  const cv = $('gl'), touch = matchMedia('(pointer:coarse)').matches;
+  let renderer; try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance' }); } catch (e) { $('msg').textContent = '这台设备打不开 WebGL，换一个浏览器再试。'; throw e; }
+  renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(72, 1, .06, 400); cam.rotation.order = 'YXZ'; scene.add(cam);
+
+  // ---------- 雾：贴地更浓、会流动 ----------
+  const U = { uT: { value: 0 }, uFogK: { value: 1 }, uCam: { value: new THREE.Vector3() } };
+  THREE.ShaderChunk.fog_pars_vertex = 'varying vec3 vFW;';
+  THREE.ShaderChunk.fog_vertex = 'vFW = (inverse(viewMatrix) * mvPosition).xyz;';
+  THREE.ShaderChunk.fog_pars_fragment = `uniform vec3 fogColor; uniform float fogDensity; uniform float uT; uniform float uFogK; varying vec3 vFW;
+    float fh(vec3 p){ return fract(sin(dot(p, vec3(17.1,113.5,71.7)))*43758.5); }
+    float fn(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(fh(i),fh(i+vec3(1,0,0)),f.x),mix(fh(i+vec3(0,1,0)),fh(i+vec3(1,1,0)),f.x),f.y),mix(mix(fh(i+vec3(0,0,1)),fh(i+vec3(1,0,1)),f.x),mix(fh(i+vec3(0,1,1)),fh(i+vec3(1,1,1)),f.x),f.y),f.z); }`;
+  THREE.ShaderChunk.fog_fragment = `vec3 fr = vFW - cameraPosition; float fd = length(fr); vec3 fm = cameraPosition + fr * .62;
+    float fnz = fn(fm*.28 + vec3(uT*.05, -uT*.015, uT*.035))*.65 + fn(fm*.75 - vec3(uT*.08,0.,uT*.04))*.35;
+    float fa = 1. - exp(-pow(fd * fogDensity, 1.35) * mix(1., .45 + 1.15*fnz, uFogK));
+    float up = clamp(fr.y / max(fd,.01), -1., 1.);
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor * (1. + .28*up), fa);`;
+  scene.fog = new THREE.FogExp2(0x8b9592, .06);
+  const M = {}, std = (k, o) => { const m = new THREE[o.basic ? 'MeshBasicMaterial' : 'MeshStandardMaterial']({ vertexColors: true, ...(o.basic ? {} : { roughness: .93, metalness: 0 }), ...Object.fromEntries(Object.entries(o).filter(e => e[0] !== 'basic')) }); m.onBeforeCompile = s => { Object.assign(s.uniforms, U); }; return M[k] = m; };
+  const mats = () => {
+    const t = (k, o = {}) => std(k, { map: TEX[k].map, normalMap: TEX[k].normalMap, ...o });
+    t('earth'); t('plaster'); t('stone', { roughness: .8 }); t('pave', { roughness: .5, normalScale: new THREE.Vector2(.8, .8) }); t('wood', { roughness: .85 }); t('tile', { roughness: .72 }); t('ground');
+    std('bark', { map: TEX.wood.map, normalMap: TEX.wood.normalMap, color: 0xffffff }); std('prop', { roughness: .55 }); std('cloth', { side: THREE.DoubleSide }); std('dark', { color: 0x040504, roughness: 1 });
+    for (const k of ['grass', 'vine', 'bamboo']) std(k, { map: TEX[k], alphaTest: .4, side: THREE.DoubleSide });
+    std('paper', { map: TEX.text, transparent: true, alphaTest: .05, polygonOffset: true, polygonOffsetFactor: -2 });
+    std('lit', { basic: 1, color: 0xffb060 }); std('tv', { basic: 1, color: 0x88aadd }); std('water', { color: 0x1c2624, roughness: .12 });
+  };
+
+  // ---------- 灯 ----------
+  const hemi = new THREE.HemisphereLight(0xc4d0d0, 0x5a574c, 2.6), key = new THREE.DirectionalLight(0xcfd8d6, .9); key.position.set(-30, 60, 25); scene.add(hemi, key);
+  const flash = new THREE.SpotLight(0xffeccb, 0, 26, .5, .75, 1.25); flash.position.set(.22, -.2, .1); const ft = new THREE.Object3D(); ft.position.set(0, -.12, -6); cam.add(flash, ft); flash.target = ft;
+  const pts = []; for (let i = 0; i < 3; i++) { const p = new THREE.PointLight(0, 0, 8, 1.6); scene.add(p); pts.push(p); }
+  const halos = [];
+
+  // ---------- 后期 ----------
+  const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
+  const post = new THREE.ShaderMaterial({ depthTest: false, uniforms: { t: { value: rt.texture }, uT: U.uT, ex: { value: 1 }, vig: { value: 1 }, sat: { value: .8 }, asp: { value: 1 } }, vertexShader: 'varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }',
+    fragmentShader: `varying vec2 v; uniform sampler2D t; uniform float uT, ex, vig, sat, asp;
+      vec3 aces(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
+      void main(){ vec2 c=v-.5; float r=dot(c,c); vec2 o=c*r*.006*vig; vec3 a=vec3(texture2D(t,v+o).r, texture2D(t,v).g, texture2D(t,v-o).b)*ex;
+        a=aces(a); a=pow(a,vec3(1./2.2)); float l=dot(a,vec3(.3,.59,.11)); a=mix(vec3(l),a,sat); a*=mix(vec3(.94,.985,.975),vec3(1.02,1.,.965),smoothstep(.1,.7,l));
+        a*=1.-vig*smoothstep(.12,.62,r*1.25)*.55; float n=fract(sin(dot(gl_FragCoord.xy+fract(uT)*91.7,vec2(12.9898,78.233)))*43758.5453); a+=(n-.5)*.045*(1.-l*.5); gl_FragColor=vec4(a,1.); }` });
+  const ps = new THREE.Scene(), pc = new THREE.Camera(); ps.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post));
+
+  let bright = 1, scale = 1;
+  const MODES = {
+    dawn: { fog: 0x838e8b, den: .062, hemi: 3.2, key: .8, ex: 1.05, flash: 0, sat: .86, glow: .5 },
+    night: { fog: 0x0b1012, den: .062, hemi: .32, key: .07, ex: 1.25, flash: 34, sat: .72, glow: 1.5 },
+    air: { fog: 0x98a29e, den: .0058, hemi: 3.6, key: 2.4, ex: 1.35, flash: 0, sat: .82, glow: 0 },
+  };
+  let mode = 'dawn', air = false, flashOn = true;
+  const apply = () => { const m = MODES[air ? 'air' : mode]; scene.fog.color.set(m.fog); scene.fog.density = m.den; scene.background = scene.fog.color.clone().multiplyScalar(air ? 1 : 1.1); hemi.intensity = m.hemi; key.intensity = m.key; post.uniforms.ex.value = m.ex * bright; post.uniforms.sat.value = m.sat; post.uniforms.vig.value = air ? .25 : 1; flash.intensity = flashOn ? m.flash : 0; U.uFogK.value = air ? 0 : 1; };
+  const size = () => { const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, 1.75) * scale; renderer.setPixelRatio(d); renderer.setSize(w, h, false); rt.setSize(w * d | 0, h * d | 0); cam.aspect = w / h; cam.fov = w < h ? 84 : 72; cam.updateProjectionMatrix(); };
+
+  // ---------- 人 ----------
+  const P = { x: 0, z: 0, y: 0, yaw: 0, pitch: 0, bob: 0, crouch: 0, spd: 0 }, keys = {}, joy = { x: 0, y: 0 };
+  let auto = false, autoS = 0, started = false, last = 0, stepAcc = 0;
+  const route = ['main'].flatMap(k => LANES[k].S);
+  { const l = route[route.length - 1]; let s = l.s; for (const z of [-73.5, -75.8, -77, -78.2]) { const p = route[route.length - 1]; s += Math.hypot(p.x, p.z - z); route.push({ x: 0, z, s }); } }
+  const endS = route[route.length - 1].s, near = s => route.reduce((a, b) => Math.abs(b.s - s) < Math.abs(a.s - s) ? b : a);
+  const lerpAt = s => { let i = route.findIndex(q => q.s >= s); if (i < 0) i = route.length - 1; if (!i) return route[0]; const a = route[i - 1], b = route[i], f = clamp((s - a.s) / (b.s - a.s || 1), 0, 1); return { x: mix(a.x, b.x, f), z: mix(a.z, b.z, f) }; };
+  const at = (k, s, back, pitch = .04) => { const L = LANES[k].S, q = L.reduce((a, b) => Math.abs(b.s - s) < Math.abs(a.s - s) ? b : a), d = back ? -1 : 1; return { x: q.x, z: q.z, yaw: Math.atan2(-q.tx * d, -q.tz * d), pitch }; };
+  const VIEWS = [
+    { n: '村口', f: () => at('main', 7, 0, .1), t: '进村前留了约 24 米直巷，两边一路收紧，隔着雾能看见尽头。这是进腹地前唯一能看远的地方。' },
+    { n: '过街楼', f: () => at('main', 24.6, 0, .08), t: '房子骑在巷子上，净高 2.2 米。从亮处钻进暗处，再从暗处钻出来，这是最便宜的惊吓节拍。' },
+    { n: '夹墙巷', f: () => at('clamp', 9, 0, .16), t: '净宽约 1 米，两侧墙高 5 米以上，檐口几乎碰在一起。压迫感来自高宽比，不是来自黑。' },
+    { n: '老树', f: () => { const q = at('high', 21.6, 0, .26), t = V.YARDS[1]; return { ...q, yaw: Math.atan2(q.x - t.x + .6, q.z - t.z - 1) }; }, t: '挤了一路，第一次能站开。人刚松一口气，就会发现四面全是朝着这里的门。' },
+    { n: '冷饭屋', f: () => at('dead', 6.6, 0, -.05), t: '死巷尽头唯一开着的门。四碗饭，筷子是竖着插的。' },
+    { n: '水圳巷', f: () => at('ditch', 13, 0, .1), t: '东侧低一层。家家贴着白对联，只有一家贴的是红的。' },
+    { n: '戏台', f: () => ({ x: 0, z: -69.5, yaw: 0, pitch: .06 }), t: '全村唯一的开阔处，只有 9 米见方。条凳全部背对戏台，朝着你进来的方向。' },
+    { n: '台上回望', f: () => ({ x: V.stage.x, z: V.stage.z, yaw: Math.PI, pitch: -.12 }), t: '上台转身，雾在这里薄了一层，来路变成一片压下去的瓦。满场条凳都背对着你。' },
+  ];
+  const go = v => { P.x = v.x; P.z = v.z; P.yaw = v.yaw; P.pitch = v.pitch; P.y = V.walkY(P.x, P.z); };
+  const say = t => { $('say').textContent = t; $('say').classList.toggle('on', !!t); clearTimeout(say.t); say.t = setTimeout(() => $('say').classList.remove('on'), 9000); };
+  const MARGIN = .24;
+  const blocked = (x, z) => V.walkSd(x, z) > -MARGIN || V.obst.some(o => Math.hypot(x - o.x, z - o.z) < o.r + MARGIN - .06);
+  const move = (dx, dz) => {
+    const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / .12)); dx /= n; dz /= n;
+    for (let i = 0; i < n; i++) {
+      if (!blocked(P.x + dx, P.z + dz)) { P.x += dx; P.z += dz; continue; }
+      let done = false; for (const a of [.35, -.35, .7, -.7, 1.05, -1.05, 1.35, -1.35]) { const c = Math.cos(a), s = Math.sin(a), k = Math.max(.25, c), x = P.x + (dx * c - dz * s) * k, z = P.z + (dx * s + dz * c) * k; if (!blocked(x, z)) { P.x = x; P.z = z; done = true; break; } } if (!done) break;
+    }
+  };
+
+  // ---------- 红衣：只在你看不清的距离出现，看过一次就不在了 ----------
+  const red = new THREE.Group(), SPOTS = [['main', 38], ['main', 66], ['main', 92], ['high', 34], ['ditch', 26]].map(([k, s]) => LANES[k].S.reduce((a, b) => Math.abs(b.s - s) < Math.abs(a.s - s) ? b : a)); let ri = 0, seen = 0;
+  const redMesh = () => { const lam = (c) => { const m = new THREE.MeshStandardMaterial({ color: c, roughness: .95, transparent: true }); m.onBeforeCompile = s => Object.assign(s.uniforms, U); return m; }; const prof = [[.30, 0], [.27, .25], [.21, .75], [.17, 1.02], [.21, 1.28], [.15, 1.42], [.05, 1.47]].map(p => new THREE.Vector2(...p)), a = new THREE.Mesh(new THREE.LatheGeometry(prof, 18), lam(0x5e0f0c)); a.scale.z = .72; const h = new THREE.Mesh(new THREE.SphereGeometry(.115, 14, 12), lam(0x070707)); h.position.y = 1.56; h.scale.set(1, 1.18, 1.05); const hair = new THREE.Mesh(new THREE.CylinderGeometry(.09, .12, .5, 10), lam(0x070707)); hair.position.set(0, 1.3, .07); red.add(a, h, hair); for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(.05, .075, .62, 8), lam(0x5e0f0c)); m.position.set(s * .225, 1.02, 0); m.rotation.z = s * .09; red.add(m); } scene.add(red); };
+  const redPlace = () => { const q = SPOTS[ri]; red.position.set(q.x, V.laneY(q.x, q.z), q.z); red.visible = true; seen = 0; };
+  const redTick = dt => { if (!red.children.length || air) return; const d = Math.hypot(red.position.x - P.x, red.position.z - P.z); if (red.visible) { const vx = (red.position.x - P.x) / d, vz = (red.position.z - P.z) / d, look = -Math.sin(P.yaw) * vx - Math.cos(P.yaw) * vz; if (d < 14 && look > .8) seen += dt; const o = clamp((d - 5.5) / 2.5, 0, 1); red.children.forEach(m => m.material.opacity = o); if (d < 5.6 || (seen > .8 && look < .3)) { red.visible = false; ri = (ri + 1) % SPOTS.length; } } else if (Math.hypot(SPOTS[ri].x - P.x, SPOTS[ri].z - P.z) > 16) redPlace(); };
+
+  // ---------- 声音：风、脚步、很远的水 ----------
+  let ac = null, wind, mute = false;
+  const audio = () => { if (ac) return; try { ac = new (window.AudioContext || window.webkitAudioContext)(); const n = ac.sampleRate * 4, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < n; i++) { l = (l + .02 * (Math.random() * 2 - 1)) / 1.02; d[i] = l * 3.2; } audio.b = b; const m = audio.m = ac.createGain(); m.gain.value = .8; m.connect(ac.destination); const s = ac.createBufferSource(); s.buffer = b; s.loop = true; const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 260; f.Q.value = .6; wind = ac.createGain(); wind.gain.value = .22; s.connect(f).connect(wind).connect(m); s.start(); const o = ac.createOscillator(), og = ac.createGain(); o.frequency.value = 41; og.gain.value = .05; o.connect(og).connect(m); o.start(); audio.f = f; } catch (e) { ac = null; } };
+  const step = () => { if (!ac || mute) return; const t = ac.currentTime, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = audio.b; f.type = 'lowpass'; f.frequency.value = 420 + Math.random() * 500; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.5, t + .012); g.gain.exponentialRampToValueAtTime(.001, t + .16); s.connect(f).connect(g).connect(audio.m); s.start(t, Math.random() * 3, .2); };
+
+  // ---------- 同比例平面 ----------
+  const plan = () => {
+    const c = $('plan'), w = c.clientWidth, h = c.clientHeight, d = Math.min(devicePixelRatio || 1, 2); c.width = w * d; c.height = h * d; const g = c.getContext('2d'); g.scale(d, d);
+    const side = w > h * .95, pw = side ? w / 2 : w, ph = side ? h : h / 2, k = Math.min((pw - 24) / 90, (ph - 50) / 122);
+    const draw = (ox, oy, cx, cz, title, f) => { g.save(); g.translate(ox + pw / 2, oy + ph / 2 + 14); g.scale(k, k); g.translate(-cx, -cz); f(); g.restore(); g.fillStyle = '#e4e0d4'; g.font = '16px sans-serif'; g.textAlign = 'center'; g.fillText(title, ox + pw / 2, oy + 22); };
+    const poly = (p, col) => { g.fillStyle = col; g.beginPath(); p.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.fill(); };
+    draw(0, 0, 0, -56, 'v7：18 栋，房子之间是空地', () => { g.strokeStyle = '#b9a67a'; V7.street.forEach((q, i) => { if (!i) return; const p = V7.street[i - 1]; g.lineWidth = q[2]; g.lineCap = 'round'; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke(); }); V7.polys.forEach(p => poly(p, '#7d8480')); });
+    draw(side ? pw : 0, side ? 0 : ph, -1, -39, `v8：${V.B.length} 个体量，巷子是房子挤剩的缝`, () => { g.fillStyle = '#b9a67a'; S.forEach(q => { g.beginPath(); g.arc(q.x, q.z, q.r, 0, 7); g.fill(); }); V.B.forEach(b => poly(V.corners(b), b.id || b.kind === 'stage' ? '#a4412f' : b.infill ? '#5e6562' : '#7d8480')); V.OVER.forEach(b => poly(V.corners(b), '#c9cfc8aa')); g.fillStyle = '#fff'; g.beginPath(); g.arc(P.x, P.z, .9, 0, 7); g.fill(); });
+    g.strokeStyle = g.fillStyle = '#e4e0d4'; g.lineWidth = 2; g.beginPath(); g.moveTo(16, h - 14); g.lineTo(16 + 20 * k, h - 14); g.stroke(); g.textAlign = 'left'; g.font = '13px sans-serif'; g.fillText('20 米', 16, h - 21);
+  };
+
+  // ---------- 循环 ----------
+  let orb = .5, orbEl = .85, orbR = 56, perf = 0, pn = 0;
+  const frame = now => {
+    requestAnimationFrame(frame); if (document.hidden) return; const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; if (window.__freeze) return; U.uT.value = now / 1000;
+    if (air) { cam.position.set(Math.sin(orb) * Math.cos(orbEl) * orbR, 10 + Math.sin(orbEl) * orbR, -38 + Math.cos(orb) * Math.cos(orbEl) * orbR); cam.lookAt(0, 5, -36); }
+    else if (started) {
+      let f = (keys.w ? 1 : 0) - (keys.s ? 1 : 0) - joy.y, r = (keys.d ? 1 : 0) - (keys.a ? 1 : 0) + joy.x; const l = Math.hypot(f, r); if (l > 1) { f /= l; r /= l; }
+      if (l > .1 && auto) setAuto(false);
+      P.crouch += ((keys.c ? 1 : 0) - P.crouch) * Math.min(1, dt * 9); const v = (keys.shift ? 3.3 : 1.65) * (1 - .45 * P.crouch), ox = P.x, oz = P.z;
+      if (auto) { autoS += dt * 1.25; if (autoS > endS + 7) { setAuto(false); say(VIEWS[7].t); } const q = lerpAt(autoS), a = lerpAt(autoS + 2.6); P.x = q.x; P.z = q.z; const ty = autoS > endS - .4 ? Math.PI : Math.atan2(-(a.x - q.x), -(a.z - q.z)); let dy = ty - P.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); P.yaw += dy * Math.min(1, dt * 2.1); P.pitch += (.06 + .05 * Math.sin(now / 2600) - P.pitch) * dt; }
+      else if (l > .05) { const s = Math.sin(P.yaw), c = Math.cos(P.yaw); move((-s * f + c * r) * v * dt, (-c * f - s * r) * v * dt); }
+      const moved = Math.hypot(P.x - ox, P.z - oz); P.bob += moved * 4.3; stepAcc += moved; if (stepAcc > .74) { stepAcc = 0; step(); }
+      const gy = V.walkY(P.x, P.z); P.y += (gy - P.y) * Math.min(1, dt * 9);
+      cam.position.set(P.x + Math.cos(P.yaw) * Math.sin(P.bob / 2) * .012, P.y + mix(1.6, .95, P.crouch) + Math.sin(P.bob) * .022, P.z); cam.rotation.set(P.pitch + .003 * Math.sin(now / 1700), P.yaw, .004 * Math.sin(P.bob / 2) + .003 * Math.sin(now / 2300));
+      // 雾是关卡工具：两处远眺变薄，屋里几乎没有，巷子里封死
+      const se = Math.hypot(P.x - V.stage.x, P.z - V.stage.z), rh = V.rects[V.rects.length - 2], dr = Math.hypot(P.x - rh.x, P.z - rh.z), base = MODES[mode].den, want = base * Math.min(mix(.42, 1, smooth(3.4, 7, se)), mix(.62, 1, smooth(-4, -14, P.z)), mix(.25, 1, smooth(3.4, 6.5, dr)));
+      scene.fog.density += (want - scene.fog.density) * Math.min(1, dt * (window.__snap ? 60 : 1.4));
+      redTick(dt); if (ac) { wind.gain.value = .17 + .1 * Math.sin(now / 3100) + .05 * Math.sin(now / 1130); audio.f.frequency.value = 230 + 90 * Math.sin(now / 4700); }
+    }
+    const gl = G.glow, tvf = .6 + .4 * Math.sin(now * .013) * Math.sin(now * .0071) + .25 * (Math.sin(now * .037) > .7);
+    gl.forEach(g => g.d = Math.hypot(g.p[0] - cam.position.x, g.p[1] - cam.position.y, g.p[2] - cam.position.z)); const so = gl.slice().sort((a, b) => a.d - b.d), gm = MODES[air ? 'air' : mode].glow;
+    pts.forEach((p, i) => { const g = so[i]; if (!g) return; p.position.set(...g.p); p.color.set(g.c); p.distance = g.r; p.intensity = g.i * gm * 1.6 * (g.tv ? tvf * 2.4 : 1) * smooth(24, 14, g.d); });
+    halos.forEach((h, i) => { h.quaternion.copy(cam.quaternion); h.material.opacity = (air ? .25 : mode === 'night' ? .32 : .16) * smooth(26, 9, gl[i].d) * (gl[i].tv ? tvf * .8 : 1); });
+    if (M.tv) M.tv.color.setRGB(.55 * tvf, .75 * tvf, 1.1 * tvf);
+    renderer.setRenderTarget(rt); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.render(ps, pc);
+    if (started && !document.hidden) { perf += dt; pn++; if (perf > 3) { const ms = perf / pn; if (ms > .034 && scale > .55) { scale *= .8; size(); } perf = pn = 0; } }
+  };
+
+  // ---------- 控件 ----------
+  const setAuto = v => { auto = v; $('auto').setAttribute('aria-pressed', v); if (v) { let m = 1e9; route.forEach(q => { const d = Math.hypot(q.x - P.x, q.z - P.z); if (d < m) { m = d; autoS = q.s; } }); if (m > 3 || autoS > endS - 3) autoS = 1.5; } };
+  const setAir = v => { air = v; $('air').setAttribute('aria-pressed', v); red.visible = !v && red.visible; if (v) say('拖动旋转，滚轮拉远拉近。注意看屋顶：没有两栋是对齐的。'); apply(); };
+  const setMode = m => { mode = m; $('mode').textContent = m === 'dawn' ? '入夜' : '回到雾晨'; apply(); };
+  const setPlan = v => { $('planbox').hidden = !v; $('planb').setAttribute('aria-pressed', v); if (v) { document.exitPointerLock?.(); plan(); } };
+  $('views').innerHTML = VIEWS.map((v, i) => `<button data-i="${i}">${v.n}</button>`).join('');
+  $('views').onclick = e => { const i = e.target.dataset.i; if (i === undefined) return; setAir(false); setAuto(false); setPlan(false); go(VIEWS[i].f()); say(VIEWS[i].t); e.target.blur(); };
+  $('auto').onclick = e => { setAir(false); setPlan(false); setAuto(!auto); e.currentTarget.blur(); }; $('air').onclick = e => { setPlan(false); setAuto(false); setAir(!air); e.currentTarget.blur(); }; $('mode').onclick = e => { setMode(mode === 'dawn' ? 'night' : 'dawn'); e.currentTarget.blur(); }; $('planb').onclick = () => setPlan($('planbox').hidden); $('planx').onclick = () => setPlan(false);
+  $('sound').onclick = e => { mute = !mute; if (audio.m) audio.m.gain.value = mute ? 0 : .8; e.currentTarget.textContent = mute ? '开声音' : '静音'; e.currentTarget.blur(); };
+  $('lum').oninput = e => { bright = +e.target.value; apply(); };
+  const KM = { KeyW: 'w', ArrowUp: 'w', KeyS: 's', ArrowDown: 's', KeyA: 'a', ArrowLeft: 'a', KeyD: 'd', ArrowRight: 'd', ShiftLeft: 'shift', ShiftRight: 'shift', KeyC: 'c' };
+  addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || !started) return; if (e.code === 'Escape') return setPlan(false); if (e.target.matches?.('input,button') && !KM[e.code]) return; if (KM[e.code]) { if (e.target.id === 'lum') return; keys[KM[e.code]] = 1; e.preventDefault(); } if (e.code === 'KeyF') { flashOn = !flashOn; apply(); } if (e.code === 'KeyN') $('mode').click(); if (e.code === 'KeyM') $('planb').click(); });
+  addEventListener('keyup', e => { if (KM[e.code]) keys[KM[e.code]] = 0; }); addEventListener('blur', () => { for (const k in keys) keys[k] = 0; });
+  const look = (dx, dy, k) => { if (air) { orb -= dx * .005; orbEl = clamp(orbEl + dy * .004, .15, 1.5); } else { if (auto) setAuto(false); P.yaw -= dx * k; P.pitch = clamp(P.pitch - dy * k, -1.35, 1.4); } };
+  addEventListener('mousemove', e => { if (document.pointerLockElement === cv) look(e.movementX, e.movementY, .0021); });
+  const fin = new Map();
+  cv.addEventListener('pointerdown', e => { if (!started) return; const j = e.pointerType === 'touch' && !air && e.clientX < innerWidth * .42 && ![...fin.values()].some(f => f.j); fin.set(e.pointerId, { x: e.clientX, y: e.clientY, ox: e.clientX, oy: e.clientY, j }); try { cv.setPointerCapture(e.pointerId); } catch (_) { } if (e.pointerType === 'mouse' && !air) { try { const r = cv.requestPointerLock?.(); r?.catch?.(() => { }); } catch (_) { } } if (j) { $('joy').style.cssText = `display:block;left:${e.clientX}px;top:${e.clientY}px`; } });
+  cv.addEventListener('pointermove', e => { const f = fin.get(e.pointerId); if (!f || document.pointerLockElement === cv) return; if (f.j) { joy.x = clamp((e.clientX - f.ox) / 50, -1, 1); joy.y = clamp((e.clientY - f.oy) / 50, -1, 1); $('joy').firstElementChild.style.transform = `translate(${joy.x * 32}px,${joy.y * 32}px)`; } else { look(e.clientX - f.x, e.clientY - f.y, .0042); f.x = e.clientX; f.y = e.clientY; } });
+  const up = e => { const f = fin.get(e.pointerId); if (f?.j) { joy.x = joy.y = 0; $('joy').style.display = 'none'; } fin.delete(e.pointerId); }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('wheel', e => { if (air) { orbR = clamp(orbR * (1 + e.deltaY * .001), 22, 130); e.preventDefault(); } }, { passive: false });
+  addEventListener('resize', () => { size(); if (!$('planbox').hidden) plan(); });
+
+  // ---------- 启动 ----------
+  const tasks = [...TEX.build.map(f => ['和泥、烧瓦、劈木板', f]), ...G.steps];
+  const finish = () => {
+    mats(); for (const k in G.geo) { if (!M[k]) { console.warn('no material', k); continue; } const m = new THREE.Mesh(G.geo[k], M[k]); m.matrixAutoUpdate = false; scene.add(m); }
+    const hc = document.createElement('canvas'); hc.width = hc.height = 128; const hg = hc.getContext('2d'), gr = hg.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, '#fff'); gr.addColorStop(.25, '#777'); gr.addColorStop(1, '#000'); hg.fillStyle = gr; hg.fillRect(0, 0, 128, 128); const ht = new THREE.CanvasTexture(hc);
+    G.glow.forEach(g => { const m = new THREE.Mesh(new THREE.PlaneGeometry(g.s * 2, g.s * 2), new THREE.MeshBasicMaterial({ map: ht, color: g.c, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); m.position.set(...g.p); scene.add(m); halos.push(m); });
+    redMesh(); redPlace(); apply(); size(); go(VIEWS[0].f()); cam.position.set(P.x, P.y + 1.6, P.z); cam.rotation.set(P.pitch, P.yaw, 0);
+    const m = V.metrics(); window.__m = m; const T = [['建筑覆盖率', '38%', Math.round(m.cover * 100) + '%'], ['街上视距（中位）', '16.8 米', m.sight.toFixed(1) + ' 米'], ['每处最远能看到（中位）', '60 米以上', Math.round(m.far) + ' 米'], ['主巷平均净宽', '5.6 米', m.width.toFixed(1) + ' 米'], ['村口到戏台抬升', '4.2 米', m.rise.toFixed(1) + ' 米']];
+    $('nums').innerHTML = '<tr><th></th><th>v7</th><th>v8</th></tr>' + T.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+    requestAnimationFrame(frame); $('bar').hidden = true; $('go').hidden = false; $('msg').textContent = touch ? '左手拖动走路，右手拖动看。' : 'WASD 走，鼠标看，Shift 快走，C 蹲下。'; window.__ready = 1;
+  };
+  const start = a => { if (started) return; started = true; document.body.classList.add('in'); audio(); if (a) setAuto(true); say(VIEWS[0].t); };
+  $('walk').onclick = () => start(false); $('tour').onclick = () => start(true);
+  let i = 0; const next = () => { if (i >= tasks.length) return finish(); $('msg').textContent = tasks[i][0] + '……'; $('fill').style.width = i / tasks.length * 100 + '%'; setTimeout(() => { tasks[i++][1](); next(); }, 16); }; next();
+  window.__dbg = { P, go, VIEWS, setMode, setAir, start, cam, at, setAuto, G, blocked, move, renderer, setPlan, red };
+}
