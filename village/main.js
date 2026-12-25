@@ -21,7 +21,7 @@
   const M = {}, std = (k, o) => { const m = new THREE[o.basic ? 'MeshBasicMaterial' : 'MeshStandardMaterial']({ vertexColors: true, ...(o.basic ? {} : { roughness: .93, metalness: 0 }), ...Object.fromEntries(Object.entries(o).filter(e => e[0] !== 'basic')) }); m.onBeforeCompile = s => { Object.assign(s.uniforms, U); }; return M[k] = m; };
   const mats = () => {
     const t = (k, o = {}) => std(k, { map: TEX[k].map, normalMap: TEX[k].normalMap, ...o });
-    t('earth'); t('plaster'); t('stone', { roughness: .8 }); t('pave', { roughness: .5, normalScale: new THREE.Vector2(.8, .8) }); t('wood', { roughness: .85 }); t('tile', { roughness: .72 }); t('ground');
+    t('earth'); t('plaster'); t('stone', { roughness: .8 }); t('cobble', { roughness: .6 }); t('pave', { roughness: .5, normalScale: new THREE.Vector2(.8, .8) }); t('wood', { roughness: .85 }); t('tile', { roughness: .72 }); t('ground');
     std('bark', { map: TEX.wood.map, normalMap: TEX.wood.normalMap, color: 0xffffff }); std('prop', { roughness: .55 }); std('cloth', { side: THREE.DoubleSide }); std('dark', { color: 0x040504, roughness: 1 });
     for (const k of ['grass', 'vine', 'bamboo']) std(k, { map: TEX[k], alphaTest: .4, side: THREE.DoubleSide });
     std('paper', { map: TEX.text, transparent: true, alphaTest: .05, polygonOffset: true, polygonOffsetFactor: -2 });
@@ -65,10 +65,12 @@
   const VIEWS = [
     { n: '村口', f: () => at('main', 7, 0, .1), t: '进村前留了约 24 米直巷，两边一路收紧，隔着雾能看见尽头。这是进腹地前唯一能看远的地方。' },
     { n: '过街楼', f: () => at('main', 24.6, 0, .08), t: '房子骑在巷子上，净高 2.2 米。从亮处钻进暗处，再从暗处钻出来，这是最便宜的惊吓节拍。' },
-    { n: '夹墙巷', f: () => at('clamp', 9, 0, .16), t: '净宽约 1 米，两侧墙高 5 米以上，檐口几乎碰在一起。压迫感来自高宽比，不是来自黑。' },
+    { n: '夹墙巷', f: () => at('clamp', 9, 0, .16), t: '只容一个人，不到 1.2 米宽，遇上什么都没法错身。两侧墙高 5 米以上，檐口几乎碰在一起。压迫感来自高宽比，不是来自黑。' },
     { n: '老树', f: () => { const q = at('high', 21.6, 0, .26), t = V.YARDS[1]; return { ...q, yaw: Math.atan2(q.x - t.x + .6, q.z - t.z - 1) }; }, t: '挤了一路，第一次能站开。人刚松一口气，就会发现四面全是朝着这里的门。' },
     { n: '冷饭屋', f: () => at('dead', 6.6, 0, -.05), t: '死巷尽头唯一开着的门。四碗饭，筷子是竖着插的。' },
-    { n: '水圳巷', f: () => at('ditch', 13, 0, .1), t: '东侧低一层。家家贴着白对联，只有一家贴的是红的。' },
+    { n: '宽街', f: () => at('main', 27.4, 0, .06), t: '供销社门口，全村最宽的一段街。宽了反而不安：你不知道该盯着哪扇门。' },
+    { n: '水圳坡路', f: () => at('ditch', 3, 0, .08), t: '两个人能并肩走的卵石坡，没有台阶，跑得起来。家家贴着白对联，只有一家贴的是红的。' },
+    { n: '泥路', f: () => at('high', 34, 0, .05), t: '高台后面是踩出来的泥路，脚下时有时无几块石头。' },
     { n: '戏台', f: () => ({ x: 0, z: -69.5, yaw: 0, pitch: .06 }), t: '全村唯一的开阔处，只有 9 米见方。条凳全部背对戏台，朝着你进来的方向。' },
     { n: '台上回望', f: () => ({ x: V.stage.x, z: V.stage.z, yaw: Math.PI, pitch: -.12 }), t: '上台转身，雾在这里薄了一层，来路变成一片压下去的瓦。满场条凳都背对着你。' },
   ];
@@ -102,7 +104,7 @@
     const draw = (ox, oy, cx, cz, title, f) => { g.save(); g.translate(ox + pw / 2, oy + ph / 2 + 14); g.scale(k, k); g.translate(-cx, -cz); f(); g.restore(); g.fillStyle = '#e4e0d4'; g.font = '16px sans-serif'; g.textAlign = 'center'; g.fillText(title, ox + pw / 2, oy + 22); };
     const poly = (p, col) => { g.fillStyle = col; g.beginPath(); p.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.fill(); };
     draw(0, 0, 0, -56, 'v7：18 栋，房子之间是空地', () => { g.strokeStyle = '#b9a67a'; V7.street.forEach((q, i) => { if (!i) return; const p = V7.street[i - 1]; g.lineWidth = q[2]; g.lineCap = 'round'; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke(); }); V7.polys.forEach(p => poly(p, '#7d8480')); });
-    draw(side ? pw : 0, side ? 0 : ph, -1, -39, `v8：${V.B.length} 个体量，巷子是房子挤剩的缝`, () => { g.fillStyle = '#b9a67a'; S.forEach(q => { g.beginPath(); g.arc(q.x, q.z, q.r, 0, 7); g.fill(); }); V.B.forEach(b => poly(V.corners(b), b.id || b.kind === 'stage' ? '#a4412f' : b.infill ? '#5e6562' : '#7d8480')); V.OVER.forEach(b => poly(V.corners(b), '#c9cfc8aa')); g.fillStyle = '#fff'; g.beginPath(); g.arc(P.x, P.z, .9, 0, 7); g.fill(); });
+    draw(side ? pw : 0, side ? 0 : ph, -1, -39, `v9：${V.B.length} 个体量，红色巷子只容一人`, () => { S.forEach(q => { g.fillStyle = q.lane && LANES[q.lane].tier === 'one' ? '#e0563c' : q.lane && LANES[q.lane].tier === 'mid' ? '#a08f68' : '#d9c48f'; g.beginPath(); g.arc(q.x, q.z, q.r, 0, 7); g.fill(); }); V.B.forEach(b => poly(V.corners(b), b.id || b.kind === 'stage' ? '#54706e' : b.infill ? '#5e6562' : '#7d8480')); V.OVER.forEach(b => poly(V.corners(b), '#c9cfc8aa')); g.fillStyle = '#fff'; g.beginPath(); g.arc(P.x, P.z, .9, 0, 7); g.fill(); });
     g.strokeStyle = g.fillStyle = '#e4e0d4'; g.lineWidth = 2; g.beginPath(); g.moveTo(16, h - 14); g.lineTo(16 + 20 * k, h - 14); g.stroke(); g.textAlign = 'left'; g.font = '13px sans-serif'; g.fillText('20 米', 16, h - 21);
   };
 
@@ -115,7 +117,7 @@
       let f = (keys.w ? 1 : 0) - (keys.s ? 1 : 0) - joy.y, r = (keys.d ? 1 : 0) - (keys.a ? 1 : 0) + joy.x; const l = Math.hypot(f, r); if (l > 1) { f /= l; r /= l; }
       if (l > .1 && auto) setAuto(false);
       P.crouch += ((keys.c ? 1 : 0) - P.crouch) * Math.min(1, dt * 9); const v = (keys.shift ? 3.3 : 1.65) * (1 - .45 * P.crouch), ox = P.x, oz = P.z;
-      if (auto) { autoS += dt * 1.25; if (autoS > endS + 7) { setAuto(false); say(VIEWS[7].t); } const q = lerpAt(autoS), a = lerpAt(autoS + 2.6); P.x = q.x; P.z = q.z; const ty = autoS > endS - .4 ? Math.PI : Math.atan2(-(a.x - q.x), -(a.z - q.z)); let dy = ty - P.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); P.yaw += dy * Math.min(1, dt * 2.1); P.pitch += (.06 + .05 * Math.sin(now / 2600) - P.pitch) * dt; }
+      if (auto) { autoS += dt * 1.25; if (autoS > endS + 7) { setAuto(false); say(VIEWS[VIEWS.length - 1].t); } const q = lerpAt(autoS), a = lerpAt(autoS + 2.6); P.x = q.x; P.z = q.z; const ty = autoS > endS - .4 ? Math.PI : Math.atan2(-(a.x - q.x), -(a.z - q.z)); let dy = ty - P.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); P.yaw += dy * Math.min(1, dt * 2.1); P.pitch += (.06 + .05 * Math.sin(now / 2600) - P.pitch) * dt; }
       else if (l > .05) { const s = Math.sin(P.yaw), c = Math.cos(P.yaw); move((-s * f + c * r) * v * dt, (-c * f - s * r) * v * dt); }
       const moved = Math.hypot(P.x - ox, P.z - oz); P.bob += moved * 4.3; stepAcc += moved; if (stepAcc > .74) { stepAcc = 0; step(); }
       const gy = V.walkY(P.x, P.z); P.y += (gy - P.y) * Math.min(1, dt * 9);
@@ -163,12 +165,12 @@
     const hc = document.createElement('canvas'); hc.width = hc.height = 128; const hg = hc.getContext('2d'), gr = hg.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, '#fff'); gr.addColorStop(.25, '#777'); gr.addColorStop(1, '#000'); hg.fillStyle = gr; hg.fillRect(0, 0, 128, 128); const ht = new THREE.CanvasTexture(hc);
     G.glow.forEach(g => { const m = new THREE.Mesh(new THREE.PlaneGeometry(g.s * 2, g.s * 2), new THREE.MeshBasicMaterial({ map: ht, color: g.c, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); m.position.set(...g.p); scene.add(m); halos.push(m); });
     redMesh(); redPlace(); apply(); size(); go(VIEWS[0].f()); cam.position.set(P.x, P.y + 1.6, P.z); cam.rotation.set(P.pitch, P.yaw, 0);
-    const m = V.metrics(); window.__m = m; const T = [['建筑覆盖率', '38%', Math.round(m.cover * 100) + '%'], ['街上视距（中位）', '16.8 米', m.sight.toFixed(1) + ' 米'], ['每处最远能看到（中位）', '60 米以上', Math.round(m.far) + ' 米'], ['主巷平均净宽', '5.6 米', m.width.toFixed(1) + ' 米'], ['村口到戏台抬升', '4.2 米', m.rise.toFixed(1) + ' 米']];
-    $('nums').innerHTML = '<tr><th></th><th>v7</th><th>v8</th></tr>' + T.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+    const m = V.metrics(); window.__m = m; const T = [['建筑覆盖率', '38%', Math.round(m.cover * 100) + '%'], ['街上视距（中位）', '16.8 米', m.sight.toFixed(1) + ' 米'], ['每处最远能看到（中位）', '60 米以上', Math.round(m.far) + ' 米'], ['主巷净宽', '5.6 米', m.wideW[0].toFixed(1) + '～' + m.wideW[2].toFixed(1) + ' 米'], ['只容一人的险路', '无', Math.round(m.one) + ' 米，宽 ' + m.oneW[0].toFixed(1) + '～' + m.oneW[1].toFixed(1) + ' 米'], ['村口到戏台抬升', '4.2 米', m.rise.toFixed(1) + ' 米']];
+    $('nums').innerHTML = '<tr><th></th><th>v7</th><th>v9</th></tr>' + T.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
     requestAnimationFrame(frame); $('bar').hidden = true; $('go').hidden = false; $('msg').textContent = touch ? '左手拖动走路，右手拖动看。' : 'WASD 走，鼠标看，Shift 快走，C 蹲下。'; window.__ready = 1;
   };
   const start = a => { if (started) return; started = true; document.body.classList.add('in'); audio(); if (a) setAuto(true); say(VIEWS[0].t); };
   $('walk').onclick = () => start(false); $('tour').onclick = () => start(true);
   let i = 0; const next = () => { if (i >= tasks.length) return finish(); $('msg').textContent = tasks[i][0] + '……'; $('fill').style.width = i / tasks.length * 100 + '%'; setTimeout(() => { tasks[i++][1](); next(); }, 16); }; next();
-  window.__dbg = { P, go, VIEWS, setMode, setAir, start, cam, at, setAuto, G, blocked, move, renderer, setPlan, red };
+  window.__dbg = { SPOTS, P, go, VIEWS, setMode, setAir, start, cam, at, setAuto, G, blocked, move, renderer, setPlan, red };
 }

@@ -1,0 +1,9 @@
+node_modules/
+Library/
+Temp/
+Obj/
+Logs/
+UserSettings/
+.vs/
+*.csproj
+*.sln

@@ -57,6 +57,10 @@ const TEX = {};
       const gray = col([92, 88, 80], [150, 142, 126], i), warm = col([112, 92, 68], [136, 112, 82], id2); let c = col(gray, warm, smooth(.62, .8, i) * .7, (.16 + .84 * k) * (.42 + .8 * f + .3 * g)); c = col(c, [54, 60, 36], mo * .5);
       return [2.2 * k + 1.5 * f + .5 * g + i * .5, ...c];
     }],
+    ['cobble', 512, 4, (u, v) => {                    // 河卵石铺面
+      const du = (fbm(u, v, 8, 141, 3) - .5) * .03, [w, id] = worley(u + du, v + du, 11, 147), f = fbm(u, v, 32, 151, 4), k = smooth(.03, .38, w), mo = smooth(.48, .62, fbm(u, v, 5, 155, 4));
+      let c = col([82, 82, 78], [142, 136, 122], id, (.2 + .8 * smooth(0, .2, w)) * (.6 + .7 * f)); c = col(c, [50, 58, 36], mo * (1 - k * .6) * .8); return [1.7 * Math.sqrt(k) + .3 * f + id * .3, ...c];
+    }],
     ['pave', 512, 5, (u, v) => {                      // 踩了几百年的青石
       const f = fbm(u, v, 24, 61, 5), b = fbm(u, v, 5, 63), mo = smooth(.52, .7, fbm(u, v, 9, 65)); let c = col([78, 80, 78], [136, 134, 126], b, .6 + .7 * f); c = col(c, [48, 58, 38], mo * .6); return [f + b, ...c];
     }],

@@ -24,6 +24,7 @@ const V = {};
     { id: 'well', x: 12.5, z: -17, r: 2.5 },
     { id: 'tree', x: -19, z: -42.5, r: 3.0 },
     { id: 'stage', x: 0, z: -72, r: 4.7 },
+    { id: 'grain', x: 24.4, z: -33.6, r: 2.9 },
   ];
   YARDS.forEach(y => y.h = slope(y.x, y.z));
   const H = (x, z) => {
@@ -34,13 +35,14 @@ const V = {};
 
   // ---------- 巷网：[x, 进深, 半宽] ----------
   const LANES = {
-    main: { name: '主巷', pts: [[0.8, -12, 1.35], [0.5, -5, 1.3], [0.1, 2, 1.3], [-.5, 8, 1.1], [-1, 12.8, .9], [4, 15.6, .75], [12.5, 17, 1.0], [14.2, 23, .72], [8, 27.5, .8], [0.2, 28.6, .95], [-7.4, 32, .8], [-9.2, 38, .62], [-3.2, 43, .8], [5.2, 45, .7], [10, 50.5, .78], [7.6, 56.6, .62], [.6, 59.5, .75], [.2, 65, .8], [0, 70, .95]] },
-    clamp: { name: '夹墙巷', pts: [[-1, 12.8, .8], [-8, 13, .52], [-15, 16.5, .6], [-17.2, 23, .5], [-13, 28.5, .6], [-7.4, 32, .7]] },
-    high: { name: '高台巷', pts: [[-17.2, 23, .55], [-24, 28, .6], [-25.4, 36, .7], [-19, 42.5, .9], [-17, 50, .55], [-10, 55.5, .7], [-4, 58, .6], [.6, 59.5, .7]] },
-    link: { name: '梯巷', pts: [[-9.2, 38, .55], [-14, 39.6, .5], [-19, 42.5, .8]] },
-    ditch: { name: '水圳巷', pts: [[14.2, 23, .7], [21, 27, .8], [23.8, 34, .72], [21, 42, .8], [16, 47, .6], [10, 50.5, .7]] },
-    dead: { name: '冷饭死巷', pts: [[0.2, 28.6, .7], [2.6, 32.5, .55], [1.2, 36.4, .6]] },
-    back: { name: '祠后巷', pts: [[7.6, 57, .55], [14.5, 60.5, .6], [13.4, 67, .52], [6.5, 71, .7], [3.5, 72, .9]] },
+    // 半宽分三档：常走的 1.0~1.2（两人能错身），险路 0.45~0.6（只容一人），开阔处 1.4 以上
+    main: { name: '主巷', tier: 'wide', surf: 'cobble', min: 1, pts: [[0.8, -12, 1.4], [0.5, -5, 1.35], [0.1, 2, 1.35], [-.5, 8, 1.2], [-1, 12.8, 1.1], [4, 15.6, 1.15], [8, 16.6, 1.75], [12.5, 17, 1.7], [14.2, 23, 1.05], [8, 27.5, 1.05], [0.2, 28.6, 1.15], [-7.4, 32, 1.6], [-9.2, 38, 1.0], [-3.2, 43, 1.1], [5.2, 45, 1.0], [10, 50.5, 1.45], [7.6, 56.6, 1.0], [.6, 59.5, 1.25], [.2, 65, 1.05], [0, 70, 1.2]] },
+    clamp: { name: '夹墙巷', tier: 'one', surf: 'slab', max: .58, pts: [[-1, 12.8, .58], [-8, 13, .5], [-15, 16.5, .56], [-17.2, 23, .48], [-13, 28.5, .56], [-7.4, 32, .58]] },
+    high: { name: '高台泥路', tier: 'mid', surf: 'dirt', pts: [[-17.2, 23, .7], [-24, 28, .8], [-25.4, 36, .95], [-19, 42.5, 1.1], [-17, 50, .75], [-10, 55.5, .9], [-4, 58, .8], [.6, 59.5, .9]] },
+    link: { name: '梯巷', tier: 'one', surf: 'slab', max: .56, pts: [[-9.2, 38, .55], [-14, 39.6, .48], [-19, 42.5, .56]] },
+    ditch: { name: '水圳坡路', tier: 'wide', surf: 'cobble', min: 1, pts: [[14.2, 23, 1.05], [21, 27, 1.15], [23.8, 34, 1.3], [21, 42, 1.1], [16, 47, 1.0], [10, 50.5, 1.1]] },
+    dead: { name: '冷饭死巷', tier: 'one', surf: 'dirt', max: .6, pts: [[0.2, 28.6, .6], [2.6, 32.5, .52], [1.2, 36.4, .6]] },
+    back: { name: '祠后巷', tier: 'one', surf: 'dirt', max: .58, pts: [[7.6, 56.6, .55], [14.5, 60.5, .56], [13.4, 67, .5], [6.5, 71, .58], [3.5, 72, .58]] },
   };
   const S = [];            // 可走采样点 {x,z,r,y,lane,tx,tz,s}
   for (const k in LANES) {
@@ -58,7 +60,7 @@ const V = {};
       const a = p[i], b = p[i + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(len / .4));
       for (let j = 0; j < n + (i === p.length - 2 ? 1 : 0); j++) {
         const f = j / n, x = mix(a[0], b[0], f), z = -mix(a[1], b[1], f), s = acc + len * f;
-        const q = { x, z, lane: k, s, r: mix(a[2], b[2], f) * (.9 + .24 * noise(s * .35, k.length * 7)), y: H(x, z), tx: (b[0] - a[0]) / len, tz: -(b[1] - a[1]) / len };
+        const q = { x, z, lane: k, s, r: clamp(mix(a[2], b[2], f) * (.93 + .16 * noise(s * .35, k.length * 7)), L.min || 0, L.max || 9), y: H(x, z), tx: (b[0] - a[0]) / len, tz: -(b[1] - a[1]) / len };
         L.S.push(q); S.push(q);
       }
       acc += len;
@@ -206,7 +208,12 @@ const V = {};
     }
   }
 
-  Object.assign(V, { rnd, rr, clamp, mix, smooth, hash, noise, H, YARDS, LANES, S, B, OVER, segs, rects, obst, rectSd, laneSd, walkSd, laneY, walkY, corners });
+  // 坡度超过 23% 才砌台阶，其余是卵石坡、泥路、石板坡
+  const laneAt = (k, s) => { const Q = LANES[k].S; let j = Q.findIndex(q => q.s >= s); if (j < 0) j = Q.length - 1; const b = Q[j], a = Q[Math.max(0, j - 1)], f = b.s > a.s ? clamp((s - a.s) / (b.s - a.s), 0, 1) : 1, o = {}; for (const c of ['x', 'z', 'r', 'y', 'tx', 'tz']) o[c] = mix(a[c], b[c], f); return o; };
+  const isStair = (k, s) => { const L = LANES[k].len, a = laneAt(k, clamp(s - 1.3, 0, L)), b = laneAt(k, clamp(s + 1.3, 0, L)); return Math.abs(b.y - a.y) / Math.max(.5, Math.min(s, 1.3) + Math.min(L - s, 1.3)) > .23; };
+  V.surfaces = () => { const o = { stair: 0 }; for (const k in LANES) for (let s = 0; s < LANES[k].len; s += .25) { const t = isStair(k, s) ? 'stair' : LANES[k].surf; o[t] = (o[t] || 0) + .25; } return o; };
+
+  Object.assign(V, { laneAt, isStair, rnd, rr, clamp, mix, smooth, hash, noise, H, YARDS, LANES, S, B, OVER, segs, rects, obst, rectSd, laneSd, walkSd, laneY, walkY, corners });
 
   V.metrics = () => {
     const ds = [], mx = [], med = a => a.slice().sort((p, q) => p - q)[a.length >> 1];
@@ -220,7 +227,7 @@ const V = {};
     let inn = 0, cov = 0;
     // 与 v7 同口径：房屋外扩 3m 加街巷外扩 3m 为聚落范围
     for (let x = -42; x < 42; x += .5) for (let z = -92; z < 5; z += .5) { let m = 1e9; for (const b of B) m = Math.min(m, rectSd(b, x, z)); if (m < 3 || laneSd(x, z) < 3) { inn++; if (m < 0) cov++; } }
-    return { n: B.length, area, bb: [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)], cover: cov / inn, sight: med(ds), far: med(mx), farMax: Math.max(...mx), width: main.reduce((s, q) => s + q.r * 2, 0) / main.length, rise: V.laneY(0, -70) - V.laneY(.5, -1), total: Object.values(LANES).reduce((s, l) => s + l.len, 0), main: LANES.main.len };
+    return { n: B.length, area, bb: [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)], cover: cov / inn, sight: med(ds), far: med(mx), farMax: Math.max(...mx), width: main.reduce((s, q) => s + q.r * 2, 0) / main.length, one: (() => { const one = Object.values(LANES).filter(l => l.tier === 'one'); return one.reduce((s, l) => s + l.len, 0); })(), oneW: (() => { const o = S.filter(q => q.lane && LANES[q.lane].tier === 'one').map(q => q.r * 2); return [Math.min(...o), Math.max(...o)]; })(), wideW: (() => { const o = S.filter(q => q.lane && LANES[q.lane].tier === 'wide').map(q => q.r * 2).sort((a, b) => a - b); return [o[0], o[o.length >> 1], o[o.length - 1]]; })(), rise: V.laneY(0, -70) - V.laneY(.5, -1), total: Object.values(LANES).reduce((s, l) => s + l.len, 0), main: LANES.main.len };
   };
 }
 if (typeof module !== 'undefined') module.exports = V;

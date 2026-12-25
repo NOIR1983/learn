@@ -8,6 +8,7 @@ const G = {};
   // 通用曲面：f(u,v)->局部坐标，uv 为米制
   const surf = (k, nu, nv, f, uf, tint = [1, 1, 1], xf = ID, skip) => {
     const b = bk(k), o = b.n;
+    if (b.o !== G.owner) { b.o = G.owner; (G.own[k] = G.own[k] || []).push([b.i.length, G.owner]); }   // 归属，供导出拆件
     for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
       const q = f(i / nu, j / nv), w = xf(...q), t = typeof tint === 'function' ? tint(i / nu, j / nv, q) : tint, uv = uf(i / nu, j / nv, q);
       b.p.push(w[0], w[1], w[2]); b.u.push(uv[0], uv[1]); b.c.push(t[0], t[1], t[2]);
@@ -31,17 +32,17 @@ const G = {};
   const pot = (x, y, z, r, h, tint) => { const p = [[.55, 0], [.85, .25], [1, .55], [.85, .85], [.62, .95], [.72, 1], [.55, 1], [.5, .8]]; surf('prop', 12, p.length - 1, (u, v) => { const q = p[Math.round(v * (p.length - 1))], a = -u * 6.28318; return [x + Math.cos(a) * r * q[0], y + q[1] * h, z + Math.sin(a) * r * q[0]]; }, (u, v) => [u, v], tint); };
   const card = (k, x, y, z, w, h, a, tint = [1, 1, 1]) => { const c = Math.cos(a) * w / 2, s = Math.sin(a) * w / 2; surf(k, 1, 1, (u, v) => [x + c * (u * 2 - 1), y + v * h, z + s * (u * 2 - 1)], (u, v) => [u, v], tint); };
   const label = (key, x, y, z, w, h, xf) => { const q = TEX.uv[key]; surf('paper', 1, 1, (u, v) => [x + (u - .5) * w, y + (v - .5) * h, z], (u, v) => [(q[0] + u * q[2]) / 1024, 1 - (q[1] + (1 - v) * q[3]) / 1024], [1, 1, 1], xf); };
-  G.glow = []; G.occ = []; G.roofs = [];
+  G.glow = []; G.occ = []; G.own = {}; G.owner = 'MISC'; G.roofs = [];
 
   // ---------- 屋顶：举折凹曲 + 塌腰的脊 + 一垄一垄的瓦 ----------
   const roof = (b, w, d, wallH, xf, o = {}) => {
     const rh = (o.pitch || rr(.52, .66)) * d / 2, zf = o.front ?? rr(.55, .85), zb = o.back ?? rr(.35, .6), sx = o.side ?? rr(.22, .42), sag = rr(.08, .3) * Math.min(1, w / 6), sd = rnd() * 9, t0 = rr(.75, 1.1), tn = [t0, t0 * rr(.96, 1.02), t0 * rr(.92, 1.02)];
     const prof = z => { const t = Math.abs(z) / (d / 2); return t < 1 ? rh * (1 - 1.28 * t + .28 * t * t) : -rh * .66 * (t - 1); };
     const dip = x => -sag * (1 - (2 * x / w) ** 2) + .05 * Math.sin(x * 1.7 + sd);
-    const L = w + sx * 2, n = Math.round(L / .23);
+    const L = w + sx * 2, n = Math.round(L / .23), low = typeof window !== 'undefined' && window.__LOW;
     for (const f of [1, -1]) {
-      const D = d / 2 + (f > 0 ? zf : zb), seg = n * 4, rows = 7;
-      const fn = (off) => (u, v) => { const x = (u - .5) * L * f, z = f * D * (1 - v), r = Math.abs(Math.sin(u * n * Math.PI)); return [x, wallH + prof(z) + dip(x) + (off ? .06 * r + .1 : 0) + .035 * noise(x * 2 + sd, z * 2), z]; };
+      const D = d / 2 + (f > 0 ? zf : zb), seg = low ? Math.ceil(L / .7) : n * 4, rows = low ? 5 : 7;
+      const fn = (off) => (u, v) => { const x = (u - .5) * L * f, z = f * D * (1 - v), r = low ? .6 : Math.abs(Math.sin(u * n * Math.PI)); return [x, wallH + prof(z) + dip(x) + (off ? .06 * r + .1 : 0) + .035 * noise(x * 2 + sd, z * 2), z]; };
       surf('tile', seg, rows, fn(1), (u, v, q) => [u * n / 16 + sd, (1 - v) * D / 2.1], (u, v, q) => { const k = (.55 + .5 * Math.abs(Math.sin(u * n * Math.PI))) * (.8 + .4 * noise(q[0] * .8 + sd, q[2] * .8)); return [tn[0] * k, tn[1] * k, tn[2] * k]; }, xf);
       // 望板与椽子：窄巷里抬头看见的全是这个
       surf('wood', Math.ceil(L / 1.2), 5, (u, v) => { const x = (.5 - u) * L * f, z = f * D * (1 - v); return [x, wallH + prof(z) + dip(x) + .02, z]; }, (u, v) => [u * L * .5, v * D * .5], [.5, .46, .42], xf);
@@ -131,7 +132,7 @@ const G = {};
     }
     // 门：永远开在人站的那层巷面上
     if (!b.infill && !b.open) {
-      const dx = w > 4.4 ? rr(-W * .45, W * .45) : 0, q = xf(dx, 0, D + .5), dy = clamp(laneY(q[0], q[2]) - b.y, -1.5, 1.6) + .06, dh = Math.min(rr(1.75, 2.0), h - dy - .3), a = rr(.95, 1.25), z = D + .1;
+      const dx = w > 4.4 ? rr(-W * .45, W * .45) : 0, q = xf(dx, 0, D + .5), dy = clamp(laneY(q[0], q[2]) - b.y, -1.5, 1.6) + .06, dh = Math.min(rr(1.75, 2.0), h - dy - .3), a = rr(.95, 1.25), z = D + .21;
       if (dh > 1.4) {
         b.door = [dx, dy];
         quad('dark', [dx - a / 2, dy, z], [dx + a / 2, dy, z], [dx + a / 2, dy + dh, z], [dx - a / 2, dy + dh, z], [1, 1, 1], xf);
@@ -192,11 +193,23 @@ const G = {};
 
   G.steps = [
     ['砌石阶', () => {
-      const y0 = y => y;
       for (const k in LANES) {
-        const Q = LANES[k].S; let s = 0, last = null; const at = s => { const i = clamp(Math.floor(s / LANES[k].len * (Q.length - 1)), 0, Q.length - 1); let j = i; while (j < Q.length - 1 && Q[j].s < s) j++; while (j > 0 && Q[j].s > s) j--; const a = Q[j], b = Q[Math.min(j + 1, Q.length - 1)], f = b.s > a.s ? clamp((s - a.s) / (b.s - a.s), 0, 1) : 0; const o = {}; for (const c of ['x', 'z', 'r', 'y', 'tx', 'tz']) o[c] = mix(a[c], b[c], f); return o; };
-        while (s < LANES[k].len) {
-          const a = at(s), e = at(Math.min(s + .8, LANES[k].len)), sl = Math.abs(e.y - a.y) / .8, run = sl > .1 ? clamp(.165 / sl, .3, .8) : rr(.45, .75), b = at(Math.min(s + run, LANES[k].len)), y = (a.y + b.y) / 2 + rr(-.012, .012);
+        const Ln = LANES[k], at = s => V.laneAt(k, s), stone = (P4, y, c, h) => { const uo = rnd() * 7, top = P4.map(p => [p[0], y + rr(-.012, .012), p[1]]), lo = top.map(p => [p[0], p[1] - h, p[2]]); quad('pave', ...top, [c, c, c * .97], ID, (u, v) => [uo + u * .4, uo + v * .4]); for (let j = 0; j < 4; j++) quad('pave', lo[j], lo[(j + 1) % 4], top[(j + 1) % 4], top[j], [c * .7, c * .7, c * .66], ID, (u, v) => [u * .4 + uo, v * .1]); };
+        let s = 0;
+        while (s < Ln.len) {
+          if (Ln.surf !== 'slab' && !V.isStair(k, s)) {
+            // 连续坡面：卵石铺底、石板走中线；或者踩实的泥地里露几块石头
+            let e = s; while (e < Ln.len && !V.isStair(k, e)) e += .25; e = Math.min(e, Ln.len); const len = e - s, s0 = s, n = Math.max(1, Math.ceil(len / .4)), cob = Ln.surf === 'cobble', T = cob ? 1.25 : 2.6;
+            const top = (q, u, x, z) => q.y - .05 * u * u + (cob ? .035 : .09) * (noise(x * 1.7, z * 1.7) - .5);
+            surf(cob ? 'cobble' : 'ground', 7, n, (u, v) => { const q = at(s0 + v * len), w = (u * 2 - 1), R = q.r + .26, x = q.x - q.tz * R * w, z = q.z + q.tx * R * w; return [x, top(q, w, x, z), z]; }, (u, v, q) => [q[0] / T, q[2] / T], (u, v, q) => { const c = .8 + .35 * noise(q[0] * .9, q[2] * .9); return cob ? [c, c, c * .95] : [c * 1.35, c * 1.3, c * 1.2]; });
+            for (let d = .2; d < len - .3;) {
+              const run = rr(.5, .85); if (!cob && rnd() > .3) { d += run; continue; }
+              const a = at(s0 + d), b = at(s0 + Math.min(d + run - .02, len)), hw = cob ? rr(.27, .36) : rr(.16, .3), off = cob ? .12 * Math.sin((s0 + d) * .5) : rr(-.6, .6) * a.r, P = (q, u) => [q.x - q.tz * u, q.z + q.tx * u];
+              const y = (a.y + b.y) / 2 + .015, sl = b.y - a.y, uo = rnd() * 7, c = rr(.78, 1.12), A = P(a, off - hw), Bq = P(a, off + hw), C = P(b, off + hw * rr(.85, 1)), Dq = P(b, off - hw * rr(.85, 1)); quad('pave', [A[0], y - sl / 2, A[1]], [Bq[0], y - sl / 2, Bq[1]], [C[0], y + sl / 2, C[1]], [Dq[0], y + sl / 2, Dq[1]], [c, c, c * .97], ID, (u, v) => [uo + u * .35, uo + v * .4]); d += run;
+            }
+            s = e; if (Ln.len - s < .3) break; continue;
+          }
+          const a = at(s), e = at(Math.min(s + .8, Ln.len)), sl = Math.abs(e.y - a.y) / .8, run = sl > .1 ? clamp(.165 / sl, .3, .8) : rr(.45, .75), b = at(Math.min(s + run, Ln.len)), y = (a.y + b.y) / 2 + rr(-.012, .012);
           const n = Math.max(1, Math.round((a.r * 2 + .3) / rr(.3, .78))), cut = [0]; for (let i = 1; i < n; i++) cut.push((i + rr(-.22, .22)) / n); cut.push(1);
           const e0 = rr(-.03, .03), e1 = rr(-.03, .03), R = q => q.r + .2;
           for (let i = 0; i < n; i++) {
@@ -212,7 +225,7 @@ const G = {};
       }
       for (const y of YARDS) for (let x = -y.r - .2; x < y.r + .4; x += .62) for (let z = -y.r - .2; z < y.r + .4; z += .5) { if (Math.hypot(x, z) > y.r + .3) continue; const c = rr(.7, 1.1), X = y.x + x + rr(-.03, .03), Z = y.z + z + rr(-.03, .03), h = y.h + rr(-.03, .015) + .015, w = rr(.27, .3), d = rr(.21, .24); quad('pave', [X - w, h, Z + d], [X + w, h + rr(-.01, .01), Z + d], [X + w, h, Z - d], [X - w, h, Z - d], [c, c, c], ID, (u, v) => [u * .35 + X, v * .3 + Z]); }
     }],
-    ['夯土起墙，上瓦', () => { B.forEach(house); OVER.forEach(over); }],
+    ['夯土起墙，上瓦', () => { B.forEach((b, i) => { b.key = `H${String(i).padStart(3, '0')}_${b.kind}`; G.owner = b.key; house(b); }); OVER.forEach((o, i) => { o.key = G.owner = `OVER_${i}`; over(o); }); }],
     ['封死巷子两侧', () => {
       const key = p => p[0].toFixed(2) + ',' + p[1].toFixed(2), from = new Map(), ends = new Set(); segs.forEach(q => { from.set(key(q.a), q); ends.add(key(q.b)); });
       const used = new Set(), chains = [], walk = q => { const c = []; while (q && !used.has(q)) { used.add(q); c.push(q); q = from.get(key(q.b)); } if (c.length) chains.push(c); };
@@ -260,8 +273,8 @@ const G = {};
       for (const b of B) {
         if (b.infill || !b.door || b.open || b.kind === 'stage') continue;
         const side = b.door[0] > 0 ? -1 : 1, x = side * (b.w / 2 - .7), p = b.xf(x, 0, b.d / 2 + .3), y = laneY(p[0], p[2]); if (laneSd(p[0], p[2]) > .12 || Math.abs(x - b.door[0]) < 1.1) continue; const r = rnd();
-        if (r < .3) { pot(p[0], y - .02, p[2], .3, .68, [.12, .075, .05]); obst.push({ x: p[0], z: p[2], r: .26 }); if (rnd() < .5) { const q = b.xf(x - side * .6, 0, b.d / 2 + .24); pot(q[0], y - .02, q[2], .2, .42, [.15, .1, .065]); } }
-        else if (r < .66) { const X = (a, h, c) => b.xf(x + a, h, b.d / 2 + c), yb = y - b.y; for (let j = 0; j < 8; j++) for (let i = 0; i < 7; i++) { const q = X(-.55 + i * .17 + rr(-.03, .03), 0, .16 + rr(-.04, .04)), q0 = X(-.55 + i * .17, 0, -.02), c = rr(.5, 1); tube('bark', v3(q0[0], y + .08 + j * .15, q0[2]), v3(q[0], y + .08 + j * .15 + rr(-.02, .02), q[2]), .075, .075, [c, c * .9, c * .78], 5); const cc = b.xf(0, 0, 1), o = b.xf(0, 0, 0); } }
+        if (r < .3 && laneSd(p[0] - 0, p[2]) > -.3 && b.lane && LANES[b.lane].tier !== 'one') { pot(p[0], y - .02, p[2], .3, .68, [.12, .075, .05]); obst.push({ x: p[0], z: p[2], r: .26 }); if (rnd() < .5) { const q = b.xf(x - side * .6, 0, b.d / 2 + .24); pot(q[0], y - .02, q[2], .2, .42, [.15, .1, .065]); } }
+        else if (r >= .3 && r < .66) { const X = (a, h, c) => b.xf(x + a, h, b.d / 2 + c), yb = y - b.y; for (let j = 0; j < 8; j++) for (let i = 0; i < 7; i++) { const q = X(-.55 + i * .17 + rr(-.03, .03), 0, .16 + rr(-.04, .04)), q0 = X(-.55 + i * .17, 0, -.02), c = rr(.5, 1); tube('bark', v3(q0[0], y + .08 + j * .15, q0[2]), v3(q[0], y + .08 + j * .15 + rr(-.02, .02), q[2]), .075, .075, [c, c * .9, c * .78], 5); const cc = b.xf(0, 0, 1), o = b.xf(0, 0, 0); } }
         else if (r < .85) for (let j = 0; j < 4; j++) { const a = b.xf(x + j * .12, 0, b.d / 2 + .32), c = b.xf(x + j * .12 + rr(-.3, .3), 0, b.d / 2 + .06); tube('bark', v3(a[0], y, a[2]), v3(c[0], y + rr(2.4, 3.2), c[2]), .035, .025, [.8, .82, .55], 5); }
       }
       // 横在头顶的晾衣竿与衣服
@@ -273,6 +286,8 @@ const G = {};
       }
       // 戏台前的条凳：全部背对戏台，朝着你来的方向
       const y = YARDS[2]; for (let r = 0; r < 3; r++) for (const s of [-1, 1]) { const X = y.x + s * 2.1 + rr(-.1, .1), Z = y.z - 2.6 + r * 1.35, a = rr(-.06, .06), f = (px, py, pz) => [X + px * Math.cos(a) + pz * Math.sin(a), y.h + py, Z - px * Math.sin(a) + pz * Math.cos(a)]; box('wood', 0, .46, 0, 1.7, .06, .27, [.8, .66, .54], f); box('wood', 0, .82, -.15, 1.7, .22, .04, [.7, .56, .46], f); for (const q of [-.7, .7]) { box('wood', q, .22, 0, .07, .46, .22, [.55, .45, .38], f); box('wood', q, .66, -.15, .06, .5, .05, [.55, .45, .38], f); } obst.push({ x: X - .55, z: Z, r: .3 }, { x: X, z: Z, r: .3 }, { x: X + .55, z: Z, r: .3 }); }
+      // 晒谷坪：竹匾还晒着，东西早黑了
+      { const g = YARDS[3]; for (const [dx, dz, R] of [[1.3, -.9, .62], [1.5, .6, .55]]) { const cx = g.x + dx, cz = g.z + dz, h = g.h + .62; for (const a of [.5, 2.6, 4.7]) tube('bark', v3(cx + Math.cos(a) * R * .7, g.h - .05, cz + Math.sin(a) * R * .7), v3(cx - Math.cos(a) * .1, h, cz - Math.sin(a) * .1), .03, .025, [.9, .85, .6], 5); surf('prop', 20, 2, (u, v) => { const a = -u * 6.28318, r = R * [0, .93, 1][Math.round((1 - v) * 2)]; return [cx + Math.cos(a) * r, h + [0, .01, .07][Math.round((1 - v) * 2)] + .03, cz + Math.sin(a) * r]; }, (u, v) => [u, v], (u, v) => v > .3 ? [.05, .04, .03] : [.3, .22, .12]); obst.push({ x: cx, z: cz, r: R * .9 }); } }
       // 供销社招牌
       const shop = B.find(b => b.lane === 'main' && b.door && b.z < -9 && b.z > -20 && b.w > 5 && b.id === undefined); if (shop) { shop.id = '供销社'; label('shop', shop.door[0], shop.door[1] + 2.35, shop.d / 2 + (shop.loft ? .16 : .6), 1.9, .38, shop.xf); }
       // 电线：从村口一路吊进去
@@ -311,4 +326,5 @@ const G = {};
       }
     }],
   ];
+  ['PATH', '', 'WALL', 'TERRAIN', 'PROP', ''].forEach((o, i) => { if (!o) return; const f = G.steps[i][1]; G.steps[i][1] = () => { G.owner = o; f(); }; });
 }
