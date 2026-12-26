@@ -31,7 +31,7 @@
   };
 
   // ---------- 灯 ----------
-  const hemi = new THREE.HemisphereLight(0xc4d0d0, 0x5a574c, 2.6), key = new THREE.DirectionalLight(0xf2e2c6, .9); key.position.set(-70, 60, 38); scene.add(hemi, key);
+  const hemi = new THREE.HemisphereLight(0xc4d0d0, 0x5a574c, 2.6), key = new THREE.DirectionalLight(0xe4e6dd, .9); key.position.set(-70, 60, 38); scene.add(hemi, key);
   const flash = new THREE.SpotLight(0xffeccb, 0, 26, .5, .75, 1.25); flash.position.set(.22, -.2, .1); const ft = new THREE.Object3D(); ft.position.set(0, -.12, -6); cam.add(flash, ft); flash.target = ft;
   const pts = []; for (let i = 0; i < 3; i++) { const p = new THREE.PointLight(0, 0, 8, 1.6); scene.add(p); pts.push(p); }
   const halos = [];
@@ -48,7 +48,7 @@
 
   let bright = 1, scale = 1;
   const MODES = {
-    dawn: { fog: 0x838e8b, den: .072, hemi: 2.5, key: 3.7, ex: 1.2, flash: 0, sat: .86, glow: .5 },
+    dawn: { fog: 0x838e8b, den: .072, hemi: 2.55, key: 2.7, ex: 1.5, flash: 0, sat: .84, glow: .5 },
     night: { fog: 0x0b1012, den: .072, hemi: .32, key: .07, ex: 1.25, flash: 34, sat: .72, glow: 1.5 },
     air: { fog: 0x98a29e, den: .0045, hemi: 3.0, key: 4.2, ex: 1.45, flash: 0, sat: .82, glow: 0 },
   };
@@ -88,7 +88,7 @@
     { n: '隘门', f: () => at('main', 67.6, 0, .1), t: '主巷在这里被隘门拦死，闩在上村那一侧。从门缝能看见路还在往上走，人只能另找路绕过去。' },
     { n: '丧路', f: () => at('high', 30.6, 0, -.08), t: '抬棺走的泥路。土墙倒下来压掉半边，剩七十几公分，侧着身子总能过。' },
     { n: '过街楼上', f: inn(V.CX.E, .7, -1.1, V.CX.E.L, -.3, 1.2, -.35), t: '从酒坊二楼下三级，人已经在主巷头顶上。地上那块活板掀开就落回巷子，上不来。' },
-    { n: '台后', f: inn(V.CX.S, 2.4, -.4, V.CX.S.L, 2.5, -2.6, -.02), t: '“出将”是画上去的，“入相”是真的门。台后的夹道一路往下，不回戏台坪。' },
+    { n: '台后', f: inn(V.CX.S, 1.5, -.2, V.CX.S.L, 3.1, -2.4, 0), t: '“出将”是画上去的，“入相”是真的门。台后的夹道一路往下，不回戏台坪。' },
     { n: '祠堂', f: inn(V.CX.G, -3.2, .9, V.CX.G.L, .9, -1.6, .02), t: '从山墙后角进来，先看见的是牌位的侧面。大门闩在里头，出去就是祠后巷。' },
   ];
   const go = v => { P.x = v.x; P.z = v.z; P.yaw = v.yaw; P.pitch = v.pitch; P.y = P.fy = v.y ?? V.walkY(P.x, P.z); };
@@ -111,7 +111,7 @@
   const mkBar = d => {
     const g = new THREE.Group(), n = d.big ? 2 : 1, W = 2 * d.ow - (d.big ? .06 : .1), lw = W / n, h = d.big ? 2.36 : 1.85, H = [], k = d.big ? 5 : 6; g.position.set(d.x, d.y + .05, d.z); g.rotation.y = Math.atan2(d.F.nx, d.F.nz);
     for (let i = 0; i < n; i++) { const hinge = new THREE.Group(), s = i ? -1 : 1, add = (sx, sy, sz, x, y, z, c, m = 'wood') => { const ge = new THREE.BoxGeometry(sx, sy, sz); ge.setAttribute('color', new THREE.BufferAttribute(new Float32Array(ge.attributes.position.count * 3).fill(c), 3)); ge.setAttribute('aE', new THREE.BufferAttribute(new Float32Array(ge.attributes.position.count * 2).map((_, i) => i % 2), 2)); const q = new THREE.Mesh(ge, M[m]); q.position.set(s * x, y, z); hinge.add(q); };
-      hinge.position.x = -s * W / 2; for (let j = 0; j < k; j++) add(lw / k - .025, h - (d.big ? 0 : (j * 7 % 5) * .05), .05, (j + .5) * lw / k, h / 2, 0, .36 + .05 * (j * 3 % 4)); for (const y of [.3, h * .5, h - .4]) add(lw - .06, .11, .06, lw / 2, y, .055, .3); add(lw * .8, .09, .09, lw / 2 + (n > 1 ? lw * .15 : 0), 1.12, .13, .5); hinge.userData.s = s; g.add(hinge); H.push(hinge); }
+      hinge.position.x = -s * W / 2; for (let j = 0; j < k; j++) add(lw / k - .025, h - (d.big ? 0 : (j * 7 % 5) * .05), .05, (j + .5) * lw / k, h / 2, 0, .24 + .04 * (j * 3 % 4)); for (const y of [.3, h * .5, h - .4]) add(lw - .06, .11, .06, lw / 2, y, .055, .3); add(lw * .8, .09, .09, lw / 2 + (n > 1 ? lw * .15 : 0), 1.12, .13, .5); hinge.userData.s = s; g.add(hinge); H.push(hinge); }
     scene.add(g); leaves.set(d, { rotation: { get y() { return H[0].rotation.y; }, set y(v) { H.forEach(q => q.rotation.y = v * q.userData.s); } } });
   };
   const mkDoors = () => G.leaf.forEach(d => {
@@ -140,6 +140,42 @@
   const audio = () => { if (ac) return; try { ac = new (window.AudioContext || window.webkitAudioContext)(); const n = ac.sampleRate * 4, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < n; i++) { l = (l + .02 * (Math.random() * 2 - 1)) / 1.02; d[i] = l * 3.2; } audio.b = b; const m = audio.m = ac.createGain(); m.gain.value = .8; m.connect(ac.destination); const s = ac.createBufferSource(); s.buffer = b; s.loop = true; const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 260; f.Q.value = .6; wind = ac.createGain(); wind.gain.value = .22; s.connect(f).connect(wind).connect(m); s.start(); const o = ac.createOscillator(), og = ac.createGain(); o.frequency.value = 41; og.gain.value = .05; o.connect(og).connect(m); o.start(); audio.f = f; } catch (e) { ac = null; } };
   const step = () => { if (!ac || mute) return; const t = ac.currentTime, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = audio.b; f.type = 'lowpass'; f.frequency.value = 420 + Math.random() * 500; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.5, t + .012); g.gain.exponentialRampToValueAtTime(.001, t + .16); s.connect(f).connect(g).connect(audio.m); s.start(t, Math.random() * 3, .2); };
 
+  // ---------- 头顶是你自己的脚步：记下第一次过阁道的步点，等你从底下走过时原样放一遍 ----------
+  const ghost = (() => {
+    const br = V.vols.find(v => v.bridge && v.y0 === V.CX.D.L), L = br.y0, prints = new THREE.Group(), N = 900, dust = { p: new Float32Array(N * 3).fill(-99), v: new Float32Array(N), l: new Float32Array(N), i: 0 }; let st = 'wait', rec = [], t = 0, k = 0, pan = null, pts = null, hush = 0;
+    const on = () => !auto && Math.abs(P.fy - L) < .25 && V.rectSd(br, P.x, P.z) < 0, under = () => P.fy < L - 2 && V.rectSd(br, P.x, P.z) < 1.1;
+    const print = (r, i) => {                                     // 灰里的一只鞋印：前掌加后跟
+      const m = new THREE.Mesh(print.g ??= new THREE.PlaneGeometry(.135, .33).rotateX(-Math.PI / 2), print.m ??= (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#000'; g.filter = 'blur(2px)'; g.beginPath(); g.ellipse(32, 42, 21, 34, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(32, 104, 15, 17, 0, 0, 7); g.fill(); return new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, opacity: .8, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2 }); })());
+      const s = i % 2 ? .125 : -.125, c = Math.cos(r.a), e = Math.sin(r.a); m.position.set(r.x + c * s, L + .013, r.z - e * s); m.rotation.y = r.a; if (V.floorAt(m.position.x, m.position.z, L, .05) !== null) prints.add(m);
+    };
+    const puff = r => { for (let i = 0; i < 85; i++) { const j = dust.i = (dust.i + 1) % N; dust.p.set([r.x + (Math.random() - .5) * 1.1, L - .22, r.z + (Math.random() < .5 ? -.12 : .12) + (Math.random() - .5) * .05], j * 3); dust.v[j] = .05 + Math.random() * .6; dust.l[j] = 2.6; } };
+    const thud = (r, soft) => {                                   // 隔着楼板听：低通、木板共鸣、偶尔一声吱
+      if (!ac || mute) return; const w = ac.currentTime, o = ac.createGain(), pn = ac.createPanner(); pn.panningModel = 'HRTF'; pn.refDistance = 2.2; pn.rolloffFactor = 1.1; pn.positionX.value = r.x; pn.positionY.value = L; pn.positionZ.value = r.z; o.connect(pn).connect(audio.m);
+      const hit = (dt, type, f, q, g, d) => { const s = ac.createBufferSource(), b = ac.createBiquadFilter(), a = ac.createGain(); s.buffer = audio.b; b.type = type; b.frequency.value = f; b.Q.value = q; a.gain.setValueAtTime(0, w + dt); a.gain.linearRampToValueAtTime(g * soft, w + dt + .008); a.gain.exponentialRampToValueAtTime(.001, w + dt + d); s.connect(b).connect(a).connect(o); s.start(w + dt, Math.random() * 3, d + .05); };
+      hit(0, 'lowpass', 300, .7, 1.7, .2); hit(0, 'bandpass', 118, 9, 2.6, .42); hit(.01, 'bandpass', 236, 12, 1.3, .3); hit(.13, 'lowpass', 240, .7, .7, .16);
+      if (r.w > .5) { const c = ac.createOscillator(), a = ac.createGain(), b = ac.createBiquadFilter(); c.type = 'sawtooth'; c.frequency.setValueAtTime(190, w); c.frequency.linearRampToValueAtTime(265, w + .5); b.type = 'bandpass'; b.frequency.value = 620; b.Q.value = 5; a.gain.setValueAtTime(.0001, w); a.gain.linearRampToValueAtTime(.05, w + .15); a.gain.linearRampToValueAtTime(.0001, w + .55); c.connect(b).connect(a).connect(o); c.start(w); c.stop(w + .6); }
+    };
+    const ear = () => { if (!ac) return; const l = ac.listener, p = cam.position, y = P.yaw; if (l.positionX) { l.positionX.value = p.x; l.positionY.value = p.y; l.positionZ.value = p.z; l.forwardX.value = -Math.sin(y); l.forwardY.value = 0; l.forwardZ.value = -Math.cos(y); } else { l.setPosition(p.x, p.y, p.z); l.setOrientation(-Math.sin(y), 0, -Math.cos(y), 0, 1, 0); } };
+    const done = () => { const ok = rec.length > 3; if (ok) { const o = rec[0].t; rec.forEach((r, i) => { r.t -= o; r.w = i ? r.t - rec[i - 1].t : 0; r.w = r.w > 1.2 ? r.w : 0; }); st = 'armed'; } else { rec = []; prints.clear(); st = 'wait'; } t = 0; };
+    const add = (x, z, a, tt) => { const r = { x, z, a, t: tt }; rec.push(r); print(r, rec.length); };
+    const play = () => { st = 'play'; t = -.7; k = 0; };
+    return {
+      get state() { return st; }, get rec() { return rec; }, get hush() { return hush; }, prints,
+      init: () => { scene.add(prints); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(dust.p, 3)); pts = new THREE.Points(g, new THREE.PointsMaterial({ color: 0x9d9a8c, size: .02, map: (() => { const c = document.createElement('canvas'); c.width = c.height = 16; const x = c.getContext('2d'), q = x.createRadialGradient(8, 8, 0, 8, 8, 8); q.addColorStop(0, '#fff'); q.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = q; x.fillRect(0, 0, 16, 16); return new THREE.CanvasTexture(c); })(), transparent: true, opacity: .7, depthWrite: false, fog: false })); pts.frustumCulled = false; pts.visible = false; scene.add(pts); },
+      step: () => { if (st === 'rec' && on()) add(P.x, P.z, Math.atan2(-(P.x - ghost.lx), -(P.z - ghost.lz)), t); if (on()) thud({ x: P.x, z: P.z, w: 0 }, .3); },
+      tick: dt => {
+        if (st === 'wait' && on()) { st = 'rec'; t = 0; rec = []; }
+        if (st === 'rec') { t += dt; if (!on() || t > 10) done(); }
+        else if (st === 'armed' && under()) play();
+        else if (st === 'play') { ear(); t += dt; while (k < rec.length && rec[k].t <= t) { thud(rec[k], 1); puff(rec[k++]); } if (k >= rec.length && t > rec[rec.length - 1].t + 3) st = 'done'; }
+        ghost.lx = P.x; ghost.lz = P.z; hush += ((st === 'play' ? 1 : 0) - hush) * Math.min(1, dt * 2);
+        if (pts.visible = st === 'play') { for (let i = 0; i < N; i++) if ((dust.l[i] -= dt) > 0) { dust.v[i] += dt * .9; dust.p[i * 3 + 1] -= Math.min(dust.v[i], 1.3) * dt; dust.p[i * 3] += Math.sin(i + t * 2) * .03 * dt; } else dust.p[i * 3 + 1] = -99; pts.geometry.attributes.position.needsUpdate = true; }
+      },
+      // 检查用：不走也能看。直接造一段带停顿的步点，把人放到阁道正下方开始放；传 'prints' 则站到阁道上看脚印
+      demo: how => { rec = []; prints.clear(); let tt = 0; for (let i = 0; i < 9; i++) { tt += i === 5 ? 2.3 : .45 + .06 * (i % 3); add(br.x + .06 * Math.sin(i * 2), br.z + 2.9 - i * .72, 0, tt); } done(); if (how === 'prints') { st = 'done'; return go({ x: br.x, z: br.z + 3.4, y: L, yaw: 0, pitch: -.5 }); } go({ ...at('main', 63, 0, .75) }); play(); },
+    };
+  })();
+
   // ---------- 同比例平面 ----------
   const plan = () => {
     const c = $('plan'), w = c.clientWidth, h = c.clientHeight, d = Math.min(devicePixelRatio || 1, 2); c.width = w * d; c.height = h * d; const g = c.getContext('2d'); g.scale(d, d);
@@ -162,14 +198,14 @@
       P.crouch += ((keys.c ? 1 : 0) - P.crouch) * Math.min(1, dt * 9); const v = (keys.shift ? 3.3 : 1.65) * (1 - .45 * P.crouch), ox = P.x, oz = P.z;
       if (auto) { autoS += dt * 1.25; if (autoS > endS + 7) { setAuto(false); say(VIEWS.find(v => v.n === '台上回望').t); } const q = lerpAt(autoS), a = lerpAt(autoS + 2.6); P.x = q.x; P.z = q.z; P.fy = V.walkY(P.x, P.z); for (const d of V.bars) if (Math.hypot(d.x - P.x, d.z - P.z) < 3 && d.big) d.open = true; const ty = autoS > endS - .4 ? Math.PI : Math.atan2(-(a.x - q.x), -(a.z - q.z)); let dy = ty - P.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); P.yaw += dy * Math.min(1, dt * 2.1); P.pitch += (.06 + .05 * Math.sin(now / 2600) - P.pitch) * dt; }
       else if (l > .05) { const s = Math.sin(P.yaw), c = Math.cos(P.yaw); move((-s * f + c * r) * v * dt, (-c * f - s * r) * v * dt); }
-      const moved = Math.hypot(P.x - ox, P.z - oz); P.bob += moved * 4.3; stepAcc += moved; if (stepAcc > .74) { stepAcc = 0; step(); }
+      const moved = Math.hypot(P.x - ox, P.z - oz); P.bob += moved * 4.3; stepAcc += moved; if (stepAcc > .74) { stepAcc = 0; step(); ghost.step(); } ghost.tick(dt);
       P.y += (P.fy - P.y) * Math.min(1, dt * 9); doorTick(dt);
       const hr = G.headroom(P.x, P.z, P.fy), dk = G.indoor(P.x, P.y + 1.4, P.z), eye = Math.min(mix(1.6, .95, P.crouch), hr === null ? 9 : hr - .2); P.eye += (eye - P.eye) * Math.min(1, dt * 8); P.dark += ((hr !== null ? 1 : dk === null ? 0 : clamp(1.1 - dk * 1.8, 0, .6)) - P.dark) * Math.min(1, dt * (window.__snap ? 60 : 2.5)); flash.intensity = flashOn ? Math.max(MODES[mode].flash, P.dark * 15) : 0;
       cam.position.set(P.x + Math.cos(P.yaw) * Math.sin(P.bob / 2) * .012, P.y + P.eye + Math.sin(P.bob) * .022, P.z); cam.rotation.set(P.pitch + .003 * Math.sin(now / 1700), P.yaw, .004 * Math.sin(P.bob / 2) + .003 * Math.sin(now / 2300));
       // 雾是关卡工具：两处远眺变薄，屋里几乎没有，巷子里封死
       const se = Math.hypot(P.x - V.stage.x, P.z - V.stage.z), base = MODES[mode].den, want = base * Math.min(mix(.42, 1, smooth(3.4, 7, se)), mix(.62, 1, smooth(-4, -14, P.z)));
       scene.fog.density += (want - scene.fog.density) * Math.min(1, dt * (window.__snap ? 60 : 1.4));
-      redTick(dt); if (ac) { wind.gain.value = .17 + .1 * Math.sin(now / 3100) + .05 * Math.sin(now / 1130); audio.f.frequency.value = 230 + 90 * Math.sin(now / 4700); }
+      redTick(dt); if (ac) { wind.gain.value = (1 - .6 * ghost.hush) * (.17 + .1 * Math.sin(now / 3100) + .05 * Math.sin(now / 1130)); audio.f.frequency.value = 230 + 90 * Math.sin(now / 4700); }
     }
     const gl = G.glow, tvf = .6 + .4 * Math.sin(now * .013) * Math.sin(now * .0071) + .25 * (Math.sin(now * .037) > .7);
     gl.forEach(g => g.d = Math.hypot(g.p[0] - cam.position.x, g.p[1] - cam.position.y, g.p[2] - cam.position.z)); const so = gl.slice().sort((a, b) => a.d - b.d), gm = MODES[air ? 'air' : mode].glow;
@@ -211,7 +247,7 @@
     G.glow.forEach(g => { const m = new THREE.Mesh(new THREE.PlaneGeometry(g.s * 2, g.s * 2), new THREE.MeshBasicMaterial({ map: ht, color: g.c, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); m.position.set(...g.p); scene.add(m); halos.push(m); });
     // 井口天光：地下唯一能看见天的地方
     wellSky = new THREE.Mesh(new THREE.CircleGeometry(.5, 32), new THREE.MeshBasicMaterial({ fog: false })); wellSky.rotation.x = Math.PI / 2; wellSky.position.set(13.25, 2.62, -16.15); scene.add(wellSky);
-    mkDoors(); redMesh(); redPlace(); apply(); size(); go(VIEWS[0].f()); cam.position.set(P.x, P.y + 1.6, P.z); cam.rotation.set(P.pitch, P.yaw, 0);
+    mkDoors(); ghost.init(); redMesh(); redPlace(); apply(); size(); go(VIEWS[0].f()); cam.position.set(P.x, P.y + 1.6, P.z); cam.rotation.set(P.pitch, P.yaw, 0);
     const m = V.metrics(); window.__m = m; const T = [['建筑覆盖率', '38%', Math.round(m.cover * 100) + '%'], ['街上视距（中位）', '16.8 米', m.sight.toFixed(1) + ' 米'], ['每处最远能看到（中位）', '60 米以上', Math.round(m.far) + ' 米'], ['主巷净宽', '5.6 米', m.wideW[0].toFixed(1) + '～' + m.wideW[2].toFixed(1) + ' 米'], ['只容一人的险路', '无', Math.round(m.one) + ' 米，宽 ' + m.oneW[0].toFixed(1) + '～' + m.oneW[1].toFixed(1) + ' 米'], ['村口到戏台抬升', '4.2 米', m.rise.toFixed(1) + ' 米'], ['能走的最低处到最高处', '4.2 米', (V.stage.eye - 1.6 - Math.min(...V.under.map(u => u.y0)) ).toFixed(1) + ' 米'], ['单向捷径门', '0', V.doors.filter(d => d.side).length + ' 处，另有一口能下的井和一块跳落活板']];
     $('nums').innerHTML = '<tr><th></th><th>v7</th><th>v10</th></tr>' + T.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
     requestAnimationFrame(frame); $('bar').hidden = true; $('go').hidden = false; $('msg').textContent = touch ? '左手拖动走路，右手拖动看。' : 'WASD 走，鼠标看，Shift 快走，C 蹲下，E 开门或下井。'; window.__ready = 1;
@@ -219,5 +255,5 @@
   const start = a => { if (started) return; started = true; document.body.classList.add('in'); audio(); if (a) setAuto(true); say(VIEWS[0].t); };
   $('walk').onclick = () => start(false); $('tour').onclick = () => start(true);
   let i = 0; const next = () => { if (i >= tasks.length) return finish(); $('msg').textContent = tasks[i][0] + '……'; $('fill').style.width = i / tasks.length * 100 + '%'; setTimeout(() => { tasks[i++][1](); next(); }, 16); }; next();
-  window.__dbg = { SPOTS, P, go, VIEWS, setMode, setAir, start, cam, at, setAuto, G, footAt, use, findHot, move, renderer, setPlan, red, scene, M, hemi, key };
+  window.__dbg = { SPOTS, P, go, VIEWS, setMode, setAir, start, cam, at, setAuto, G, footAt, use, findHot, move, renderer, setPlan, red, scene, M, hemi, key, ghost };
 }

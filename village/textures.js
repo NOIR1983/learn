@@ -39,8 +39,8 @@ const TEX = {};
     const big = fbm(u, v, 3, 11), fine = fbm(u, v, 32, 17, 5), run = fbm(u, v * .125, 24, 23, 3), pit = smooth(.58, .72, fbm(u, v, 18, 27, 4));
     const [w, id] = worley(u, v, 52, 31), peb = id > .84 ? smooth(.1, .5, w) : 0, lineId = h2(Math.round(lay), 0, 5);
     const h = .22 * seam + 1.1 * fine + .7 * big + .3 * peb - .55 * pit - .4 * smooth(.56, .7, run);
-    let c = col([118, 98, 70], [180, 152, 112], big * 1.0 + lineId * .22, .5 + .72 * fine + .08 * seam - .16 * pit);
-    c = col(c, [138, 130, 118], peb * .5); c = col(c, [66, 54, 42], smooth(.5, .72, run) * .5);
+    let c = col([98, 88, 72], [150, 136, 114], big * 1.0 + lineId * .22, .5 + .72 * fine + .08 * seam - .16 * pit);
+    c = col(c, [138, 130, 118], peb * .5); c = col(c, [50, 47, 40], smooth(.46, .7, run) * .62);
     return [h, ...c];
   };
   TEX.build = [

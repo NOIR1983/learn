@@ -87,6 +87,36 @@
     G.glow.push({ p: [7.7, 1.0, -19.2], c: 0x9cc6c4, i: 3, r: 7.5, s: .01 }, { p: [13.25, 2.1, -16.15], c: 0xa8c8c6, i: 1, r: 4, s: .01 }); { const D = CX.D, a = CX.C.at(4.4, -5), b = CX.C.at(3.6, -7); G.lights.push([7.4, .9, -19.3, .5], [D.x, D.L + 1.2, D.z - 1.2, .8], [CX.bx, D.L + 1, D.z + 1.4, .5], [a[0], CX.C.L2 + 1.1, a[1], .75], [b[0], CX.C.L2 + 1, b[1], .3]); }   // 阁道尽头、寿材背后留亮，前面才压得住
   };
 
+  // ---------- 村口两侧：屋基不再是一整面石墙 ----------
+  const entry = () => {
+    const near = B.filter(b => b.lane === 'main' && b.xf && b.z > -7), L = near.find(b => b.x < 0), R = near.find(b => b.x > 0); if (!L || !R) return;
+    // 南山墙前的局部坐标：l 向东，y 向上（相对房子地面），o 朝外
+    const S = (b, s) => (l, y, o) => b.xf(s * (b.w / 2 + o), y, -s * l), XL = S(L, -1), XR = S(R, 1), wd = [.6, .52, .45];
+    // 斜面石砌体：底厚顶薄，四面
+    const pier = (X, l, w, y0, y1, o0, o1, c = .8, w1 = w * .8) => { const at = (u, v, k) => X(l + (u - .5) * mix(w, w1, v), mix(y0, y1, v), mix(o0, o1, v) * k), t = (u, v) => { const m = c * mix(.5, 1, Math.min(1, v * 1.5)); return [m * .96, m, m * .94]; }, n = Math.max(1, Math.round(w)), H = y1 - y0;
+      surf('stone', n * 2, 4, (u, v) => { const p = at(u, v, 1); p[1] += v === 1 ? .1 * (noise(p[0] * 2.3, p[2]) - .5) : 0; p[2] += .1 * (noise(p[0] * 2.1, p[1] * 2.1) - .5); return p; }, (u, v) => [l + u * w / 2.2, v * H / 2.2], t); surf('stone', 1, 4, (u, v) => at(1, v, 1 - u), (u, v) => [u * .4, v * H / 2.2], t); surf('stone', 1, 4, (u, v) => at(0, v, u), (u, v) => [u * .4, v * H / 2.2], t);
+      box('pave', l, y1 + .03, o1 / 2 + .03, w1 + .12, .11, o1 + .14, [c, c, c * .95], X, .5); };
+    const tuft = (X, l, y, o, i) => { const p = X(l, y, o); G.kit.card('grass', p[0], p[1], p[2], .8, hr(i, 71, .35, .8), hr(i, 72, 0, 3), [.75, .8, .66]); }, vine = (X, l, y, o, w, h0) => surf('vine', 1, 1, (u, v) => X(l + (u - .5) * w, y - (1 - v) * h0, o + .03 * u), (u, v) => [u, v], [.75, .8, .7]);
+    // 墙上的洞：木框、直棂、朽了的窗板
+    const hole = (X, l, y, w, hh, o, shut) => { quad('dark', X(l - w / 2, y - hh / 2, o), X(l + w / 2, y - hh / 2, o), X(l + w / 2, y + hh / 2, o), X(l - w / 2, y + hh / 2, o), [1, 1, 1]); for (const s of [-1, 1]) { box('wood', l + s * w / 2, y, o + .03, .1, hh + .14, .14, wd, X); box('wood', l, y + s * hh / 2, o + .03, w + .26, .1, .16, wd, X); } for (let i = 1; i < 5; i++) box('wood', l - w / 2 + i * w / 5, y, o + .03, .035, hh, .035, wd, X); if (shut) box('wood', l + w * .72, y - .08, o + .1, w * .5, hh, .04, [.7, .64, .56], (x, yy, z) => X(x + (yy - y) * .16, yy, z)); };
+    // 歪檐：三根斜撑挑一小坡瓦，一头塌下去
+    const eave = (X, l, y, w, o, tilt) => { const Y = (u, v) => y + .3 * v + tilt * (u - .5) - .05 * Math.sin(u * 3.1); surf('tile', 36, 3, (u, v) => X(l + (u - .5) * w, Y(u, v) + .05 * Math.abs(Math.sin(u * 9 * 3.1416)), o + 1.05 * (1 - v)), (u, v) => [u * .55, v * .4], (u, v) => { const k = .62 + .3 * Math.abs(Math.sin(u * 28.3)); return [k, k, k]; }, undefined, (u, v) => u > .74 && u < .86 && v < .4); surf('wood', 4, 1, (u, v) => X(l - (u - .5) * w, Y(1 - u, v) - .03, o + 1.03 * (1 - v)), (u, v) => [u, v * .4], [.42, .38, .34]); for (const s of [-.4, 0, .4]) box('wood', 0, 0, 0, .08, .09, 1.05, wd, (x, yy, z) => X(l + s * w + x, Y(.5 + s, .5) - .12 + yy - z * .3, o + .5 + z)), box('wood', 0, 0, 0, .07, .07, 1.0, wd, (x, yy, z) => X(l + s * w + x, Y(.5 + s, 0) - .42 + yy + z * .72, o + .42 + z * .86)); box('wood', l, y - .05, o + .9, w * .96, .1, .1, wd, (x, yy, z) => X(x, yy + tilt * (x - l) / w, z)); };
+    // 西屋：两级错台、两道扶壁、出水石槽、小窗歪檐
+    pier(XL, .2, 3.7, -2.7, -.55, 1.05, .8, .8, 3.5); pier(XL, .9, 2.0, -.6, .15, .62, .5, .72, 1.8); pier(XL, -1.55, .72, -2.6, 1.5, 1.5, .28, .86, .56); pier(XL, 1.75, .5, -2.4, .85, 1.15, .3, .78, .42);
+    hole(XL, .15, 2.35, .72, .62, .05, 1); eave(XL, .2, 2.95, 1.9, .05, -.22); box('stone', -.7, .42, .35, .26, .16, .7, [.7, .72, .68], XL, .3); surf('scum', 1, 3, (u, v) => XL(-.7 + (u - .5) * mix(.5, .2, v), mix(-.5, .34, v), .16), (u, v) => [u, v], [.09, .1, .075]);
+    [[-.6, -.48, .5], [1.0, .2, .3], [.4, -.48, .6], [-1.5, 1.55, .15]].forEach(([l, y, o], i) => tuft(XL, l, y, o, i)); vine(XL, 1.2, .2, .7, 1.3, 1.5);
+    // 东屋：墙上原来有门，石阶嵌在墙里一级级上去，最下面几级没了；门用两块板钉死
+    const dl = -.35, dy = 1.12; quad('dark', XR(dl - .5, dy, .1), XR(dl + .5, dy, .1), XR(dl + .5, dy + 1.8, .1), XR(dl - .5, dy + 1.8, .1), [1, 1, 1]); for (const s of [-1, 1]) box('wood', dl + s * .55, dy + .9, .12, .14, 1.95, .2, wd, XR); box('wood', dl, dy + 1.86, .13, 1.35, .16, .24, wd, XR);
+    for (let i = 0; i < 5; i++) if (i !== 3) box('wood', dl - .4 + i * .2, dy + .88, .13, .185, 1.76, .05, (c => [c, c * .94, c * .86])(hr(i, 73, .55, .8)), XR); for (const [y, r] of [[.62, .13], [1.2, -.1]]) box('wood', dl, dy + y, .2, 1.3, .15, .05, [.82, .76, .68], (x, yy, z) => XR(x, yy + (x - dl) * r, z));
+    for (let i = 0; i < 7; i++) { const c = hr(i, 74, .7, .95), w = i ? .44 : 1.5; box('pave', dl + (i ? .5 + i * .36 : .1), dy - .07 - i * .235, .36, w, .13, .74 - .03 * i, [c, c, c * .95], (x, y, z) => XR(x, y - .03 * z + (i === 5 ? (x - dl) * .05 - .12 : 0), z), .5); }
+    eave(XR, dl, dy + 2.2, 2.1, .05, .26); pier(XR, 2.75, .6, -2.2, 1.55, 1.25, .28, .84, .48); hole(XR, 1.9, 2.75, .6, .5, .05, 0); tuft(XR, 1.2, .55, .4, 9); vine(XR, -2.1, 2.3, .16, 1.6, 2.0);
+    // 进村两侧院墙的端头：各立一根旧石柱收住
+    V.segs.forEach(q => { for (const [p, o] of [[q.a, q.b], [q.b, q.a]]) { if (p[1] < -2.5 || Math.abs(p[0]) > 3.4 || V.segs.some(k => k !== q && (Math.hypot(k.a[0] - p[0], k.a[1] - p[1]) < .02 || Math.hypot(k.b[0] - p[0], k.b[1] - p[1]) < .02))) continue; const x = p[0] + q.nx * .3, z = p[1] + q.nz * .3 + .12, y = laneY(p[0], p[1]); if (V.laneSd(x, z) < .3) continue; let h0 = y - .7; for (let i = 0; h0 < y + 1.25; i++) { const h1 = hr(i, 83, .3, .46), w = (i % 2 ? .62 : .54), c = hr(i, 84, .62, .9); box('pave', x, h0 + h1 / 2, z, w, h1 - .01, w, [c * .96, c, c * .94], undefined, .55); h0 += h1; } box('pave', x, h0 + .06, z, .74, .13, .74, [.85, .88, .82], undefined, .5); } });
+    // 排水口门脸：压顶条石、券石、墙角长短石
+    for (let i = 0; i < 6; i++) { const c = hr(i, 75, .72, .98); box('pave', 1.98 + i * .77, 1.28 + hr(i, 76, -.012, .012), 1.47, .74, .13, .98, [c, c, c * .95], undefined, .45); } for (const [x, s] of [[1.85, 1], [5.95, -1]]) for (let i = 0; i < 9; i++) { const w = i % 2 ? .56 : .32, c = hr(i, 77 + s, .62, .92); box('pave', x + s * (w / 2 - .06), -1.75 + i * .335, 1.66, w, .31, .36, [c * .96, c, c * .94], undefined, .6); }
+    for (let i = 0; i < 7; i++) { const x = 3.24 + i * .22, c = hr(i, 79, .7, .95); box('pave', x, .62 + .015 * (i === 3), 1.82, .2, .42, .12, [c, c, c * .95], undefined, .5); } vine((l, y, o) => [l, y, o], 2.6, 1.36, 1.99, 1.4, 1.1); vine((l, y, o) => [l, y, o], 5.4, 1.36, 1.99, 1.0, .8); [2.3, 3.5, 4.9].forEach((x, i) => { G.kit.card('grass', x, 1.3, 1.3, .9, hr(i, 81, .4, .8), i, [.75, .8, .66]); });
+  };
+
   // ---------- 墙脚大石：毛石墙根半埋着的卧牛石 ----------
   const boulders = () => {
     let n = 0; const L = S.filter(q => q.lane && LANES[q.lane].tier !== 'one' && q.z < -6);
@@ -95,5 +125,5 @@
       const y = laneY(x, z), k = hr(i, 62, .7, 1), f = hr(i, 63, .55, .9), a0 = hr(i, 64, 0, 3); surf('rock', 10, 5, (u, v) => { const a = -u * 6.28318, p = v * 1.75 - .35, r = R * Math.cos(Math.min(p, 1.5)) * (1 + .22 * Math.sin(a * 2 + a0) + .1 * Math.sin(a * 5 + a0)); return [x + Math.cos(a) * r, y + R * f * Math.sin(p) + (v < .1 ? -.1 : 0), z + Math.sin(a) * r]; }, (u, v) => [u * R * 2.2, v * R * 1.1], (u, v) => { const m = k * mix(.55, 1, v); return [m, m, m * .95]; });
     }
   };
-  G.dress = () => { ditch(); well(); frameHouse(); lamps(); boulders(); };
+  G.dress = () => { entry(); ditch(); well(); frameHouse(); lamps(); boulders(); };
 }
