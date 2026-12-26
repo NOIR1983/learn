@@ -6,7 +6,7 @@
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(72, 1, .03, 900); cam.rotation.order = 'YXZ'; scene.add(cam);
 
   // ---------- 雾：贴地更浓、会流动 ----------
-  const U = { uT: { value: 0 }, uFogK: { value: 1 }, uCam: { value: new THREE.Vector3() }, uMt: { value: 1 }, uDk: { value: 0 }, uAt: { value: 0 }, uGr: { value: 1 }, uCar: { value: 0 }, uSl: { value: 1 }, uCarP: { value: new THREE.Vector3() }, uCarN: { value: new THREE.Vector3(0, 0, -1) }, uRidge: { value: null } };
+  const U = { uT: { value: 0 }, uFogK: { value: 1 }, uCam: { value: new THREE.Vector3() }, uMt: { value: 1 }, uDk: { value: 0 }, uAt: { value: 0 }, uGr: { value: 1 }, uCar: { value: 0 }, uSl: { value: 1 }, uShaft: { value: new THREE.Vector2() }, uCarP: { value: new THREE.Vector3() }, uCarN: { value: new THREE.Vector3(0, 0, -1) }, uRidge: { value: null } };
   // 背后是什么颜色：三层山立在三个同心圆柱上（见 land.js），视线打到哪层就取哪层；都没打到就是天。
   // 雾也取这个颜色，所以房子化进雾里时化成身后的山，不会在山前留一个白洞
   // 天是雨前傍晚：铅灰的云压着，越往头顶越沉，云底吃掉远岭上半截；只有南缺口那头天边漏一条病黄发青的亮缝。近、中两层山腰缠一道慢慢爬的雾
@@ -17,12 +17,18 @@
       return vec4(c, cover); }`;
   const carZ = i => { const c = V.approach.car, b = V.approach.benches[i]; return ((b.x - c.look.x) * c.look.nx + (b.z - c.look.z) * c.look.nz - c.l / 2 - .12).toFixed(3); };
   THREE.ShaderChunk.fog_pars_vertex = 'attribute vec2 aE; varying vec2 vE; varying vec3 vFW;';
+  // 白天从门洞斜进来的一道冷光，只落在剧情物上：18 号屋的花圈、供销社柜台上的红布。平行光往回推到门洞那个面，落在洞里才亮；屋角照旧黑
+  const SHAFTS = [[18, .76, .5, .5, 2, [-1.3, .9, -.9], .35], [6, 0, .5, 1.1, 2, [-.95, .95, -.1], .75]], fx = v => (+v).toFixed(4);
+  const SHAFT = `vec3 shaft(vec3 w, vec3 n){ float I = 0.; if (uShaft.x + uShaft.y < .002) return vec3(0.);
+    ${SHAFTS.map(([id, c, hw, y0, y1, t, dr], i) => { const R = V.rooms[id], F = R.F, d = [t[0] - c, -dr, t[2] - R.z1], m = Math.hypot(...d); return `{ vec3 r = w - vec3(${fx(F.x)}, ${fx(R.L)}, ${fx(F.z)}); vec3 q = vec3(r.x * ${fx(F.nz)} - r.z * ${fx(F.nx)}, r.y, r.x * ${fx(F.nx)} + r.z * ${fx(F.nz)}); if (q.x > ${fx(R.x0 - .03)} && q.x < ${fx(R.x1 + .03)} && q.z > ${fx(R.z0 - .03)} && q.z < ${fx(R.z1)} && q.y > -.05 && q.y < ${fx(R.H)}) { vec3 d = vec3(${d.map(v => fx(v / m)).join()}), nq = vec3(n.x * ${fx(F.nz)} - n.z * ${fx(F.nx)}, n.y, n.x * ${fx(F.nx)} + n.z * ${fx(F.nz)}); float s = (q.z - ${fx(R.z1)}) / d.z, e = .05 + .09 * s; vec3 h = q - d * s; I += uShaft.${'xy'[i]} * (.12 + .88 * max(0., -dot(nq, d))) * smoothstep(${fx(hw)} + e, ${fx(hw)} - e, abs(h.x - ${fx(c)})) * smoothstep(${fx(y0)} - e, ${fx(y0)} + e, h.y) * smoothstep(${fx(y1)} + e, ${fx(y1)} - e, h.y); } }`; }).join('\n    ')}
+    return vec3(.8, .96, 1.) * I; }`;
   THREE.ShaderChunk.fog_vertex = 'vE = aE; vFW = (inverse(viewMatrix) * mvPosition).xyz;';
   THREE.ShaderChunk.fog_pars_fragment = `#ifndef MTK
     #define MTK 1.
     #endif
 ` + BACK + `uniform vec3 fogColor; uniform float fogDensity; uniform float uT; uniform float uFogK; varying vec3 vFW; varying vec2 vE;
-    uniform float uCar; uniform vec3 uCarP, uCarN;
+    uniform float uCar; uniform vec3 uCarP, uCarN; uniform vec2 uShaft;
+    ${SHAFT}
     float carSh = 1.; vec3 carLight(vec3 w, vec3 n){ vec3 rt = vec3(-uCarN.z, 0., uCarN.x), r = w - uCarP, q = vec3(dot(r, rt), r.y, dot(r, uCarN)); if (q.z < -.05 || q.z > 34.) return vec3(0.); float I = 0.;
       for (int i = 0; i < 2; i++) { vec3 o = vec3(i == 0 ? -.52 : .52, .3, 0.), d = q - o; float l = length(d); vec3 e = d / l; float c = smoothstep(.42, 1., dot(e, normalize(vec3(0., -.05, 1.)))); c *= c; float  nl = dot(n, -(rt * e.x + vec3(0., e.y, 0.) + uCarN * e.z)); if (nl < -.02) continue; float s = 1.;
         for (int j = 0; j < 2; j++) { float z = j == 0 ? ${carZ(0)} : ${carZ(1)}, dz = q.z - z; if (dz < .1) continue; vec3 h = o + d * (z / q.z); float w = .012 + .035 * dz / z;      // 条凳的影子：投到凳子那一面上看挡没挡住，离凳越远边越虚
@@ -31,7 +37,8 @@
       return vec3(.92, .97, 1.08) * I; }
     float fh(vec3 p){ return fract(sin(dot(p, vec3(17.1,113.5,71.7)))*43758.5); }
     float fn(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(fh(i),fh(i+vec3(1,0,0)),f.x),mix(fh(i+vec3(0,1,0)),fh(i+vec3(1,1,0)),f.x),f.y),mix(mix(fh(i+vec3(0,0,1)),fh(i+vec3(1,0,1)),f.x),mix(fh(i+vec3(0,1,1)),fh(i+vec3(1,1,1)),f.x),f.y),f.z); }`;
-  THREE.ShaderChunk.fog_fragment = `if (uCar > .001 && dot(vFW - uCarP, vFW - uCarP) < 1200.) { vec3 cl_ = carLight(vFW, normalize(cross(dFdx(vFW), dFdy(vFW)))); gl_FragColor.rgb = gl_FragColor.rgb * mix(1., carSh, .8 * min(1., uCar)) + diffuseColor.rgb * uCar * cl_; }     // 旁边补的点光没有影子，条凳的影子一并压给它
+  THREE.ShaderChunk.fog_fragment = `if (uShaft.x + uShaft.y > .002 && vE.x > .01) gl_FragColor.rgb += diffuseColor.rgb * shaft(vFW, normalize(cross(dFdx(vFW), dFdy(vFW))));
+    if (uCar > .001 && dot(vFW - uCarP, vFW - uCarP) < 1200.) { vec3 cl_ = carLight(vFW, normalize(cross(dFdx(vFW), dFdy(vFW)))); gl_FragColor.rgb = gl_FragColor.rgb * mix(1., carSh, .8 * min(1., uCar)) + diffuseColor.rgb * uCar * cl_; }     // 旁边补的点光没有影子，条凳的影子一并压给它
     vec3 fr = vFW - cameraPosition; float fd = length(fr); vec3 fm = cameraPosition + fr * .62;
     float fnz = fn(fm*.28 + vec3(uT*.05, -uT*.015, uT*.035))*.65 + fn(fm*.75 - vec3(uT*.08,0.,uT*.04))*.35;
     float ring = (1. - uFogK) * smoothstep(74., 98., length(vFW.xz - vec2(${V.RING[0].toFixed(1)}, ${V.RING[1].toFixed(1)})));   // 鸟瞰时地面到山脚那一圈化进雾里，不露硬边
@@ -90,9 +97,11 @@
   // ---------- 灯 ----------
   const hemi = new THREE.HemisphereLight(0xc4d0d0, 0x5a574c, 2.6), key = new THREE.DirectionalLight(0xe4e6dd, .9); key.position.set(-70, 60, 38); scene.add(hemi, key);
   const flash = new THREE.SpotLight(0xc8d0cc, 0, 7, .75, 1, 1.25); flash.position.set(.22, -.2, .1); const ft = new THREE.Object3D(); ft.position.set(0, -1.4, -2.5); cam.add(flash, ft); flash.target = ft;
+  // 天黑以后的随身微光：从胸口往正下方落，脚前那块地最清楚，墙只带到膝盖高，不跟着抬头低头走
+  const tv = [new THREE.Vector3(), new THREE.Vector3()], torchDown = () => { const w = smooth(.02, .5, nk), [a, b] = tv; flash.position.set(.22, -.2, .1); flash.angle = mix(.75, .88, w); if (w < .001) return; const sx = -Math.sin(P.yaw), sz = -Math.cos(P.yaw); cam.updateMatrixWorld(); a.set(P.x + sx * .55, P.fy + 1.3, P.z + sz * .55); b.set(P.x + sx * .7, P.fy, P.z + sz * .7); cam.worldToLocal(a); cam.worldToLocal(b); flash.position.lerp(a, w); ft.position.lerp(b, w); };
   const pts = []; for (let i = 0; i < 3; i++) { const p = new THREE.PointLight(0, 0, 8, 1.6); scene.add(p); pts.push(p); }
   // 全图只有这几个灯光系数，谁也不许逐处调：room 屋里的灯火，sky 窗洞天光，dark 暗处随身微光，torch 近夜随身光
-  const LT = { room: 7, sky: 2, dark: 16, torch: 9 };
+  const LT = { room: 7, sky: 2, dark: 16, torch: 4.8 };
   const halos = [], shafts = [];
 
   // ---------- 后期 ----------
@@ -409,7 +418,8 @@
       else if (l > .05) { const s = Math.sin(P.yaw), c = Math.cos(P.yaw); move((-s * f + c * r) * v * dt, (-c * f - s * r) * v * dt); }
       const moved = Math.hypot(P.x - ox, P.z - oz); P.speed = moved / Math.max(dt, .001); P.bob += moved * 4.3; stepAcc += moved; if (stepAcc > .74) { stepAcc = 0; step(); ghost.step(); } ghost.tick(dt);
       P.y += (P.fy - P.y) * Math.min(1, dt * 9); doorTick(dt); storyTick(dt); toneTick(dt); duskTick(dt); nightTick(dt); slitTick(); strandTick(dt); leaveTick(dt); scareTick(dt);
-      const hr = G.headroom(P.x, P.z, P.fy), dk = G.indoor(P.x, P.y + 1.4, P.z), eye = Math.min(mix(1.6, .95, P.crouch), hr === null ? 9 : hr - .2); P.eye += (eye - P.eye) * Math.min(1, dt * 8); P.dark += ((hr !== null ? 1 : dk === null ? 0 : clamp(1.1 - dk * 1.8, 0, .6)) - P.dark) * Math.min(1, dt * (window.__snap ? 60 : 2.5)); flash.intensity = flashOn ? Math.max(MODES[mode].flash, P.dark * LT.dark, (LK.torch || 0) * (1 - .75 * U.uCar.value / 2.1 * smooth(13, 7, Math.hypot(P.x - U.uCarP.value.x - U.uCarN.value.x * 5, P.z - U.uCarP.value.z - U.uCarN.value.z * 5)))) : 0; flash.intensity *= 1 - lampK;
+      const hr = G.headroom(P.x, P.z, P.fy), dk = G.indoor(P.x, P.y + 1.4, P.z), eye = Math.min(mix(1.6, .95, P.crouch), hr === null ? 9 : hr - .2); P.eye += (eye - P.eye) * Math.min(1, dt * 8); P.dark += ((hr !== null ? 1 : dk === null ? 0 : clamp(1.1 - dk * 1.8, 0, .6)) - P.dark) * Math.min(1, dt * (window.__snap ? 60 : 2.5)); flash.intensity = flashOn ? Math.max(MODES[mode].flash, P.dark * LT.dark * (1 - .74 * nk), (LK.torch || 0) * (1 - .75 * U.uCar.value / 2.1 * smooth(13, 7, Math.hypot(P.x - U.uCarP.value.x - U.uCarN.value.x * 5, P.z - U.uCarP.value.z - U.uCarN.value.z * 5)))) : 0; flash.intensity *= 1 - lampK; if (flash.intensity > .001) torchDown();
+      { const k = clamp(LK.hemi / MODES.dawn.hemi, 0, 1) * (air ? 0 : 1), d = V.doors.find(d => +d.room === 18), u = U.uShaft.value; g = window.__snap ? 1 : Math.min(1, dt * 5), to = (x, y) => u.set(mix(u.x, x, g), mix(u.y, y, g)); to(Math.hypot(P.x - V.rooms[18].F.x, P.z - V.rooms[18].F.z) < 16 ? k * 4.6 * (d && !d.open ? .55 : 1) : 0, Math.hypot(P.x - V.rooms[6].F.x, P.z - V.rooms[6].F.z) < 16 ? k * 3.4 : 0); }
       cam.position.set(P.x + Math.cos(P.yaw) * Math.sin(P.bob / 2) * .012, P.y + P.eye + Math.sin(P.bob) * .022, P.z); cam.rotation.set(P.pitch + .003 * Math.sin(now / 1700), P.yaw, .004 * Math.sin(P.bob / 2) + .003 * Math.sin(now / 2300));
       // 雾是关卡工具：两处远眺变薄，屋里几乎没有，巷子里封死
       const se = Math.hypot(P.x - V.stage.x, P.z - V.stage.z), base = MODES[mode].den, ap = landK(P.x, P.z); let want = base * Math.min(mix(.42, 1, smooth(3.4, 7, se)), mix(.21, 1, smooth(2, 9, Math.hypot(P.x - V.shrine.x, P.z - V.shrine.z)) ** .8), mix(mix(.62, 1, smooth(-4, -14, P.z)), mix(.14, .21, U.uDk.value), ap)), thick = V.story.shrine ? 0 : smooth(0, V.leave.full, V.leave.out(P.x, P.z)); want += (1.7 - want) * thick ** 2;
@@ -427,7 +437,7 @@
     shafts.forEach(m => { m.quaternion.copy(cam.quaternion); m.visible = V.story.vis(m.name); });
     halos.forEach((h, i) => { h.quaternion.copy(cam.quaternion); h.material.opacity = (air ? .25 : mode === 'night' ? .32 : mix(.16, .3, U.uDk.value)) * smooth(26, 9, gl[i].d) * (gl[i].tv ? tvf * .8 : 1) * (gl[i].well && scare ? scare.well : 1) * (gl[i].tag && !V.story.vis(gl[i].tag) ? 0 : gl[i].sky ? (1 - .85 * U.uDk.value) * (1 - nk) : 1); });
     if (M.tv) M.tv.color.setRGB(.55 * tvf, .75 * tvf, 1.1 * tvf);
-    dome.position.copy(cam.position); mirror(); POST.lamp = pts[0]; POST.render();
+    dome.position.copy(cam.position); CULL.tick(cam, scene.fog.density, air, MATS.tier === 'low' ? 24 : 32); halos.forEach(h => { h.visible = h.material.opacity > .003; }); mirror(); CULL.occlude(cam, air); POST.lamp = pts[0]; POST.render();
     if (started && !document.hidden && now > qHold) { perf += dt; pn++; if (perf > 3) { const ms = perf / pn; if (ms > .034 && !(qAuto && stepDown())) { if (scale > .55) { scale *= .8; size(); } } perf = pn = 0; } }
   };
 
@@ -458,13 +468,13 @@
   // ---------- 启动 ----------
   const tasks = [['取土、选石头', MATS.load], ...TEX.build.map(f => ['和泥、烧瓦、劈木板', f]), ...G.steps];
   const finish = () => {
-    mats(); for (const k in G.geo) { const [kk, tag] = k.split('@'); if (!M[kk]) { console.warn('no material', k); continue; } const m = new THREE.Mesh(G.geo[k], M[kk]); m.matrixAutoUpdate = false; if (kk === 'mount') m.renderOrder = -5; scene.add(m); if (tag) tagged.push([m, tag]); }
+    mats(); for (const k in G.geo) { const [kk, tag] = k.split('@'); if (!M[kk]) { console.warn('no material', k); continue; } const cut = !LOW && !tag && !['mount', 'water', 'mirror'].includes(kk) && G.geo[k].index.count > 3000; for (const q of cut ? CULL.split(G.geo[k]) : [{ geo: G.geo[k] }]) { const m = new THREE.Mesh(q.geo, M[kk]); m.matrixAutoUpdate = false; if (kk === 'mount') m.renderOrder = -5; scene.add(m); if (cut) CULL.add(m, q.room, kk === 'tile'); else if (!LOW && !['mount', 'water', 'mirror', 'lit'].includes(kk)) CULL.small(m); if (tag) tagged.push([m, tag]); } }
     const hc = document.createElement('canvas'); hc.width = hc.height = 128; const hg = hc.getContext('2d'), gr = hg.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, '#fff'); for (const [a, b] of [[.12, 'a0'], [.25, '58'], [.4, '2a'], [.6, '0f'], [.8, '04'], [1, '00']]) gr.addColorStop(a, '#' + b + b + b); hg.fillStyle = gr; hg.fillRect(0, 0, 128, 128); const ht = new THREE.CanvasTexture(hc);
     (G.shaft || []).forEach(g => { const m = new THREE.Mesh(new THREE.PlaneGeometry(g.w, g.h), new THREE.MeshBasicMaterial({ map: ht, color: 0xd8b468, transparent: true, opacity: .3, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); m.position.set(...g.p); m.name = g.tag; scene.add(m); shafts.push(m); });
     G.glow.forEach(g => { g.sky = !g.tv && !g.well && !/^car|lamp/.test(g.tag || '') && (g.c & 255) > (g.c >> 16); const m = new THREE.Mesh(new THREE.PlaneGeometry(g.s * 2, g.s * 2), new THREE.MeshBasicMaterial({ map: ht, color: g.c, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); m.position.set(...g.p); scene.add(m); halos.push(m); }); mkSteam(ht); mkMist(ht); mkStrand(ht); mkBeams(ht);
     // 井口天光：地下唯一能看见天的地方
     wellSky = new THREE.Mesh(new THREE.CircleGeometry(.5, 32), new THREE.MeshBasicMaterial({ fog: false })); wellSky.rotation.x = Math.PI / 2; wellSky.position.set(13.25, 2.62, -16.15); scene.add(wellSky);
-    quality(touch ? 'mid' : 'high', true); mkDoors(); mkSlab(); storyTick(-1); ghost.init(); redMesh(); redPlace(); apply(); size(); go(HOME.f()); cam.position.set(P.x, P.y + 1.6, P.z); cam.rotation.set(P.pitch, P.yaw, 0);
+    CULL.init(renderer, scene); quality(touch ? 'mid' : 'high', true); mkDoors(); mkSlab(); storyTick(-1); ghost.init(); redMesh(); redPlace(); apply(); size(); go(HOME.f()); cam.position.set(P.x, P.y + 1.6, P.z); cam.rotation.set(P.pitch, P.yaw, 0);
     scare = G.scare({ P, M, scene, audio: () => ({ ac, b: audio.b, m: audio.m }), muted: () => mute, ear: ghost.ear }); bugs = G.bugs({ P, M, U, scene, audio: () => ({ ac, m: audio.m }), muted: () => mute, ear: ghost.ear }); V.story.set(0); storyTick(99);   // 后加进来的障碍也按开局状态收好
     const m = V.metrics(); window.__m = m; const T = [['建筑覆盖率', '38%', Math.round(m.cover * 100) + '%'], ['街上视距（中位）', '16.8 米', m.sight.toFixed(1) + ' 米'], ['每处最远能看到（中位）', '60 米以上', Math.round(m.far) + ' 米'], ['主巷净宽', '5.6 米', m.wideW[0].toFixed(1) + '～' + m.wideW[2].toFixed(1) + ' 米'], ['只容一人的险路', '无', Math.round(m.one) + ' 米，宽 ' + m.oneW[0].toFixed(1) + '～' + m.oneW[1].toFixed(1) + ' 米'], ['村口到戏台抬升', '4.2 米', m.rise.toFixed(1) + ' 米'], ['能走的最低处到最高处', '4.2 米', (V.stage.eye - 1.6 - Math.min(...V.under.map(u => u.y0)) ).toFixed(1) + ' 米'], ['能进的屋（不算酒坊、大屋这些大宅）', '0', Object.values(V.rooms).filter(r => !r.look).length + ' 间，另有一间只能隔窗看'], ['单向捷径门', '0', V.doors.filter(d => d.side).length + ' 处，另有一口能下的井和一块跳落活板']];
     $('nums').innerHTML = '<tr><th></th><th>v7</th><th>v13</th></tr>' + T.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');

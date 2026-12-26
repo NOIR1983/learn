@@ -75,7 +75,43 @@ def stonework(nx, ny, seed, gap, bulge, jc, target, sg, gain):       # 石面颗
     h = bulge * dome * top + 7 * top + (a2 - .5) * mx * 10 * top + 2.2 * noise(26, 26, seed + 8, 3) * (1 - top); nn = nadd(n * np.stack([sg * top, sg * top, np.ones_like(top)], -1), nor_of(blur(h.astype(np.float32), 2.2), .85))
     return grade(col, target, 1, 1.0), nn, np.clip(.3 + .7 * sm(0, w * 3.2, e), 0, 1), np.clip(.74 + .2 * (1 - top) + .1 * (a[..., 1] - .5), 0, 1), None
 
-def stone(): return stonework(6, 12, 131, .085, 17, .13, (108, 106, 98), .9, .85)      # 毛石墙：2.6 米宽，石块约 37×22 厘米
+def rubble(seed, wide=2.6):                                # 干砌毛石的排法：大致成层，每层里大石、叠两块、叠三块混着来，缝里塞小石。返回到石边的距离（米）、石号随机数、块内坐标
+    g = np.random.default_rng(seed); y, x = np.mgrid[0:N, 0:N].astype(np.float32) / N * wide; x = x + .012 * noise(170, 170, seed + 1, 2) + .003 * noise(30, 30, seed + 2, 2); y = y + .012 * noise(170, 170, seed + 3, 2) + .003 * noise(30, 30, seed + 4, 2)
+    H = g.uniform(.34, .52, 6); H *= wide / H.sum(); Y = np.concatenate([[0], np.cumsum(H)]); W1 = [.03 * noise(520, 520, seed + 10 + k, 2)[0] for k in range(6)]; W1.append(W1[0]); gap = lambda: .0008 if g.random() < .28 else g.uniform(.002, .012)
+    GB = [gap() for _ in range(6)]; GB.append(GB[0]); e = np.full((N, N), -1, np.float32); ids = np.zeros((4, N, N), np.float32); off = np.zeros((2, N, N), np.float32); ch = []
+    def smin(a, b, k): h = np.clip(.5 + .5 * (b - a) / k, 0, 1); return b + (a - b) * h - k * h * (1 - h)
+    for wrap in (0, wide, -wide):
+        st = g.bit_generator.state if wrap == 0 else st0
+        if wrap == 0: st0 = st
+        g.bit_generator.state = st0; ch = []; sp = lambda a, b: slice(max(0, int(a / wide * N)), max(0, min(N, int(b / wide * N) + 1)))
+        for b in range(6):
+            ys = sp(Y[b] - wrap - .2, Y[b + 1] - wrap + .2); w = []
+            while sum(w) < wide - .2: w.append(g.uniform(.24, .52))
+            w = np.array(w) * wide / sum(w); X = np.cumsum(np.concatenate([[g.uniform(0, .3)], w])); n = len(w); sl = g.uniform(-.28, .28, n); GX = [gap() for _ in range(n)]; ym = (Y[b] + Y[b + 1]) / 2
+            for c in range(n):
+                kind = g.random(); f1, f2 = g.uniform(.38, .62), g.uniform(-.16, .16); cuts = [0, 1] if kind < .4 and w[c] > .33 else [0, f1, 1] if kind < .86 else [0, .33 + f2 * .4, .68 + f2 * .3, 1]; GC = [gap() for _ in cuts]; tl = g.uniform(-.14, .14)
+                if g.random() < .7: ch.append((X[c], Y[b + 1] if g.random() < .5 else Y[b] + (Y[b + 1] - Y[b]) * f1, g.uniform(.042, .075), g.uniform(.028, .048), g.uniform(-.6, .6)))
+                rs = g.random((len(cuts), 4))
+                for px in (0, -wide, wide):
+                    S = (ys, sp(X[c] - px - .2, X[c + 1] - px + .2))
+                    if S[0].start >= S[0].stop or S[1].start >= S[1].stop: continue
+                    xx = x[S] + px; yy = y[S] + wrap; t0, t1 = Y[b] + W1[b][S[1]], Y[b + 1] + W1[b + 1][S[1]]; dT, dB = yy - t0 - GB[b], t1 - yy - GB[b + 1]; L = xx - (X[c] + sl[c] * (yy - ym)) - GX[c]; R = X[c + 1] + sl[(c + 1) % n] * (yy - ym) - xx - GX[(c + 1) % n]; m0 = (L + GX[c] >= 0) & (R + GX[(c + 1) % n] > 0) & (yy >= t0) & (yy < t1)
+                    if not m0.any(): continue
+                    cm = (X[c] + X[c + 1]) / 2; q = lambda t: t0 + (t1 - t0) * t + tl * (xx - cm)
+                    for k in range(len(cuts) - 1):
+                        a = dT if k == 0 else yy - q(cuts[k]) - GC[k]; z = dB if k == len(cuts) - 2 else q(cuts[k + 1]) - yy - GC[k + 1]; m = m0 & (True if k == 0 else yy >= q(cuts[k])) & (True if k == len(cuts) - 2 else yy < q(cuts[k + 1]))
+                        d = smin(smin(L, R, .045), smin(a, z, .045), .05); e[S][m] = d[m]; ids[(slice(None),) + S][:, m] = rs[k][:, None]; off[0][S][m] = (xx - cm)[m]; off[1][S][m] = (yy - ym)[m]
+    for cx, cy, ra, rb, an in ch:                          # 塞缝的小石
+        dx = (x - cx + wide * 1.5) % wide - wide / 2; dy = (y - cy + wide * 1.5) % wide - wide / 2; u = dx * np.cos(an) + dy * np.sin(an); v = dy * np.cos(an) - dx * np.sin(an); d = (1 - (np.abs(u / ra) ** 2.6 + np.abs(v / rb) ** 2.6) ** (1 / 2.6)) * rb; r = g.random(4); np.minimum(e, -d - .004, out=e, where=d > -.03); m = d > 0; e[m] = d[m]; ids[:, m] = r[:, None]; off[0][m] = dx[m]; off[1][m] = dy[m]
+    return e, ids, off
+
+def stone():                                               # 毛石墙：2.6 米宽。石面颗粒取自实拍崖岩，每块取自不同地方
+    e, (a1, a2, a3, a4), (mx, my) = rubble(231); c, n, a = load('rock_face_04', 'diff'), load('rock_face_04', 'nor'), load('rock_face_04', 'arm'); L0 = lum(c); L = np.clip(L0 / blur(L0, 110), .4, 1.42); y, x = np.mgrid[0:N, 0:N]; I = ((y + (a2 * 7919).astype(int)) % N, (x + (a1 * 9973).astype(int)) % N); L, n = L[I], n[I]
+    top = sm(-.0015, .0045, e); dome = np.clip(e / .075, 0, 1) ** .5; tone = .66 + .62 * a3 + (a4 - .5) * .5 * np.clip(my / .2, -1, 1) * .5; warm = (a1 * 7.3 % 1)[..., None]; hue = mixv(np.array([.93, 1, 1.09], np.float32) * np.ones((N, N, 3), np.float32), np.broadcast_to(np.array([1.12, 1, .8], np.float32), (N, N, 3)), warm[..., 0]); blot = 1 + .13 * noise(300, 300, 238, 4)
+    face = (tone * blot * L * (.86 + .18 * dome))[..., None] * hue; jo = (.33 + .1 * noise(24, 24, 239, 4)).clip(.14, .6)[..., None] * np.array([1.06, 1, .84], np.float32); col = mixv(jo, face, top).clip(.05, 3)
+    h = 11 * dome * top + 5 * top + ((a2 - .5) * mx + (a4 - .5) * my) * 60 * top + 2.4 * noise(24, 24, 240, 3) * (1 - top); nn = nadd(n * np.stack([1.05 * top, 1.05 * top, np.ones_like(top)], -1), nor_of(blur(h.astype(np.float32), 2.4), .85))
+    return grade(col, (108, 106, 98), .85, 1.0), nn, np.clip(.45 + .55 * sm(-.004, .014, e), 0, 1), np.clip(.74 + .18 * (1 - top) + .12 * (a[..., 1] - .5), 0, 1), None
+
 def cobble(): return stonework(15, 15, 141, .1, 20, .3, (92, 91, 85), .5, .5)         # 河卵石：2.4 米宽，每颗约 16 厘米
 
 def pave():                                                # 整块青石的石面：从石板路照片里取石心，拼成没有缝的一张（村里的石板是一块块几何，缝不能画在图上）
@@ -134,7 +170,7 @@ def crag():                                                # 崖：照片只管�
 RECIPE = {
     'earth': ('夯土', earth, 1024, 1.5, 1.5, 2.0, ['clay_block_wall', 'brown_mud_dry'], '横缝、夯层色差由脚本画'),
     'plaster': ('石灰墙', plaster, 1024, 1.5, 1.5, 2.0, ['worn_mossy_plasterwall', 'worn_plaster_wall'], '遮罩 B 是剥落先后，越大越先掉；掉了露夯土'),
-    'stone': ('块石墙', stone, 1024, .85, .85, 2.6, ['rock_face_04'], '块形和干砌石缝由脚本排，石面颗粒取自照片'),
+    'stone': ('块石墙', stone, 1024, .85, .85, 2.6, ['rock_face_04'], '大小石混砌、塞缝小石由脚本排，石面颗粒取自照片'),
     'pave': ('青石板', pave, 1024, .95, .95, 1.8, ['grey_stone_path'], '取石心重拼，錾痕由脚本画'),
     'wood': ('老木板', wood, 1024, 1, 1.3, 2.1, ['old_planks_02'], '七块板拉成等宽，裂缝由脚本画'),
     'tile': ('小青瓦', tile, 1024, 1, 1, 3.7, ['grey_roof_tiles', 'rock_face_04'], '瓦形由脚本画，照片只借苔斑和颗粒'),
