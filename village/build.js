@@ -26,6 +26,17 @@ const G = {};
     f([U, Y, D], [U, Y, Z], [U, T, Z], [U, T, D], d, h); f([X, Y, Z], [X, Y, D], [X, T, D], [X, T, Z], d, h);
     f([X, T, D], [U, T, D], [U, T, Z], [X, T, Z], w, d); f([X, Y, Z], [U, Y, Z], [U, Y, D], [X, Y, D], w, d);
   };
+  // 带小倒角、缺角的方料：石块、门框、踏步。和 box 一样只取一次随机数
+  const bev = (k, x, y, z, w, h, d, tint, xf = ID, s = 1, c = .022) => {
+    const a = rnd() * 3, S3 = [w, h, d], O = [x, y, z], M = [...S3].sort((p, q) => p - q)[1], ln = k === 'wood' && M < .45, pk = Math.floor(a * 7), la = S3.indexOf(Math.max(...S3)), lim = Math.min(...S3) * .3;
+    const chip = (i, j, l) => Math.min(lim, c * (.55 + 1.1 * V.hash(i * 3.1 + x * 7.7 + l, j * 2.3 + z * 5.3 + y * 3.9)) * (V.hash(x * 9.1 + i, y * 4.7 + j * 2 + l * 5 + z) < .12 ? 2.4 : 1));
+    const P = (g, f) => g.map((e, i) => O[i] + e * (S3[i] / 2 - (i === f ? 0 : chip(...g)))), put = (q, dim = 1) => { const n = [0, 1, 2].map(i => { const j = (i + 1) % 3, l = (i + 2) % 3; return (q[1][j] - q[0][j]) * (q[2][l] - q[0][l]) - (q[1][l] - q[0][l]) * (q[2][j] - q[0][j]); }), m = q[0].map((_, i) => (q[0][i] + q[1][i] + q[2][i]) / 3 - O[i]); if (n[0] * m[0] + n[1] * m[1] + n[2] * m[2] < 0) q = [q[1], q[0], q[3], q[2]];
+      const ax = Math.abs(n[0]) >= Math.abs(n[1]) && Math.abs(n[0]) >= Math.abs(n[2]) ? 0 : Math.abs(n[1]) >= Math.abs(n[2]) ? 1 : 2, i = ax === 0 ? 2 : 0, j = ax === 1 ? 2 : 1, uv = p => { const e = (p[i] - O[i]) + S3[i] / 2, f = (p[j] - O[j]) + S3[j] / 2; if (!ln) return [a + e * s, a + f * s]; const [l, o, W] = i === la ? [e, f, S3[j]] : [f, e, S3[i]]; return [(pk + .14 + .72 * o / W * Math.min(1, W / .22)) / 7, a + l * .35]; };
+      quad(k, q[0], q[1], q[2], q[3], tint.map(v => v * dim), xf, (u, v) => uv(q[0].map((_, m) => mix(mix(q[0][m], q[1][m], u), mix(q[3][m], q[2][m], u), v)))); };
+    for (let f = 0; f < 3; f++) for (const e of [-1, 1]) { const g = (p, q) => { const r = [0, 0, 0]; r[f] = e; r[(f + 1) % 3] = p; r[(f + 2) % 3] = q; return r; }; put([g(-1, -1), g(1, -1), g(1, 1), g(-1, 1)].map(r => P(r, f))); }
+    for (let f = 0; f < 3; f++) for (const p of [-1, 1]) for (const q of [-1, 1]) { const j = (f + 1) % 3, l = (f + 2) % 3, g = e => { const r = [0, 0, 0]; r[f] = e; r[j] = p; r[l] = q; return r; }; put([P(g(-1), j), P(g(1), j), P(g(1), l), P(g(-1), l)], .66); }
+    for (const p of [-1, 1]) for (const q of [-1, 1]) for (const r of [-1, 1]) { const g = [p, q, r]; put([P(g, 0), P(g, 1), P(g, 2), P(g, 2)], .6); }
+  };
   const tube = (k, a, b, r0, r1, tint, n = 6) => {
     const d = new THREE.Vector3().subVectors(b, a), l = d.length(); d.normalize(); const s = new THREE.Vector3(Math.abs(d.y) > .9 ? 1 : 0, Math.abs(d.y) > .9 ? 0 : 1, 0).cross(d).normalize(), t = new THREE.Vector3().crossVectors(d, s);
     surf(k, n, 1, (u, v) => { const g = u * 6.28318, r = mix(r0, r1, v), c = Math.cos(g) * r, e = Math.sin(g) * r; return [mix(a.x, b.x, v) + s.x * c + t.x * e, mix(a.y, b.y, v) + s.y * c + t.y * e, mix(a.z, b.z, v) + s.z * c + t.z * e]; }, (u, v) => [u, v * l], tint);
@@ -74,7 +85,7 @@ const G = {};
       if (cv) { const P = (x, z, o) => [x, wallH + prof(z) + dip(x) + cave(x, z) + o, z]; surf('dark', 6, 5, (u, v) => P(cv[0] + (u - .5) * 2.5 * f, f * 1.65 * (1 - v), .035), (u, v) => [u, v], [1, 1, 1], xf); for (let i = 0; i < 6; i++) { const x = cv[0] - 1.05 + i * .42, z0 = f * (.12 + .5 * V.hash(i, f + 3)), a = xf(...P(x, z0, .05)), c = xf(...P(x + .05, f * 1.7, .05)); tube('bark', v3(...a), v3(...c), .035, .035, [.7, .6, .5], 5); } }   // 破口里黑着，露出断椽
       // 望板与椽子：窄巷里抬头看见的全是这个
       surf('wood', Math.ceil(L / 1.2), 5, (u, v) => { const x = (.5 - u) * L * f, z = f * D * (1 - v); return [x, wallH + prof(z) + dip(x) + cave(x, z) + .02, z]; }, (u, v) => [u * L * .5, v * D * .5], [.5, .46, .42], xf, (u, v) => { const x = (.5 - u) * L * f, z = f * D * (1 - v); return inn(x, wallH + prof(z) + dip(x), z); });
-      surf('tile', n, 1, (u, v) => { const x = (u - .5) * L * f, z = f * D; return [x, wallH + prof(z) + dip(x) + (v ? .13 : -.02), z + .012 * f]; }, (u, v) => [u * n / 16, v * .05], [.6, .6, .62], xf, u => { const x = (u - .5) * L * f; return inn(x, wallH + prof(D) + dip(x), f * D); });
+      surf('tile', n, 1, (u, v) => { const x = (u - .5) * L * f, z = f * D; return [x, wallH + prof(z) + dip(x) + (v ? .13 : -.015 - .045 * V.hash(Math.round(u * n) * 1.7 + sd, f)), z + .012 * f]; }, (u, v) => [u * n / 16, v * .05], [.6, .6, .62], xf, u => { if (V.hash(Math.floor(u * n) * 2.3 + sd, f + 5) < .035) return true; const x = (u - .5) * L * f; return inn(x, wallH + prof(D) + dip(x), f * D); });
       for (let i = 0; i <= L / .5; i++) { const x = -L / 2 + .1 + i * .5; if (x > L / 2) break; if (inn(x, wallH + prof(D) + dip(x), f * (D - .1))) continue; const z0 = d / 2 - .12, y0 = prof(z0) + dip(x), y1 = prof(D) + dip(x); const q = (z, y, h) => [x, wallH + y - h, f * z]; for (const s of [1, -1]) quad('wood', ...(s * f > 0 ? [[0, 0], [1, 0], [1, 1], [0, 1]] : [[1, 0], [0, 0], [0, 1], [1, 1]]).map(([a, c]) => { const p = a ? q(D - .04, y1, c ? 0 : .1) : q(z0, y0, c ? 0 : .1); p[0] += s * -.04; return p; }).reverse(), [.42, .37, .32], xf); quad('wood', ...[[x - .04, 0], [x + .04, 0], [x + .04, 1], [x - .04, 1]].map(([a, c]) => [a, wallH + (c ? y1 : y0) - .1, f * (c ? D - .04 : z0)])[f > 0 ? 'slice' : 'reverse'](), [.4, .36, .32], xf); }
     }
     // 山面博风 + 檩头
@@ -98,6 +109,7 @@ const G = {};
   const house = (b) => {
     const { w, d, kind, wall: h, seed: sd } = b, lx = rr(-.17, .17), lz = b.infill ? rr(-.1, .1) : rr(-.04, .13), til = rr(-.018, .018), bot = b.lo - b.y, sag = rr(0, .06);
     const xf = (x, y, z) => {
+      if (b.sink) y -= b.sink * smooth(2.4, h, y); if (b.duck && y > h) y = h + (y - h) * b.duck; if (b.kind === 'stage' && y > 1.25) y -= .12 * smooth(-1.5, -4, x) * smooth(-.3, 2.6, z) * smooth(1.25, 1.7, y);      // 檐口压低、屋脊压低；戏台左前柱础沉了
       if (b.east && x > .7) x = .7 + (x - .7) * (b.east(z) - .7) / (w / 2 - .7);
       const t = clamp(y / h, 0, 1.4), q = b.kind === 'stage' || b.open ? .25 : 1; if (b.lean) z += b.lean * smooth(2.1, Math.max(3.6, h), y);
       x += q * (lx * t * t + .035 * Math.sin(y * 1.3 + sd)); z += q * (lz * t * t + .06 * Math.sin(x * .8 + sd) * Math.sin(Math.min(t, 1) * 3.14) + .03 * Math.sin(y * 2 + x + sd));
@@ -148,13 +160,13 @@ const G = {};
       // 后台板墙裂了一道缝，透进来的一线冷光，坪里斜着望进“入相”正好看见
       surf('gap', 4, 16, (u, v) => [2.82 + (u - .5) * .09 * (1 - .5 * v) + .025 * Math.sin(v * 5), 1.75 + v * 1.45, -D + .1], (u, v) => [u, v], (u, v) => { const g = .34 * Math.sin(Math.PI * u) * Math.sin(Math.PI * v) * (.7 + .5 * noise(v * 9, 3)); return [g * .8, g * .95, g]; }, xf);
       for (const x of [1.85, 2.95]) box('wood', x, 2.33, -D + 1.37, .12, 2.15, .16, [.5, .36, .3], xf); box('wood', 2.4, 3.45, -D + 1.37, 1.3, .12, .16, [.5, .36, .3], xf);
-      for (const x of [-W + .2, -W * .36, W * .36, W - .2]) box('wood', x, (1.25 + h) / 2, D - .2, .24, h - 1.25, .24, [.62, .44, .36], xf);
+      for (const x of [-W + .2, -W * .36, W * .36, W - .2]) bev('wood', x, (1.25 + h) / 2, D - .2, .24, h - 1.25, .24, [.62, .44, .36], xf);
       box('wood', 0, h - .25, D - .2, w, .4, .26, [.6, .46, .4], xf); box('wood', 0, h - .8, D - .2, w, .12, .12, [.5, .4, .34], xf);
       label('stage', 0, h - 1.0, -D + 1.44, 4.2, .72, xf);
       for (const s of [-1, 1]) { if (s < 0) quad('dark', [s * 2.4 - .55, 1.27, -D + 1.43], [s * 2.4 + .55, 1.27, -D + 1.43], [s * 2.4 + .55, 3.4, -D + 1.43], [s * 2.4 - .55, 3.4, -D + 1.43], [1, 1, 1], xf); surf('cloth', 14, 4, (u, v) => [s > 0 ? 2.75 + 1.35 * u : -2.0 - 2.1 * u, mix(1.32, h - .5, v), D - .45 + .09 * Math.sin(u * 26) * (1.2 - v)], (u, v) => [u, v], (u, v) => { const m = .75 + .5 * noise(u * 5 + s * 3, v * 4); return [.16 * m, .125 * m, .085 * m]; }, xf); }
-      for (let i = 0; i < 3; i++) box('pave', 0, .21 + i * .42 - .3, D + 1.35 - i * .45, 1.9, .42 + .6, .46, [.95, .95, .92], xf);
+      for (let i = 0; i < 3; i++) bev('pave', 0, .21 + i * .42 - .3, D + 1.35 - i * .45, 1.9, .42 + .6, .46, [.95, .95, .92], xf, 1, .03);
       box('wood', .1, 1.72, -.6, .9, .06, .5, [.7, .5, .4], xf); for (const a of [-.35, .35]) box('wood', .1 + a, 1.48, -.6, .07, .45, .4, [.5, .4, .3], xf);
-      roof(b, w, d, h, xf, { pitch: .8, front: 1.1, side: .6 }); { const q = xf(-1.8, 1.62, D - .7); G.glow.push({ p: q, c: 0xa9c2b4, i: 5, r: 6.5, s: .5 }); box('lit', ...q, .1, .14, .1, [.5, 1.1, 2.1]); box('prop', q[0], q[1] - .2, q[2], .2, .28, .2, [.08, .07, .06]); }   // 灯搁在台口左下角，人脸从下面被照亮
+      roof(b, w, d, h, (x, y, z) => xf(x, y - .18 * Math.max(0, 1 - (x / 3.4) ** 2) * Math.exp(-((z / 1.7) ** 2)) - .14 * smooth(-1.9, -4.8, x) * smooth(.6, 3.9, z), z), { pitch: .8, front: 1.1, side: .6 });      /* 脊塌一截，左檐角的角梁垂下来 */ { const q = xf(-1.8, 1.62, D - .7); G.glow.push({ p: q, c: 0xa9c2b4, i: 5, r: 6.5, s: .5 }); box('lit', ...q, .1, .14, .1, [.5, 1.1, 2.1]); box('prop', q[0], q[1] - .2, q[2], .2, .28, .2, [.08, .07, .06]); }   // 灯搁在台口左下角，人脸从下面被照亮
       return;
     }
     for (let i = 0; i < 4; i++) {
@@ -164,7 +176,7 @@ const G = {};
     if (pl < h && !b.tower) for (let i = 0; i < 4; i++) { const L = i % 2 ? d : w; surf('stone', hm && i === 0 || cut.some(c => c.s === HS[i]) ? Math.round(L / .1) : Math.ceil(L), 1, (u, v) => { const o = v ? 0 : .13; return i === 0 ? [-W + u * w, pl, D + o] : i === 1 ? [W + o, pl, D - u * d] : i === 2 ? [W - u * w, pl, -D - o] : [-W - o, pl, -D + u * d]; }, (u, v) => [u * L / 2, v * .1], st, xf, hm && i === 0 ? u => Math.abs(-W + u * w - hm.dx) < .64 : cut.some(c => c.s === HS[i]) ? u => { const t = [-W + u * w, D - u * d, W - u * w, -D + u * d][i]; return cut.some(c => c.s === HS[i] && Math.abs(t - c.c) < c.w / 2 + .03 && pl > c.y0 && pl < c.y1); } : undefined); }
     if (b.half) { for (const s of [1, -1]) { box('wood', 0, h - 1.3, s * (D + .05), w + .2, .16, .14, [.6, .5, .42], xf); box('wood', s * (W + .05), h - 1.3, 0, .14, .16, d + .1, [.6, .5, .42], xf); } for (let i = 0; i < 9; i++) box('wood', -.62 + i * .155, h - .72, D + .07, .05, .62, .05, [.5, .42, .36], xf); quad('dark', [-.7, h - 1.02, D + .045], [.7, h - 1.02, D + .045], [.7, h - .42, D + .045], [-.7, h - .42, D + .045], [1, 1, 1], xf); }   // 半层阁楼：直棂通风窗
     const ov = b.loft ? .5 : 0;
-    roof(b, w, d, h, xf, { pitch: b.pitch, front: (b.infill ? rr(.3, .5) : rr(.5, .75)) + ov });
+    { const f0 = (b.infill ? rr(.3, .5) : rr(.5, .75)) + ov; roof(b, w, d, h, xf, { pitch: b.pitch, front: b.eave ?? f0 }); } b.mat = mat; b.cutS = cut;
 
     // 挑楼：二层木板间探进巷子
     if (b.loft) {
@@ -190,8 +202,8 @@ const G = {};
       else if (dh > 1.4) {
         b.door = [dx, dy]; const real = V.rooms[B.indexOf(b)]?.dw;
         if (!real) quad('dark', [dx - a / 2, dy, z], [dx + a / 2, dy, z], [dx + a / 2, dy + dh, z], [dx - a / 2, dy + dh, z], [1, 1, 1], xf);
-        const f = [.46, .39, .33]; for (const s of [-1, 1]) box('wood', dx + s * (a / 2 + .06), dy + dh / 2, z, .15, dh + .1, .16, f, xf);
-        box('wood', dx, dy + dh + .07, z + .02, a + .42, .18, .2, f, xf); box('pave', dx, dy - .02, z + .05, a + .3, .2, .34, [.8, .8, .78], xf);
+        const f = [.46, .39, .33]; for (const s of [-1, 1]) bev('wood', dx + s * (a / 2 + .06), dy + dh / 2, z, .15, dh + .1, .16, f, xf);
+        bev('wood', dx, dy + dh + .07, z + .02, a + .42, .18, .2, f, xf); bev('pave', dx, dy - .02, z + .05, a + .3, .2, .34, [.8, .8, .78], xf, 1, .03);
         const ajar = (rnd() < .38 ? rr(.12, .34) : 0) * 0 + .015, g = rr(.7, 1.05); mute(real, () => { for (const s of [-1, 1]) { const lw = a / 2 - (s > 0 ? ajar : .01); box('wood', dx + s * (a / 2 - lw / 2), dy + dh / 2, z + .02, lw, dh, .05, [g, g * .92, g * .85], xf); } });
         const red = b === B.find(o => o.lane === 'ditch' && o.w > 5), r = rnd();
         b.dw = { dx, dy, a, dh, z, red };
@@ -257,9 +269,11 @@ const G = {};
     pick(L.filter(b => far(b) && !b.loft && b.wall > 3.7 && LANES[b.lane].tier !== 'one'), 12).forEach(b => b.lean = .3);
     pick(L.filter(b => V.inView(b.x, b.z) && b.w > 5.3 && b.kind !== 'stage'), 3).forEach((b, i) => b.crash = [(i - 1) * .7, .5 + .13 * b.d]);
     pick(L.filter(b => far(b) && !b.loft && !b.lean && !b.crash && !V.inView(b.x, b.z) && b.wall < 5.1 && b.w > 4.6 && b.w < 8 && LANES[b.lane].tier !== 'one' && b.kind !== 'stone'), 3).forEach(b => { b.wall += 1.25; b.half = 1; });
+    // 村口两家：左檐压低、墙身微微外倾，两边出檐一短一长，天缝就斜了。旅店两旁的屋脊压下去，旅店自己不动
+    Object.assign(B[5], { sink: .6, lean: .1, eave: .6 }); B[16].eave = 1.0; for (const [i, k] of [[11, .5], [37, .5], [38, .4], [50, .4]]) B[i].duck = 1 - k / (.59 * B[i].d / 2);
     const t = B.find(b => b.id === '旅店'); if (t) { t.wall = 5; const k = t.w / 2 - 2.3; t.up = { ...t, x: t.x + t.nz * k, z: t.z - t.nx * k, w: 3.7, d: Math.min(t.d - .5, 3.6), wall: 11.4, loft: true, tower: 1, uphill: 0, id: '旅店楼' }; }
   };
-  G.kit = { surf, quad, box, tube, pot, card, roof, v3, K };
+  G.kit = { surf, quad, box, bev, tube, pot, card, roof, v3, K };
   // 冷饭屋和戏台的屋内亮度：门口、桌灯边亮，往里黑
   const HALL = B.filter(b => b.open || b.kind === 'stage'), loc = (b, x, z) => { const dx = x - b.x, dz = z - b.z; return [dx * b.nz - dz * b.nx, dx * b.nx + dz * b.nz]; };
   const inHall = (x, y, z) => HALL.find(b => rectSd(b, x, z) < -.05 && y < b.y + b.wall + .3 && y > b.y + (b.open ? -.2 : 1.2));
@@ -294,8 +308,10 @@ const G = {};
             const A = P(a, u0 + g, .012 + e0 + jt), Bq = P(a, u1 - g, .012 + e1 + jt * (ruin ? rr(.3, 1) : .4)), C = P(b, u1 - g, ruin ? .06 : -.006), Dq = P(b, u0 + g, ruin ? .06 : -.006), uo = rnd() * 7;
             const mk = (p, h) => [p[0], h, p[1]], top = [mk(A, yy + tl), mk(Bq, yy - tl), mk(C, yy - tl), mk(Dq, yy + tl)], lo = top.map(p => [p[0], p[1] - .34, p[2]]);
             // 右手法则：u 增大方向为行进方向右侧
-            surf('pave', 2, 1, (u, v) => { const p = top[0].map((_, i) => mix(mix(top[0][i], top[1][i], u), mix(top[3][i], top[2][i], u), v)); if (u === .5) p[1] -= .012; return p; }, (u, v, q) => [q[0] / 1.7 + uo, q[2] / 1.7], ti);
-            for (let j = 0; j < 4; j++) { const p = top[j], q = top[(j + 1) % 4], pl = lo[j], ql = lo[(j + 1) % 4]; quad('pave', pl, ql, q, p, [c * .7, c * .7, c * .66], ID, (u, v) => [u * .5 + uo, v * .2]); }
+            // 踩圆了的棱：面石往里收一圈，外沿低下去，偶尔磕掉一角
+            const cx = (top[0][0] + top[2][0]) / 2, cz = (top[0][2] + top[2][2]) / 2, hv = j => V.hash(top[j][0] * 5.3 + j, top[j][2] * 4.1), rim = top.map((p, j) => { const k = hv(j) < .16 ? .09 : 0, l = Math.hypot(cx - p[0], cz - p[2]) || 1; return [p[0] + (cx - p[0]) / l * k, p[1] - .016 - .014 * hv(j) - k * .35, p[2] + (cz - p[2]) / l * k]; }), inn = top.map((p, j) => { const l = Math.hypot(cx - p[0], cz - p[2]) || 1, k = Math.min(l * .3, .035 + .03 * hv(j) + (hv(j) < .16 ? .07 : 0)); return [p[0] + (cx - p[0]) / l * k, p[1], p[2] + (cz - p[2]) / l * k]; }), uvp = (u, v, q) => [q[0] / 1.7 + uo, q[2] / 1.7];
+            surf('pave', 2, 1, (u, v) => { const p = inn[0].map((_, i) => mix(mix(inn[0][i], inn[1][i], u), mix(inn[3][i], inn[2][i], u), v)); if (u === .5) p[1] -= .012; return p; }, uvp, ti); for (let j = 0; j < 4; j++) { const e = (j + 1) % 4; surf('pave', 2, 1, (u, v) => { const p = rim[j].map((_, i) => mix(mix(rim[j][i], rim[e][i], u), mix(inn[j][i], inn[e][i], u), v)); if (v && u === .5 && j % 2 === 0) p[1] -= .012; return p; }, uvp, ti.map ? ti.map(v => v * .68) : ti); }
+            for (let j = 0; j < 4; j++) { const p = rim[j], q = rim[(j + 1) % 4], pl = lo[j], ql = lo[(j + 1) % 4]; quad('pave', pl, ql, q, p, [c * .7, c * .7, c * .66], ID, (u, v) => [u * .5 + uo, v * .2]); }
           }
           s += run;
         }

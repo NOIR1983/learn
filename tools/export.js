@@ -5,7 +5,7 @@ const { chromium } = require('playwright'), fs = require('fs'), path = require('
   const root = path.join(__dirname, '..'), b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: 64, height: 64 } });
   p.on('pageerror', e => { console.error(e); process.exitCode = 1; });
   await p.addInitScript(() => { window.__LOW = 1; });
-  await p.goto('file://' + path.join(root, 'village/index.html')); await p.waitForFunction(() => window.__ready, null, { timeout: 60000 });
+  await p.goto('file://' + path.join(root, 'village/index.html')); await p.waitForFunction(() => window.__ready, null, { timeout: 400000 });
   const out = await p.evaluate(() => {
     window.__freeze = 1; V.story.set(0); const G = __dbg.G, R = (v, n = 3) => +v.toFixed(n), skip = new Set(['bamboo', 'grass', 'vine', 'paper']);
     const parts = {}, chunks = []; let bytes = 0; const g = { asset: { version: '2.0', generator: 'village export' }, scene: 0, scenes: [{ nodes: [] }], nodes: [], meshes: [], materials: [], accessors: [], bufferViews: [], buffers: [] };
