@@ -21,9 +21,11 @@
     float fn(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(fh(i),fh(i+vec3(1,0,0)),f.x),mix(fh(i+vec3(0,1,0)),fh(i+vec3(1,1,0)),f.x),f.y),mix(mix(fh(i+vec3(0,0,1)),fh(i+vec3(1,0,1)),f.x),mix(fh(i+vec3(0,1,1)),fh(i+vec3(1,1,1)),f.x),f.y),f.z); }`;
   THREE.ShaderChunk.fog_fragment = `vec3 fr = vFW - cameraPosition; float fd = length(fr); vec3 fm = cameraPosition + fr * .62;
     float fnz = fn(fm*.28 + vec3(uT*.05, -uT*.015, uT*.035))*.65 + fn(fm*.75 - vec3(uT*.08,0.,uT*.04))*.35;
+    float ring = (1. - uFogK) * smoothstep(74., 98., length(vFW.xz - vec2(${V.RING[0].toFixed(1)}, ${V.RING[1].toFixed(1)})));   // 鸟瞰时地面到山脚那一圈化进雾里，不露硬边
     float inn = clamp(vE.x, 0., 1.), far = smoothstep(9., 24., fd), k = mix(1., mix(.25, 1., far), inn);   // 屋里的东西 9 米内只吃四分之一雾，24 米外照常吃，免得铁栅、屋影浮在白雾里
     vec4 bd = behind(cameraPosition, fr / max(fd, .01), fogColor);
     float fa = 1. - exp(-pow(fd * fd / (fd + 4.) * fogDensity * k, 1.35) * mix(1., .45 + 1.15*fnz, uFogK));
+    fa = max(fa, ring);
     if (vE.x > 1.5) fa *= vE.x > 3.5 ? 1. : vE.x > 2.5 ? 0. : mix(1., 0., 1. - smoothstep(16., 42., fd));   // 灯点比别的晚一点没进雾里，亮瓦不吃雾
     if (vE.x > 3.5) gl_FragColor.rgb = bd.rgb * mix(vec3(1.), gl_FragColor.rgb * 2., bd.a * uMt);   // 山不吃距离雾，只在自己那层的颜色上压一点起伏
     else gl_FragColor.rgb = mix(gl_FragColor.rgb, bd.rgb * mix(1., .5, inn * (1. - far)), fa);`;
@@ -32,7 +34,7 @@
   const M = {}, std = (k, o) => { const m = new THREE[o.basic ? 'MeshBasicMaterial' : o.matte ? 'MeshLambertMaterial' : 'MeshStandardMaterial']({ vertexColors: true, ...(o.basic || o.matte ? {} : { roughness: .93, metalness: 0 }), ...Object.fromEntries(Object.entries(o).filter(e => e[0] !== 'basic' && e[0] !== 'matte')) }); m.onBeforeCompile = s => { Object.assign(s.uniforms, U); }; return M[k] = m; };
   const mats = () => {
     const t = (k, o = {}) => std(k, { map: TEX[k].map, normalMap: TEX[k].normalMap, ...o });
-    const soft = { matte: 1, normalScale: new THREE.Vector2(.55, .55) }; t('earth', soft); t('plaster', soft); t('brick', soft); t('stone', { roughness: .8 }); t('cobble', { roughness: .6 }); t('pave', { roughness: .5, normalScale: new THREE.Vector2(.8, .8) }); t('wood', { matte: 1 }); t('tile', { roughness: .72 }); t('ground', { matte: 1 }); t('crag', { matte: 1, normalScale: new THREE.Vector2(.8, .8) }); t('field', { matte: 1 }); t('gravel', { matte: 1 }); TEX.canopy.map.colorSpace = THREE.NoColorSpace; std('mount', { basic: 1, map: TEX.canopy.map }); U.uRidge.value = V.ridgeTex(); M.mirror = M.mirror || std('mirror', { color: 0x33403c, roughness: .12 });
+    const soft = { matte: 1, normalScale: new THREE.Vector2(.55, .55) }; t('earth', soft); t('plaster', soft); t('brick', soft); t('stone', { roughness: .8 }); t('cobble', { roughness: .6 }); t('pave', { roughness: .5, normalScale: new THREE.Vector2(.8, .8) }); t('wood', { matte: 1 }); t('tile', { roughness: .72 }); t('ground', { matte: 1 }); t('crag', { matte: 1, normalScale: new THREE.Vector2(.8, .8) }); t('field', { matte: 1 }); t('gravel', { matte: 1 }); TEX.canopy.map.colorSpace = THREE.NoColorSpace; std('mount', { basic: 1, map: TEX.canopy.map }); U.uRidge.value = V.ridgeTex(); M.mirror = M.mirror || mirrorMat();
     std('bark', { map: TEX.wood.map, normalMap: TEX.wood.normalMap, matte: 1 }); std('prop', { roughness: .55 }); std('cloth', { matte: 1, side: THREE.DoubleSide }); std('dark', { color: 0x040504, roughness: 1 });
     for (const k of ['grass', 'vine', 'bamboo', 'leaf']) std(k, { matte: 1, map: TEX[k], alphaTest: .4, side: THREE.DoubleSide });
     std('paper', { map: TEX.text, transparent: true, alphaTest: .05, polygonOffset: true, polygonOffsetFactor: -2 });
@@ -45,6 +47,29 @@
     fragmentShader: BACK + `varying vec3 w; uniform vec3 fc; uniform float uT; float hh(vec2 p){ return fract(sin(dot(p, vec2(17.1,113.5)))*43758.5); } float nn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y); }
       void main(){ vec3 d = normalize(w - cameraPosition); vec4 b = behind(cameraPosition, d, fc); vec2 q = d.xz / max(d.y + .22, .08) * 1.6 + uT * .004; float n = nn(q) * .55 + nn(q * 2.7) * .3 + nn(q * 6.1) * .15; gl_FragColor = vec4(b.rgb * (1. + (1. - b.a) * uMt * (.26 * (n - .5) + .10 * smoothstep(.5, .05, d.y))), 1.); }` }));
   dome.frustumCulled = false; dome.renderOrder = -10; dome.onBeforeRender = (r, sc, c) => { }; scene.add(dome);
+
+  // ---------- 水田照村 ----------
+  // 山嘴下那块蓄水田是真镜子：人在来路上才另画一遍，雾比外面薄得多，所以直看是灰的，水里是清楚的
+  const LOW = window.__LOW, MR = { rt: LOW ? null : new THREE.WebGLRenderTarget(640, 360, { type: THREE.HalfFloatType, samples: 2 }), cam: new THREE.PerspectiveCamera(), mat: new THREE.Matrix4(), pl: new THREE.Plane(), clip: new THREE.Vector4(), q: new THREE.Vector4(), n: 0 };
+  const mirrorMat = () => new THREE.ShaderMaterial({ defines: LOW ? { LOW: 1 } : {}, uniforms: { ...U, mt: { value: LOW ? null : MR.rt.texture }, mm: { value: MR.mat }, fc: { value: scene.fog.color }, den: { value: .01 } }, vertexShader: 'uniform mat4 mm; varying vec4 mp; varying vec3 w; void main(){ vec4 p = modelMatrix * vec4(position,1.); w = p.xyz; mp = mm * p; gl_Position = projectionMatrix * viewMatrix * p; }',
+    fragmentShader: BACK + `varying vec4 mp; varying vec3 w; uniform sampler2D mt; uniform vec3 fc; uniform float uT, den; float hh(vec2 p){ return fract(sin(dot(p, vec2(17.1,113.5)))*43758.5); } float nn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y); }
+      void main(){ vec3 r = w - cameraPosition; float fd = length(r); vec3 d = r / fd; vec2 rp = vec2(nn(w.xz*2.3 + uT*.12), nn(w.xz*2.1 - uT*.1 + 9.)) - .5; float mud = smoothstep(.62, .8, nn(w.xz*.45 + 3.) * .7 + nn(w.xz*1.9) * .3);
+        #ifdef LOW
+        vec3 c = behind(cameraPosition, normalize(vec3(d.x, -d.y, d.z)), fc).rgb * .8;
+        #else
+        vec3 c = texture2D(mt, mp.xy / mp.w + rp * .008).rgb;
+        #endif
+        float fr = mix(.42, .96, pow(1. - abs(d.y), 3.)); c = mix(fc * vec3(.16,.15,.12), c, fr * (1. - .6 * mud)); float fa = 1. - exp(-pow(fd * fd / (fd + 4.) * den, 1.35)); gl_FragColor = vec4(mix(c, behind(cameraPosition, d, fc).rgb, fa), 1.); }` });
+  const mirror = () => {
+    const pd = V.fields && V.fields.pond; if (!pd || !M.mirror) return; M.mirror.uniforms.den.value = scene.fog.density; if (LOW || air) return;
+    const d = pd.sd(P.x, P.z); if (P.z < 11 || d > 24 || (++MR.n & 1 && !window.__snap)) return; const y = pd.y - .04, c = MR.cam, p = cam.position; if (p.y < y + .2) return;
+    c.position.set(p.x, 2 * y - p.y, p.z); const f = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion), up = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion); f.y *= -1; up.y *= -1; up.negate(); c.up.copy(up).negate(); c.lookAt(c.position.x + f.x, c.position.y + f.y, c.position.z + f.z);
+    c.fov = cam.fov; c.aspect = cam.aspect; c.near = .1; c.far = 900; c.updateProjectionMatrix(); c.updateMatrixWorld();
+    MR.mat.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);
+    // 斜近裁面：水面以下的东西不进镜子
+    MR.pl.setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, y, 0)).applyMatrix4(c.matrixWorldInverse); const m = c.projectionMatrix, e = m.elements, n = MR.clip.set(MR.pl.normal.x, MR.pl.normal.y, MR.pl.normal.z, MR.pl.constant), q = MR.q; q.set((Math.sign(n.x) + e[8]) / e[0], (Math.sign(n.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); n.multiplyScalar(2 / n.dot(q)); e[2] = n.x; e[6] = n.y; e[10] = n.z + 1; e[14] = n.w;
+    const den = scene.fog.density, mw = scene.children.filter(o => o.material === M.mirror); scene.fog.density = Math.min(den, .0032); mw.forEach(o => o.visible = false); renderer.setRenderTarget(MR.rt); renderer.render(scene, c); mw.forEach(o => o.visible = true); scene.fog.density = den;
+  };
 
   // ---------- 灯 ----------
   const hemi = new THREE.HemisphereLight(0xc4d0d0, 0x5a574c, 2.6), key = new THREE.DirectionalLight(0xe4e6dd, .9); key.position.set(-70, 60, 38); scene.add(hemi, key);
@@ -163,6 +188,10 @@
     G.glow.filter(g => /^lamp(Up|Last)/.test(g.tag || '')).forEach(g => { const [x, y, z] = g.p, D = Math.hypot(x - e[0], z - e[2]); let up = .1; for (let t = 1.5; t < D - .5; t += .4) { const k = t / D, need = (roof(mix(e[0], x, k), mix(e[2], z, k)) - e[1]) / k + e[1]; up = Math.max(up, need - y + .35 + D * .009); } const last = g.tag === 'lampLast'; if (up > 7 && !last) return; if (D < 9) return near.push([D, g.tag]); const s = (last ? .9 : .55) + D * .018, o = new THREE.Mesh(new THREE.PlaneGeometry(s * 2, s * 2), new THREE.MeshBasicMaterial({ map: tex, color: last ? 0xffc890 : 0xe8dcb4, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); o.position.set(x, y + Math.min(up, 9), z); o.visible = false; scene.add(o); mist.push({ o, tag: g.tag, lit: 1, a: last ? .75 : .6, D }); });
     V.story.order = [...near, ...mist.filter(m => m.tag !== 'lampLast').map(m => [m.D, m.tag])].sort((a, b) => a[0] - b[0]).map(m => m[1].slice(6));
   };
+  // 从来路看过去的一串绳灯：同样抬到从山嘴刚好越过屋顶的高度，灭了就灭，水田里照的也是它们
+  const strand = [], mkStrand = tex => { if (!V.approach) return; const l = V.approach.look, e = [l.x, l.y + 1.6, l.z], top = (x, z) => { let h = V.H(x, z); for (const b of V.B) { const dx = x - b.x, dz = z - b.z, lz = Math.abs(dx * b.nx + dz * b.nz), lx = Math.abs(dx * b.nz - dz * b.nx); if (lx < b.w / 2 + .5 && lz < b.d / 2 + .6) h = Math.max(h, b.y + b.wall + (b.pitch || .6) * b.d / 2 * Math.max(0, 1 - lz / (b.d / 2)) + .35); } return h; };
+    G.glow.filter(g => /^lamp(Up|Last)/.test(g.tag || '')).forEach(g => { const [x, y, z] = g.p, D = Math.hypot(x - e[0], z - e[2]); let up = .1; for (let t = D * .4; t < D - .4; t += .4) { const k = t / D; up = Math.max(up, (top(mix(e[0], x, k), mix(e[2], z, k)) - e[1]) / k + e[1] - y + .5); } const last = g.tag === 'lampLast', s = (last ? 1.0 : .7) + D * .010, o = new THREE.Mesh(new THREE.PlaneGeometry(s * 2, s * 2), new THREE.MeshBasicMaterial({ map: tex, color: last ? 0xffb070 : 0xf0dca8, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); o.position.set(x, y + Math.min(up, 10), z); o.visible = false; scene.add(o); strand.push({ o, tag: g.tag, lit: 1, a: last ? .8 : .62, up }); }); };
+  const strandTick = dt => { const k = air ? 0 : landK(P.x, P.z); for (const m of strand) { m.lit += clamp((V.story.vis(m.tag) ? 1 : 0) - m.lit, -Math.max(0, dt) * 3.5, 1); if (m.o.visible = k * m.lit > .01) { m.o.quaternion.copy(cam.quaternion); m.o.material.opacity = k * m.lit * m.a; } } };
   // 坛前最后一截：绳是从桩上放掉的，松了以后落在石板上，搭过矮墙垂到坡下。lane.js 里那截只松了一点，这里换掉
   const rope0 = G.rope; G.rope = () => {
     rope0(); const N = G.ropeN, n = N.length - 1, a = N[n - 1], [px, pz, L] = V.shrine.post, id = 'ropeSlack' + n, h = V.CX.H, wx = h.x - h.R - .12, { tube, v3 } = G.kit; V.story.tags.ropeDown = () => V.story.segs.get(String(n)).slack; V.story.tags[id] = () => false;
@@ -267,7 +296,7 @@
       if (auto) { autoS += dt * 1.25; if (autoS > endS + 7) { setAuto(false); say(VIEWS.find(v => v.n === '台上回望').t); } const q = lerpAt(autoS), a = lerpAt(autoS + 2.6); P.x = q.x; P.z = q.z; P.fy = V.walkY(P.x, P.z); for (const d of V.bars) if (Math.hypot(d.x - P.x, d.z - P.z) < 3 && d.big) d.open = true; const ty = autoS > endS - .4 ? Math.PI : Math.atan2(-(a.x - q.x), -(a.z - q.z)); let dy = ty - P.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); P.yaw += dy * Math.min(1, dt * 2.1); P.pitch += (.06 + .05 * Math.sin(now / 2600) - P.pitch) * dt; }
       else if (l > .05) { const s = Math.sin(P.yaw), c = Math.cos(P.yaw); move((-s * f + c * r) * v * dt, (-c * f - s * r) * v * dt); }
       const moved = Math.hypot(P.x - ox, P.z - oz); P.speed = moved / Math.max(dt, .001); P.bob += moved * 4.3; stepAcc += moved; if (stepAcc > .74) { stepAcc = 0; step(); ghost.step(); } ghost.tick(dt);
-      P.y += (P.fy - P.y) * Math.min(1, dt * 9); doorTick(dt); storyTick(dt); leaveTick(dt);
+      P.y += (P.fy - P.y) * Math.min(1, dt * 9); doorTick(dt); storyTick(dt); strandTick(dt); leaveTick(dt);
       const hr = G.headroom(P.x, P.z, P.fy), dk = G.indoor(P.x, P.y + 1.4, P.z), eye = Math.min(mix(1.6, .95, P.crouch), hr === null ? 9 : hr - .2); P.eye += (eye - P.eye) * Math.min(1, dt * 8); P.dark += ((hr !== null ? 1 : dk === null ? 0 : clamp(1.1 - dk * 1.8, 0, .6)) - P.dark) * Math.min(1, dt * (window.__snap ? 60 : 2.5)); flash.intensity = flashOn ? Math.max(MODES[mode].flash, P.dark * 15) : 0;
       cam.position.set(P.x + Math.cos(P.yaw) * Math.sin(P.bob / 2) * .012, P.y + P.eye + Math.sin(P.bob) * .022, P.z); cam.rotation.set(P.pitch + .003 * Math.sin(now / 1700), P.yaw, .004 * Math.sin(P.bob / 2) + .003 * Math.sin(now / 2300));
       // 雾是关卡工具：两处远眺变薄，屋里几乎没有，巷子里封死
@@ -281,7 +310,7 @@
     shafts.forEach(m => { m.quaternion.copy(cam.quaternion); m.visible = V.story.vis(m.name); });
     halos.forEach((h, i) => { h.quaternion.copy(cam.quaternion); h.material.opacity = (air ? .25 : mode === 'night' ? .32 : .16) * smooth(26, 9, gl[i].d) * (gl[i].tv ? tvf * .8 : 1) * (gl[i].tag && !V.story.vis(gl[i].tag) ? 0 : 1); });
     if (M.tv) M.tv.color.setRGB(.55 * tvf, .75 * tvf, 1.1 * tvf);
-    dome.position.copy(cam.position); renderer.setRenderTarget(rt); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.render(ps, pc);
+    dome.position.copy(cam.position); mirror(); renderer.setRenderTarget(rt); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.render(ps, pc);
     if (started && !document.hidden) { perf += dt; pn++; if (perf > 3) { const ms = perf / pn; if (ms > .034 && scale > .55) { scale *= .8; size(); } perf = pn = 0; } }
   };
 
@@ -314,7 +343,7 @@
     mats(); for (const k in G.geo) { const [kk, tag] = k.split('@'); if (!M[kk]) { console.warn('no material', k); continue; } const m = new THREE.Mesh(G.geo[k], M[kk]); m.matrixAutoUpdate = false; scene.add(m); if (tag) tagged.push([m, tag]); }
     const hc = document.createElement('canvas'); hc.width = hc.height = 128; const hg = hc.getContext('2d'), gr = hg.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, '#fff'); gr.addColorStop(.25, '#777'); gr.addColorStop(1, '#000'); hg.fillStyle = gr; hg.fillRect(0, 0, 128, 128); const ht = new THREE.CanvasTexture(hc);
     (G.shaft || []).forEach(g => { const m = new THREE.Mesh(new THREE.PlaneGeometry(g.w, g.h), new THREE.MeshBasicMaterial({ map: ht, color: 0xd8b468, transparent: true, opacity: .3, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); m.position.set(...g.p); m.name = g.tag; scene.add(m); shafts.push(m); });
-    G.glow.forEach(g => { const m = new THREE.Mesh(new THREE.PlaneGeometry(g.s * 2, g.s * 2), new THREE.MeshBasicMaterial({ map: ht, color: g.c, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); m.position.set(...g.p); scene.add(m); halos.push(m); }); mkMist(ht);
+    G.glow.forEach(g => { const m = new THREE.Mesh(new THREE.PlaneGeometry(g.s * 2, g.s * 2), new THREE.MeshBasicMaterial({ map: ht, color: g.c, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); m.position.set(...g.p); scene.add(m); halos.push(m); }); mkMist(ht); mkStrand(ht);
     // 井口天光：地下唯一能看见天的地方
     wellSky = new THREE.Mesh(new THREE.CircleGeometry(.5, 32), new THREE.MeshBasicMaterial({ fog: false })); wellSky.rotation.x = Math.PI / 2; wellSky.position.set(13.25, 2.62, -16.15); scene.add(wellSky);
     mkDoors(); mkSlab(); storyTick(-1); ghost.init(); redMesh(); redPlace(); apply(); size(); go(VIEWS[0].f()); cam.position.set(P.x, P.y + 1.6, P.z); cam.rotation.set(P.pitch, P.yaw, 0);
@@ -326,5 +355,5 @@
   const start = a => { if (started) return; started = true; document.body.classList.add('in'); audio(); if (a) setAuto(true); say(VIEWS[0].t); };
   $('walk').onclick = () => start(false); $('tour').onclick = () => start(true);
   let i = 0; const next = () => { if (i >= tasks.length) return finish(); $('msg').textContent = tasks[i][0] + '……'; $('fill').style.width = i / tasks.length * 100 + '%'; setTimeout(() => { tasks[i++][1](); next(); }, 16); }; next();
-  window.__dbg = { slab, restart, mist, leaveTick, storyTick, get over() { return over; }, end, story: (k, g) => { V.story.set(k, g); storyTick(99); }, SPOTS, P, go, VIEWS, setMode, setAir, start, cam, at, setAuto, G, footAt, use, findHot, move, renderer, setPlan, red, scene, M, hemi, key, ghost };
+  window.__dbg = { slab, restart, mist, strand, leaveTick, storyTick, get over() { return over; }, end, story: (k, g) => { V.story.set(k, g); storyTick(99); }, SPOTS, P, go, VIEWS, setMode, setAir, start, cam, at, setAuto, G, footAt, use, findHot, move, renderer, setPlan, red, scene, M, hemi, key, ghost };
 }

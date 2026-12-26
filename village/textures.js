@@ -48,18 +48,18 @@ const TEX = {};
       const [w, id] = worley(u, v, 26, 401), [w2, id2] = worley(u, v, 9, 407), f = fbm(u, v, 24, 411, 4), g = fbm(u, v, 4, 415, 3), c = 128 + 60 * (smooth(0, .5, w) - .5) + 46 * (id - .5) + 26 * (id2 - .5) + 50 * (f - .5) + 60 * (g - .5);
       return [f, c, c, c];
     }],
-    ['crag', 1024, 7, (u, v) => {                     // 削出来的山崖：斜层理、竖裂隙、雨水黑痕、蕨和苔
-      const wv = (fbm(u, v, 4, 421, 4) - .5), y = v * 9 + u * 2 + wv * 2.2, l = Math.floor(y), fy = y - l, id = h2(md(l, 11), 0, 423), [w, wi] = worley(u + wv * .12, v + wv * .05, 9, 425), f = fbm(u, v, 20, 429, 5), g = fbm(u, v, 80, 431, 2), run = fbm(u, v * .125, 24, 433, 4), mo = smooth(.5, .64, fbm(u, v, 6, 435, 5));
-      const led = smooth(0, .12, fy) * smooth(1, .8, fy), cr = smooth(.0, .09, w); let c = col([104, 90, 72], [150, 132, 108], .2 + .5 * wi + .6 * (f - .3), (.42 + .58 * cr) * (.62 + .38 * led) * (.55 + .8 * f + .2 * g)); c = col(c, [46, 45, 41], smooth(.48, .68, run) * .72); c = col(c, [64, 74, 42], mo * .55);
-      return [1.5 * cr + 1.3 * led * (.5 + id) + 1.6 * f + .3 * g, ...c];
+    ['crag', 1024, 6, (u, v) => {                     // 削出来的山崖：斜层理、断续的竖裂、雨水黑痕、苔
+      const wv = fbm(u, v, 4, 421, 5) - .5, y = v * 14 + u * 3 + wv * 3.2, l = Math.floor(y), fy = y - l, id = h2(md(l, 14), 0, 423), x = u * 10 + id * 7 + wv * 2.4, xi = Math.floor(x), fx = x - xi, jd = h2(md(xi, 10), md(l, 14), 424), f = fbm(u, v, 16, 429, 6), g = fbm(u, v, 5, 431, 4), run = fbm(u, v * .125, 24, 433, 4), mo = smooth(.5, .66, fbm(u, v, 6, 435, 5));
+      const led = smooth(0, .16, fy) * smooth(1, .55, fy), ck = jd > .35 ? smooth(.0, .07 + .1 * f, Math.min(fx, 1 - fx)) : 1, brk = smooth(.36, .6, g); let c = col([92, 80, 64], [158, 140, 114], .25 + .45 * jd + .7 * (f - .4) + .5 * (g - .5), (mix(1, .5 + .5 * ck, brk)) * mix(.92, .55 + .45 * led, brk) * (.45 + 1.0 * f)); c = col(c, [48, 47, 43], smooth(.46, .66, run) * .6); c = col(c, [66, 74, 44], mo * .5);
+      return [.7 * ck * brk + 1.1 * led * (.4 + id) * brk + 3.2 * f + 1.2 * g, ...c];
     }],
     ['gravel', 512, 5, (u, v) => {                    // 机耕路：踩实的黄土嵌着碎石子
       const [w, id] = worley(u, v, 34, 461), f = fbm(u, v, 20, 463, 5), g = fbm(u, v, 5, 465, 3), pb = id > .62 ? smooth(.12, .4, w) : 0; let c = col([92, 80, 62], [140, 124, 98], g * .8 + .4 * (f - .4), .62 + .7 * f); c = col(c, col([112, 108, 100], [158, 152, 140], h2(id * 999 | 0, 3, 467)), pb * .8); return [.9 * pb + f, ...c];
     }],
     ['field', 512, 4, (u, v) => {                     // 收过的田：灰褐干泥，龟裂，一行一行稻茬印
       const [w] = worley(u + (fbm(u, v, 9, 441, 3) - .5) * .06, v, 12, 443), f = fbm(u, v, 24, 445, 5), g = fbm(u, v, 5, 447, 3), row = Math.abs(((v * 14) % 1) - .5) * 2, st = smooth(.55, .95, 1 - row) * smooth(.35, .6, fbm(u, v, 40, 449, 2)), cr = smooth(0, .07, w);
-      let c = col([86, 74, 56], [132, 116, 90], g * .9 + .5 * (f - .5), (.55 + .45 * cr) * (.62 + .7 * f)); c = col(c, [168, 150, 104], st * .7);
-      return [.8 * cr + f + .7 * st, ...c];
+      let c = col([86, 74, 56], [132, 116, 90], g * .9 + .5 * (f - .5), (.84 + .16 * cr) * (.62 + .7 * f)); c = col(c, [168, 150, 104], st * .7);
+      return [.3 * cr + f + .7 * st, ...c];
     }],
     ['earth', 512, 6, earthAt],
     ['plaster', 512, 6, (u, v) => {                   // 白灰脱落，露出黄泥
@@ -106,7 +106,7 @@ const TEX = {};
     TEX.grass = card(256, 256, (g, w, h) => { for (let i = 0; i < 120; i++) { const x = R(w * .22, w * .78), L = R(.35, .95) * h, b = R(-60, 60), c = R(.5, 1); g.strokeStyle = `rgb(${88 * c},${92 * c},${52 * c})`; g.lineWidth = R(1.6, 4); g.beginPath(); g.moveTo(x, h); g.quadraticCurveTo(x + b * .3, h - L * .7, x + b, h - L); g.stroke(); } });
     TEX.vine = card(256, 512, (g, w, h) => { for (let i = 0; i < 26; i++) { let x = R(10, w - 10), y = 0; const L = R(.3, 1) * h; g.strokeStyle = '#2c2a1c'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x, 0); const P = []; while (y < L) { y += 9; x += R(-4, 4); g.lineTo(x, y); P.push([x, y]); } g.stroke(); for (const [a, b] of P) if (V.rnd() < .75) { const c = R(.45, 1); g.fillStyle = `rgb(${62 * c},${74 * c},${40 * c})`; g.beginPath(); g.ellipse(a + R(-7, 7), b, R(3, 7), R(2, 4), R(0, 3), 0, 7); g.fill(); } } });
     TEX.bamboo = card(512, 1024, (g, w, h) => {
-      for (let i = 0; i < 11; i++) { const x = R(60, w - 60), l = R(-50, 50), c = R(.5, 1), top = R(0, 180); g.strokeStyle = `rgb(${70 * c},${80 * c},${54 * c})`; g.lineWidth = R(5, 9); g.beginPath(); g.moveTo(x, h); g.quadraticCurveTo(x, h * .5, x + l, top); g.stroke();
+      for (let i = 0; i < 11; i++) { const x = R(60, w - 60), l = R(-50, 50) + (x - w / 2) * .16, c = R(.5, 1), top = R(0, 180) + 560 * Math.abs((x - w / 2) / (w / 2)) ** 1.7;   // 中间高两边矮，成丛 g.strokeStyle = `rgb(${70 * c},${80 * c},${54 * c})`; g.lineWidth = R(5, 9); g.beginPath(); g.moveTo(x, h); g.quadraticCurveTo(x, h * .5, x + l, top); g.stroke();
         for (let k = 0; k < 90; k++) { const t = R(0, .8), y = mix(top, h, t), cx = x + l * (1 - t) ** 2 + R(-60, 60) * (1 - t * .7), q = R(.35, .9); g.fillStyle = `rgb(${58 * q},${74 * q},${46 * q})`; g.beginPath(); g.ellipse(cx, y, R(10, 24), R(2, 4), R(.2, 1.2) * (V.rnd() < .5 ? -1 : 1), 0, 7); g.fill(); } }
     });
     // 字：白对联、红对联、标语、奖状、门额
