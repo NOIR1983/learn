@@ -78,7 +78,7 @@
   };
   // 粗家具：桌案是板加腿，箱柜是整块，灶台多两口锅
   const prop = (R, p, xf) => {
-    const { k, x, z, w, d, h, y } = p, c = [.62, .52, .43], c2 = [.46, .38, .32]; if (!h) return;
+    const { k, x, z, w, d, h, y } = p, c = [.62, .52, .43], c2 = [.46, .38, .32]; if (!h) return; if (k === '隔板' || k === '药柜') return void box('wood', x, y + h / 2, z, w, h, d, c, xf);
     const legs = (t = .05, yy = h) => { box('wood', x, y + yy - t / 2, z, w, t, d, c, xf); for (const i of [-1, 1]) for (const j of [-1, 1]) box('wood', x + i * (w / 2 - .06), y + (yy - t) / 2, z + j * (d / 2 - .06), .07, yy - t, .07, c2, xf); };
     if (k === '灶台') { box('earth', x, y + h / 2 - .04, z, w, h - .08, d, [.6, .55, .5], xf, .5); box('stone', x, y + h - .04, z, w + .06, .08, d + .06, [.6, .6, .57], xf, .5); for (const s of [-.3, .3]) surf('prop', 14, 2, (u, v) => { const a = -u * 6.28318, r = [.25, .2, 0][Math.round(v * 2)]; return [x + s + Math.cos(a) * r, y + h + [.015, -.01, -.03][Math.round(v * 2)] + .01, z + Math.sin(a) * r]; }, (u, v) => [u, v], [.05, .05, .05], xf); const f = z > 0 ? z - d / 2 - .012 : z + d / 2 + .012; for (const s of [-.3]) box('lit', x + s, y + .24, f, .26, .2, .02, [.9, .32, .08], xf); }
     else if (k === '水缸') { const q = xf(x, y, z); pot(q[0], y, q[2], w / 2, h, [.06, .046, .036]); }
