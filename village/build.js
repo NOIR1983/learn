@@ -333,14 +333,14 @@ const G = {};
     }],
     ['挖地窖、搭阁楼', () => G.depth()],
     ['铺山坡', () => {
-      surf('ground', 40, 40, (u, v) => { const x = mix(-320, 320, u), z = mix(280, -360, v); return [x, H(x, z) - 2.5, z]; }, (u, v, q) => [q[0] / 3, q[2] / 3], [.9, .95, .8], undefined, (u, v) => { const x = mix(-320, 320, u), z = mix(280, -360, v); return x > -80 && x < 80 && z > -120 && z < 40; });
-      const x0 = -100, x1 = 98, z0 = -140, z1 = 60, g = 1, nx = Math.round((x1 - x0) / g), nz = Math.round((z1 - z0) / g);
-      const hy = (x, z) => { const s = laneSd(x, z); const w = smooth(-1.5, -4, z) * .75; let y = s < 1.75 ? mix(laneY(x, z) - .17, H(x, z) - .08, smooth(.15 + w, .9 + w, s)) : H(x, z) - .08;   // 地形格 1 米，坡脚离路太近会从路面戳出来
-        if (z > 0) y -= 1.35 * smooth(2.1, 1.2, Math.abs(z - 4.2 - .6 * Math.sin(x * .3))); for (const b of B) if ((b.open || b.kind === 'stage') && rectSd(b, x, z) < .8) y = Math.min(y, b.y - .3); if (s < .7 && G.dit.sd(x, z) < 1.2) y = Math.min(y, laneY(x, z) - .62); if (LANES.exit && s < 1.6 && LANES.exit.S.some(q => Math.hypot(q.x - x, q.z - z) < q.r + 1.5)) y = Math.min(y, laneY(x, z) - .35); y = G.dig(x, z, y); return y; };
+      surf('ground', 40, 40, (u, v) => { const x = mix(-320, 320, u), z = mix(280, -360, v); return [x, H(x, z) - 2.5, z]; }, (u, v, q) => [q[0] / 3, q[2] / 3], [.9, .95, .8], undefined, (u, v) => { const x = mix(-320, 320, u), z = mix(280, -360, v); return x > -80 && x < 80 && z > -120 && z < 80; });
+      const x0 = -100, x1 = 98, z0 = -140, z1 = 100, g = 1, nx = Math.round((x1 - x0) / g), nz = Math.round((z1 - z0) / g);
+      const hy = (x, z) => { const s = laneSd(x, z); const w = smooth(-1.5, -4, z) * .75; let y = s < 1.75 && z < 2.6 ? mix(laneY(x, z) - .17, H(x, z) - .08, smooth(.15 + w, .9 + w, s)) : H(x, z) - .08;   // 地形格 1 米，坡脚离路太近会从路面戳出来
+        for (const b of B) if ((b.open || b.kind === 'stage') && rectSd(b, x, z) < .8) y = Math.min(y, b.y - .3); if (s < .7 && G.dit.sd(x, z) < 1.2) y = Math.min(y, laneY(x, z) - .62); if (LANES.exit && s < 1.6 && LANES.exit.S.some(q => Math.hypot(q.x - x, q.z - z) < q.r + 1.5)) y = Math.min(y, laneY(x, z) - .35); y = G.dig(x, z, y); return y; };
       G.hy = hy;
       surf('ground', nx, nz, (u, v) => { const x = mix(x0, x1, u), z = mix(z1, z0, v); return [x, hy(x, z), z]; }, (u, v, q) => [q[0] / 3, q[2] / 3], [.9, .95, .8], undefined, (u, v) => { const x = mix(x0, x1, u), z = mix(z1, z0, v); return Math.abs(x - 3.9) < 1.1 && z > -.4 && z < 2 || V.B.some(b => b.kind === 'cx' && b.cx !== 'D' && rectSd(b, x, z) < -.75); });
       for (const R of V.B.filter(b => b.open)) { /* 室内地面已单独铺 */ }
-      quad('water', [-40, H(0, 4.2) - .75, 7.4], [40, H(0, 4.2) - .75, 7.4], [40, H(0, 4.2) - .75, 1.4], [-40, H(0, 4.2) - .75, 1.4], [1, 1, 1]);
+      { const s = V.stream; surf('water', 60, 1, (u, v) => { const x = mix(-90, 90, u); return [x, s.y(x), s.z(x) + mix(3.4, -4.6, v)]; }, (u, v) => [u, v], [1, 1, 1]); }
     }],
     ['种树、长草、堆柴', () => {
       const t = YARDS[1], tx = t.x - 1.0, tz = t.z - 1.3; obst.push({ x: tx, z: tz, r: .72 });
@@ -369,7 +369,7 @@ const G = {};
           surf('cloth', 8, 7, pt, (u, v) => [u, v], (u, v) => { const g = .75 + .35 * Math.sin(u * 11 + v * 2); return col.map(x => x * g); }); }
       }
       // 戏台前的条凳：全部背对戏台，朝着你来的方向
-      const y = YARDS[2]; for (let r = 0; r < 3; r++) for (const s of [-1, 1]) { const X = y.x + s * 2.1 + rr(-.1, .1), Z = y.z - 2.6 + r * 1.35, a = rr(-.06, .06), f = (px, py, pz) => [X + px * Math.cos(a) + pz * Math.sin(a), y.h + py, Z - px * Math.sin(a) + pz * Math.cos(a)]; box('wood', 0, .46, 0, 1.7, .06, .27, [.8, .66, .54], f); for (const q of [-.7, .7]) { box('wood', q, .22, 0, .07, .46, .22, [.55, .45, .38], f); } obst.push({ x: X - .55, z: Z, r: .3 }, { x: X, z: Z, r: .3 }, { x: X + .55, z: Z, r: .3 }); }
+      const y = YARDS[2]; for (let r = 0; r < 3; r++) for (const s of [-1, 1]) { const X = y.x + s * 2.1 + rr(-.1, .1), Z = y.z - 2.6 + r * 1.35, a = rr(-.06, .06), tg = r === 2 && s > 0 ? 'benchEmpty' : undefined; if (tg) G.tag = tg; const f = (px, py, pz) => [X + px * Math.cos(a) + pz * Math.sin(a), y.h + py, Z - px * Math.sin(a) + pz * Math.cos(a)]; box('wood', 0, .46, 0, 1.7, .06, .27, [.8, .66, .54], f); for (const q of [-.7, .7]) { box('wood', q, .22, 0, .07, .46, .22, [.55, .45, .38], f); } obst.push({ x: X - .55, z: Z, r: .3, tag: tg }, { x: X, z: Z, r: .3, tag: tg }, { x: X + .55, z: Z, r: .3, tag: tg }); G.tag = 0; }
       // 晒谷坪：竹匾还晒着，东西早黑了
       { const g = YARDS[3]; for (const [dx, dz, R] of [[1.3, -.9, .62], [1.5, .6, .55]]) { const cx = g.x + dx, cz = g.z + dz, h = g.h + .62; for (const a of [.5, 2.6, 4.7]) tube('bark', v3(cx + Math.cos(a) * R * .7, g.h - .05, cz + Math.sin(a) * R * .7), v3(cx - Math.cos(a) * .1, h, cz - Math.sin(a) * .1), .03, .025, [.9, .85, .6], 5); surf('prop', 20, 2, (u, v) => { const a = -u * 6.28318, r = R * [0, .93, 1][Math.round((1 - v) * 2)]; return [cx + Math.cos(a) * r, h + [0, .01, .07][Math.round((1 - v) * 2)] + .03, cz + Math.sin(a) * r]; }, (u, v) => [u, v], (u, v) => v > .3 ? [.05, .04, .03] : [.3, .22, .12]); obst.push({ x: cx, z: cz, r: R * .9 }); } }
       // 供销社招牌

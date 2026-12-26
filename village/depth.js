@@ -316,4 +316,7 @@
     if (!cov) for (const v of vols) if (v.cover && y > Math.min(v.y0, v.y1) - .32 && y < Math.max(v.y0, v.y1) + 3.6 && rectSd(v, x, z) < -.02) { cov = true; break; }
     if (!cov) return null; let a = under_ ? .13 : .2; for (const l of light) { const d = Math.hypot(x - l[0], (y - l[1]) * .9, z - l[2]); if (d < 9) a += l[3] * Math.exp(-d / 1.9); } return Math.min(.85, a);
   };
+  // 主巷伸到溪边那截改成了桥。铺路照旧按原来的高度铺一遍（随机数一个不差，村里的摆设不动），再把桥那段的面片拿掉
+  { const f = G.steps[0][1]; G.steps[0][1] = () => { const K = G.kit.K, n0 = {}; for (const k in K) n0[k] = K[k].i.length; const y = V.oldSouth.map(([q]) => q.y); V.oldSouth.forEach(([q, o]) => q.y = o); f(); V.oldSouth.forEach(([q], i) => q.y = y[i]);
+    for (const k in K) { const b = K[k], a = n0[k] || 0, t = b.i.splice(a, b.i.length - a); for (let i = 0; i < t.length; i += 3) if (Math.min(b.p[t[i] * 3 + 2], b.p[t[i + 1] * 3 + 2], b.p[t[i + 2] * 3 + 2]) < .45) b.i.push(t[i], t[i + 1], t[i + 2]); } }; }
 }

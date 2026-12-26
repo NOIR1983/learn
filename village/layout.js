@@ -27,7 +27,9 @@ const V = {};
     { id: 'grain', x: 24.4, z: -33.6, r: 2.9 },
   ];
   YARDS.forEach(y => y.h = slope(y.x, y.z));
+  let south = null;        // 溪对岸的地形，等村里全部排完才接上，村里的随机数和高度一点不动
   const H = (x, z) => {
+    if (south && z > 0) return south(x, z);
     let h = slope(x, z);
     for (const y of YARDS) h = mix(y.h, h, smooth(y.r, y.r + 3.2, Math.hypot(x - y.x, z - y.z)));
     return h;
@@ -89,7 +91,7 @@ const V = {};
     for (const q of S) { const d = Math.max(0, Math.hypot(x - q.x, z - q.z) - (q.yard ? q.r : 0)), k = 1 / (d * d + .02) ** 2; w += k; y += k * q.y; }
     return y / w;
   };
-  const walkY = (x, z) => { for (const R of rects) if (R.y !== undefined && rectSd(R, x, z) < 0) return R.ramp ? R.ramp(z) : R.y; return laneY(x, z); };
+  const walkY = (x, z) => { if (z > 8 && V.approach && V.approach.sd(x, z) < 0) return V.approach.y(x, z); for (const R of rects) if (R.y !== undefined && rectSd(R, x, z) < 0) return R.ramp ? R.ramp(z) : R.y; return laneY(x, z); };
 
   // ---------- 房屋 ----------
   const B = [];
@@ -196,14 +198,12 @@ const V = {};
   const fixHoles = () => { for (const v of vols) if (v.holes && v.hx === undefined) { const F = Object.values(CX).find(f => f.at && Math.abs(f.nx - v.nx) < 1e-9 && Math.hypot(f.x - v.x, f.z - v.z) < 9); const dx = v.x - F.x, dz = v.z - F.z; v.hx = dx * F.nz - dz * F.nx; v.hz = dx * F.nx + dz * F.nz; } }; fixHoles();
   const ramps = vols.filter(v => v.stair);          // 楼梯底下太矮的地方不让钻
   // 在 (x,z)、当前脚高 y 附近能站到哪：取迈得上去的最高一层；站不住返回 null
-  const buckets = new Map(), near = (x, z) => { const i = Math.floor(x / 2), j = Math.floor(z / 2), k = i * 1000 + j; let b = buckets.get(k); if (!b) { b = S.filter(q => Math.hypot(q.x - i * 2 - 1, q.z - j * 2 - 1) < q.r + 2.2); buckets.set(k, b); } return b; };
+  const buckets = new Map(), near = (x, z) => { const i = Math.floor(x / 2), j = Math.floor(z / 2), k = i * 1000 + j; let b = buckets.get(k); if (!b) { b = S.filter(q => !q.south && Math.hypot(q.x - i * 2 - 1, q.z - j * 2 - 1) < q.r + 2.2); buckets.set(k, b); } return b; };
   // 分两步：layersAt 列出此处所有可能的层（只跟位置有关，检查脚本会缓存它），pickLayer 再按脚高和门、物件的状态挑一层
-  // 村口外的野地：没有墙，走进去只有越来越浓的雾
-  const outside = (x, z, m = 0) => z > 8 && z < 18.5 && Math.hypot(x - .8, z - 18) < 10 - m, outY = (x, z) => { const s = laneSd(x, z); return s < 1 ? mix(laneY(x, z), H(x, z) - .06, smooth(0, .9, s)) : H(x, z) - .06; };
   const layersAt = (x, z, m = .24) => {
     const o = [], t = (h, v, g) => o.push({ h, v, g });
     { const L = near(x, z); let sd = 9, w = 0, yy = 0; for (const q of L) { const d = Math.hypot(x - q.x, z - q.z); if (d - q.r < sd) sd = d - q.r; const e = Math.max(0, q.yard ? d - q.r : d), k = 1 / (e * e + .02) ** 2; w += k; yy += k * q.y; } if (sd < -m && !rects.some(R => R.ramp && rectSd(R, x, z) < m - .06 && R.ramp(z) > yy / w + .5)) t(yy / w); }
-    if (outside(x, z, m)) t(outY(x, z));
+    if (z > 1.5 && V.approach) { const s = V.approach.sd(x, z); if (s < -m) t(V.approach.y(x, z)); }
     for (const R of rects) if (rectSd(R, x, z) < -m && (!R.clip || R.clip(x, z) > m)) t(R.ramp ? R.ramp(z) : R.y);
     for (const v of vols) if (Math.abs(x - v.x) + Math.abs(z - v.z) < 14 && rectSd(v, x, z) < -m && !inHole(v, x, z)) { const f = volY(v, x, z); if (v.stair || !ramps.some(q => { if (rectSd(q, x, z) > .1) return false; const c = volY(q, x, z) - f; return c > .5 && c < 1.95; })) t(f, v); }
     if (z < 1.9 && underSd(x, z) < -m) t(underAt(x, z), 0, z >= 1.05);
@@ -386,7 +386,8 @@ const V = {};
   const onTop = P => rectSd({ ...CX.H, w: 4, d: 4 }, P.x, P.z) < -.2 && P.y > CX.H.L + .5;
   const story = {
     top: false, stage: false, shrine: false, let: false, watch: 0, ev: 0, order: null, gate: 'up',             // 开过顶门、上过戏台、到过社坛、闸板
-    now: { coffin: 'attic', doors: 'home', rope: 'taut' },           // 眼下摆出来的样子
+    now: { coffin: 'attic', doors: 'home', rope: 'taut', car: 'park', bench: 'court', lit: false },   // car 车停在哪，bench 空条凳在哪，lit 车灯
+            // 眼下摆出来的样子
     seen: new Set(),                                                 // 进过的屋：冷饭屋、酒坊、叠院、祠堂
     lit: new Set(),                                                  // 已经亮起瓦的屋
     rooms: ROOM, homes, boards, bare, benches,                                    // 三户；三块门板在条凳上的位置；空着的那对；八条凳
@@ -396,6 +397,7 @@ const V = {};
     tags: {
       ropeTaut: () => story.now.rope === 'taut', ropeSlack: () => story.now.rope === 'slack', lampUp: () => story.now.rope === 'taut', lampLast: () => true,   // lampLast 是红囍门前那盏，始终亮
       ...Object.fromEntries([1, 2, 3].flatMap(i => [['doorHome' + i, () => story.now.doors === 'home'], ['doorBench' + i, () => story.now.doors === 'bench']])),
+      carPark: () => story.now.car === 'park', carLook: () => story.now.car === 'look', benchEmpty: () => story.now.bench === 'court', benchCar: () => story.now.bench === 'car', carLit: () => story.now.lit,
       ...Object.fromEntries(Object.values(ROOM).map(([n]) => ['roof' + n, () => story.lit.has(n)])),
     },
     spot: {
@@ -424,6 +426,10 @@ const V = {};
       if (story.seen.size < 4) for (const [k, [name]] of Object.entries(ROOM)) if (!story.seen.has(name)) { const f = floorAt(P.x, P.z, fy + .3); if (f !== null && homesAt(P.x, P.z, f).includes(k)) story.seen.add(name); }
       if (story.stage && n.coffin === 'attic' && h('attic') && h('topdoor') && h('coffin')) { story.toCoffin(); c = 1; }
       if (story.stage && n.doors === 'home' && ['home1', 'home2', 'home3', 'board1', 'board2', 'board3'].every(h)) { n.doors = 'bench'; c = 1; }
+      // 车和条凳：上过戏台就挪；到过社坛、离开戏台坪以后，空着的那对条凳到了车头前
+      if (story.stage && n.car === 'park' && h('carPark') && h('carLook')) { n.car = 'look'; c = 1; }
+      if (story.shrine && n.car === 'look' && n.bench === 'court' && Math.hypot(P.x, P.z - YARDS[2].z) > YARDS[2].r + 2 && h('benchEmpty') && h('benchCar')) { n.bench = 'car'; c = 1; }
+      if (n.rope === 'slack' && n.car === 'look' && !n.lit && (story.let ? story.ev > 3.2 + .5 * (story.order || [...story.segs.keys()]).length : h('carLook'))) { n.lit = true; c = 1; }
       // 山顶：站定、朝着村子两秒半，绳被人放了，灯从近到远一盏盏灭。全图只有这一回让人看着变
       const up = onTop(P); if (up && !story.let) { const d = Math.hypot(P.x, P.z + 40) || 1, f = (Math.sin(P.yaw) * P.x + Math.cos(P.yaw) * (P.z + 40)) / d > .72 && !(P.speed > .25); story.watch = f ? story.watch + (P.dt || 0) : 0; if (story.watch > 2.5) { story.let = true; story.ev = 0; } }
       if (story.let) {
@@ -435,7 +441,7 @@ const V = {};
       if (c) story.sync(); return !!c;
     },
     // 调试与检查：0 初始，1 开过顶门，2 上过戏台，3 到过社坛（绳松）。seen 传屋名数组，缺省时 2、3 算四处都进过
-    set: (k, gate = 'up', seen = k > 1 ? Object.values(ROOM).map(r => r[0]) : []) => { story.top = k > 0; story.stage = k > 1; story.shrine = story.let = k > 2; story.ev = k > 2 ? 99 : 0; story.watch = 0; story.gate = gate; story.seen = new Set(seen); story.lit = new Set(k > 1 ? seen : []); story.now = { coffin: 'attic', doors: k > 1 ? 'bench' : 'home', rope: k > 2 ? 'slack' : 'taut' }; for (const g of story.segs.values()) g.slack = g.out = k > 2; doors.find(d => d.id === '大屋顶门').open = k > 0; if (k > 1) story.toCoffin(); story.sync(); },
+    set: (k, gate = 'up', seen = k > 1 ? Object.values(ROOM).map(r => r[0]) : []) => { story.top = k > 0; story.stage = k > 1; story.shrine = story.let = k > 2; story.ev = k > 2 ? 99 : 0; story.watch = 0; story.gate = gate; story.seen = new Set(seen); story.lit = new Set(k > 1 ? seen : []); story.now = { coffin: 'attic', doors: k > 1 ? 'bench' : 'home', rope: k > 2 ? 'slack' : 'taut', car: k > 1 ? 'look' : 'park', bench: k > 2 ? 'car' : 'court', lit: k > 2 }; for (const g of story.segs.values()) g.slack = g.out = k > 2; doors.find(d => d.id === '大屋顶门').open = k > 0; if (k > 1) story.toCoffin(); story.sync(); },
     // 闸板与吊梯同轴。四处绳柄：街面两侧、楼上两侧；站在绳柄附近、朝着它才能动。返回绳柄；压得到人时 no=1
     gateHot: P => {
       const E = CX.E, dx = P.x - E.x, dz = P.z - E.z, lz = dx * E.nx + dz * E.nz, lx = dx * E.nz - dz * E.nx, g = E.gate, h = g.handles.find(h => Math.abs(P.fy - h.fy) < .7 && Math.hypot(lx - h.lx, lz - h.lz) < 1.15); if (!h) return null;
@@ -448,6 +454,64 @@ const V = {};
   story.set(0);
 
   doors.forEach(d => d.to = { 祠堂大门: '通戏台坪', 祠后巷坪门: '下祠后巷', 祠后巷下门: '通主巷' }[d.id] || '');
+  // ---------- 来路：停车坪 → 贴崖路 → 山嘴 → 梯田弯 → 老樟 → 路亭 → 石板桥。全部排在房屋之后，不用 rnd ----------
+  // V.approach.S 是采样点，格式同巷子；sd 到路边的距离（负数在路上），y 路面高；s 从停车处算起，走到桥头接上主巷
+  // V.land(x,z) → { h, kind, k, wet }：road 路、field 田面、riser 田坎、cliff 崖、bank 溪岸、bed 溪床、slope 坡；k 是第几级田，wet 是蓄水那块
+  {
+    const inPoly = (P, x, z) => { let c = false, m = 1e9; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [ax, az] = P[i], [bx, bz] = P[j], dx = bx - ax, dz = bz - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1); m = Math.min(m, Math.hypot(x - ax - dx * t, z - az - dz * t)); if ((az > z) !== (bz > z) && x < dx * (z - az) / dz + ax) c = !c; } return c ? -m : m; };
+    const chain = (P, it = 2) => { for (let k = 0; k < it; k++) { const o = [P[0]]; for (let i = 0; i < P.length - 1; i++) { const c = f => P[i].map((v, j) => mix(v, P[i + 1][j], f)); o.push(c(.25), c(.75)); } o.push(P[P.length - 1]); P = o; } return P; };
+    const sample = (P, o, s0 = 0) => { const L = []; let acc = s0; for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(len / .4)); for (let j = 0; j < n + (i === P.length - 2 ? 1 : 0); j++) { const f = j / n; L.push({ x: mix(a[0], b[0], f), z: mix(a[1], b[1], f), r: mix(a[2], b[2], f), y: mix(a[3], b[3], f), tx: (b[0] - a[0]) / len, tz: (b[1] - a[1]) / len, s: acc + len * f, ...o }); } acc += len; } return L; };
+    // [x, z, 半宽, 路面高]。back 是停车坪背后那段机耕路，拐过山脚就看不见了
+    const back = sample(chain([[44, 74, 1.6, 9.6], [38.5, 71, 1.6, 9.1], [33.6, 66, 1.6, 8.4], [31, 60, 1.7, 7.7], [30.4, 56.5, 1.8, 7.5]]), { road: 'back' }, -21);
+    const road = sample(chain([[30.4, 56.5, 1.8, 7.5], [33, 53.6, 1.6, 7.4], [37.6, 50, 1.45, 7.0], [39.4, 45.6, 1.4, 6.7], [39.2, 41.2, 1.45, 6.4], [36.4, 37.2, 1.8, 6.2], [31, 34.6, 1.5, 5.4], [26, 32, 1.4, 4.4], [20.8, 28.6, 1.35, 3.0], [16, 25, 1.6, 1.6], [8.6, 22.4, 1.3, .2], [2.4, 21, 1.35, -.8], [.9, 18.6, 1.2, -1.1], [.8, 16, 1.12, -1.15], [.8, 11.9, 1.4, -1.2]]), { road: 'road' });
+    const ford = sample(chain([[3.95, 2.3, .55, -1.4], [4.4, 3.1, .5, -1.95], [4.6, 3.7, .48, -2.4], [4.7, 5.4, .46, -2.42], [4.6, 7.0, .48, -2.4], [4.5, 7.7, .5, -1.95], [4.1, 8.8, .6, -1.3], [2.8, 11, .7, -1.2], [1.2, 12.4, .8, -1.17]], 1), { road: 'ford' });
+    const yards = [{ id: 'park', x: 30.4, z: 56.8, r: 3.3, y: 7.5 }, { id: 'look', x: 35.9, z: 37.0, r: 3.2, y: 6.2 }, { id: 'lookN', x: 35.2, z: 34.2, r: 2.6, y: 6.2 }, { id: 'camphor', x: 16.2, z: 25.2, r: 2.2, y: 1.6 }, { id: 'bridgeS', x: .9, z: 10.4, r: 2.1, y: -1.2 }];
+    const all = [...back, ...road, ...ford, ...yards.map(y => ({ ...y, yard: y.id, tx: 0, tz: -1 }))];
+    const rb = new Map(), rnear = (x, z) => { const i = Math.floor(x / 4), j = Math.floor(z / 4), k = i * 1000 + j; let b = rb.get(k); if (!b) rb.set(k, b = all.filter(q => Math.hypot(q.x - i * 4 - 2, q.z - j * 4 - 2) < q.r + 7)); return b; };
+    const sd = (x, z) => { let m = 1e9; for (const q of rnear(x, z)) m = Math.min(m, Math.hypot(x - q.x, z - q.z) - q.r); return m; };
+    const y = (x, z) => { let w = 0, h = 0; for (const q of rnear(x, z)) { const d = Math.max(0, Math.hypot(x - q.x, z - q.z) - (q.yard ? q.r : 0)), k = 1 / (d * d + .02) ** 2; w += k; h += k * q.y; } return w ? h / w : 0; };
+    // 溪：水往东走。桥下、碇步都落在这条线上
+    const water = x => -2.75 - .07 * Math.max(0, x - 22) + .03 * Math.max(0, -x - 6), zc = x => 5.3 + .5 * Math.sin((x - 3) * .16), bankY = x => water(x) + 1.45;
+    V.stream = { y: water, z: zc, half: 2.3, bed: x => water(x) - .5 };
+    // 崖：行进左手贴身那道，把停车坪和村子隔开
+    const CL = [[5, 41], [13, 37.5], [20.5, 37], [26, 38.6], [31, 39.7], [35.2, 41.3], [37.3, 42.6], [37.5, 45.4], [35.6, 48.6], [32, 51], [29.2, 52.4], [26.2, 54.6], [25.9, 58.5], [28, 62.5], [30.6, 66.5], [35.4, 71.5], [40, 76], [36, 92], [2, 90], [-2, 60]];
+    V.cliff = { poly: CL, sd: (x, z) => inPoly(CL, x, z), top: (x, z) => 15 + 1.6 * (noise(x * .13, z * .13) - .5) + .9 * (noise(x * .5 + 9, z * .5) - .5) };
+    const PD = [[21.2, 17.4], [24.6, 15.0], [29.2, 14.8], [33, 17.6], [34.4, 23], [33.4, 28.6], [30.4, 30.6], [26.6, 28.2], [23, 25.2], [20.6, 21.4]], PY = 3.4, STEP = 1.2;
+    const raw = (x, z) => {
+      const e = z - zc(x) - 3.6; let t = bankY(x) + .21 * (Math.min(30, Math.max(0, e)) + .2 * Math.max(0, e - 30)) * (.45 + .55 * smooth(2, 16, x)) + 1.2 * smooth(10, 34, x) + .5 * Math.sin(x * .16 + z * .05) * smooth(2, 8, e);
+      t += .1 * Math.max(0, -x - 9) * smooth(1, 9, e); t -= .24 * Math.max(0, x - 41) * smooth(4, 12, e); t = Math.max(t, PY + .05 - .27 * Math.max(0, inPoly(PD, x, z) - 1.2)); return Math.max(t, bankY(x));
+    };
+    V.fields = { step: STEP, raw, base: -1.3, pond: { poly: PD, y: PY, sd: (x, z) => inPoly(PD, x, z) } };
+    const field = (x, z) => {                                             // 田面平，田坎陡，坎边一道草埂
+      const b = bankY(x), t = (raw(x, z) - b) / STEP, k = Math.floor(t), f = t - k, p = inPoly(PD, x, z); let h = b + STEP * (k + smooth(.86, .97, f)), kind = f > .84 ? 'riser' : 'field', wet = false; if (k > 0 && f < .06) h += .14 * smooth(.06, .02, f);
+      if (p < .9) { const g = PY + .22, w = p < -.35 ? PY - .3 : p < 0 ? mix(g, PY - .3, -p / .35) : p < .45 ? g : mix(g, h, smooth(.45, .9, p)); h = w; wet = p < -.2; kind = p < 0 ? 'field' : 'riser'; } return { h, kind, k, wet };
+    };
+    V.land = (x, z) => {
+      const e = z - zc(x), n0 = .02 + z; let o;
+      if (e < 0) { const top = slopeH(x, 0), sh = Math.abs(x - 3.9) < 2.4 && z < 3 ? smooth(2.4, 1.5, Math.abs(x - 3.9)) * smooth(3, 2.5, z) : 0; let h = mix(top, water(x) - .5, smooth(.1, zc(x) - 1.9, z)); h = mix(h, Math.max(h, -1.55), sh); o = { h, kind: h < water(x) + .05 ? 'bed' : 'bank', k: -1, wet: false }; }
+      else if (e < 3.6) { const h = mix(water(x) - .5, bankY(x), smooth(1.7, 3.0, e)); o = { h, kind: h < water(x) + .05 ? 'bed' : 'bank', k: -1, wet: false }; }
+      else { o = field(x, z); const c = V.cliff.sd(x, z); if (c < 0) { const T = V.cliff.top(x, z) * smooth(110, 60, -x + z * .3) , h = mix(o.h, Math.max(o.h, T), smooth(0, 1.15, -c)); o = { h, kind: 'cliff', k: -1, wet: false }; } const far = smooth(66, 82, z) * 9 + smooth(-26, -60, x) * 12; if (far > .01 && c > 0) o = { ...o, h: o.h + far, kind: 'slope' }; }
+      const s = sd(x, z); if (s < .95 && !(z > 2.9 && z < 7.9 && s > -9 && e > -2.4 && e < 2.4)) { const w = smooth(.2, .95, s); o = { ...o, h: mix(y(x, z) - .03, o.h, w), kind: s < .2 ? 'road' : o.kind, wet: false }; } return o;
+    };
+    const slopeH = (x, z) => { let h = slope(x, z); return h; };
+    // 主巷伸到溪边那一截：y 改成桥面，宽压到桥宽。z<0.3 的点不动
+    const M = LANES.main.S.filter(q => q.z > .3), h0 = LANES.main.S.find(q => q.z <= .3).y; const by = z => mix(h0 + .05, -1.2, clamp((z - .2) / 7.8, 0, 1)); V.oldSouth = M.map(q => [q, q.y]); for (const q of M) { q.y = by(q.z); q.south = q.z > 1.9; }
+    const deck = M.filter(q => q.z > 1.4).map(q => ({ ...q, r: q.z < 2.7 ? 1.3 : q.z < 8 ? 1.2 : Math.min(q.r, 1.4), road: 'bridge' })); all.push(...deck);
+    // 排水口出来的岸路：贴着溪边上到北桥台东侧，不从桥底下钻
+    const bk = [[3.9, 1.2, -1.36], [3.95, 2.3, -1.4], [2.9, 2.55, -1.0], [1.45, 2.35, by(2.35)]]; CX.bank.length = 0; for (let i = 0; i < 3; i++) for (let j = 0; j < 6; j++) CX.bank.push({ x: mix(bk[i][0], bk[i + 1][0], j / 6), z: mix(bk[i][1], bk[i + 1][1], j / 6), r: .7, y: mix(bk[i][2], bk[i + 1][2], j / 6) });
+    south = (x, z) => V.land(x, z).h;
+    const at = s => { let j = road.findIndex(q => q.s >= s); if (j < 0) j = road.length - 1; const b = road[j], a = road[Math.max(0, j - 1)], f = b.s > a.s ? clamp((s - a.s) / (b.s - a.s), 0, 1) : 1, o = {}; for (const c of ['x', 'z', 'r', 'y', 'tx', 'tz']) o[c] = mix(a[c], b[c], f); return o; };
+    // 车和条凳：车头朝社坛；nx,nz 是车头方向。benches 两条，横在车头前，间距和戏台坪一样
+    const lk = { x: 36.9, z: 38.0 }, d = Math.hypot(V.shrine.x - lk.x, V.shrine.z - lk.z), nx = (V.shrine.x - lk.x) / d, nz = (V.shrine.z - lk.z) / d, bn = o => ({ x: lk.x + nx * o, z: lk.z + nz * o, y: 6.2, nx, nz });
+    V.approach = { S: road, back, ford, yards, len: road[road.length - 1].s, sd, y, at, all,
+      park: { x: 30.4, z: 56.5, y: 7.5 }, spawn: { x: 31.6, z: 54.4, y: 7.45, yaw: Math.atan2(-(37 - 31.6), -(50.6 - 54.4)) }, look: { x: 34.2, z: 36.2, y: 6.2 }, bend: { x: 26, z: 32, y: 4.4 }, camphor: { x: 18.1, z: 27.6, y: 1.9, r: .75 }, shrineLet: { x: 14.6, z: 27.6, y: 1.65 },
+      pav: { x: .8, z: 16, y: -1.15, w: 4, d: 4.2, pass: 2.24, eave: 2.6 }, bridge: { x: .55, z0: 2.6, z1: 7.9, pier: 5.25, w: 2.4, t: .3, y0: by(2.6), y1: by(7.9), at: z => by(z), deck },
+      car: { w: 1.55, l: 3.6, h: 1.85, park: { x: 28.7, z: 57.6, y: 7.5, nx: .2, nz: -.98 }, look: { ...lk, y: 6.2, nx, nz } }, benches: [bn(3.0), bn(4.35)] };
+    { const A = V.approach, sp = story.spot, c = A.car; sp.carPark = [c.park.x, c.park.z, c.park.y + 1]; sp.carLook = [c.look.x, c.look.z, c.look.y + 1]; sp.benchEmpty = [bare.x, bare.z, bare.y]; sp.benchCar = [A.benches[0].x, A.benches[0].z, 6.7];
+      for (const [t, q] of [['carPark', c.park], ['carLook', c.look]]) for (const o of [-1.15, -.4, .4, 1.15]) obst.push({ x: q.x + q.nx * o, z: q.z + q.nz * o, y: q.y, r: .78, tag: t });
+      for (const q of A.benches) for (const o of [-.55, 0, .55]) obst.push({ x: q.x + q.nz * o, z: q.z - q.nx * o, y: q.y, r: .3, tag: 'benchCar' }); story.set(0); }
+    V.roadSd = sd; V.roadY = y;
+  }
   V.leave = { x: .8, fade: 2.6, fog: 8, full: 7, turn: 8, out: (x, z) => z > 8 ? Math.max(z - 8, (Math.abs(x - .8) - 2) * 1.5) : 0 };      // 出村：到过社坛走过 fade 就收场；没到过，out 到 turn 就原地转回来
   Object.assign(V, { story, onTop, homesAt, vols, doors, bars, slides, inSlide, links, under, CX, volY, underSd, underAt, inHole, floorAt, layersAt, pickLayer, frame, laneAt, isStair, rnd, rr, clamp, mix, smooth, hash, noise, H, YARDS, LANES, S, B, OVER, segs, rects, obst, rectSd, laneSd, walkSd, laneY, walkY, corners });
 
