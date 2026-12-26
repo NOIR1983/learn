@@ -61,7 +61,7 @@ const MATS = { tier: 'high', lib: {}, has: k => typeof MATLIB !== 'undefined' &&
       wet = smoothstep(.55, .8, n2.g) * .5 * out1;
     #endif
     #if KIND == 4
-      float fl = smoothstep(.45, .7, vE.x) * upk; vec2 fuv = vec2(vFW.x, -vFW.z) * .455; vec3 fn1 = texture2D(uFlN, fuv).rgb; if (fl > 0.) { lc.rgb = mix(lc.rgb, texture2D(uFlC, fuv).rgb, fl); rgh = mix(rgh, fn1.b, fl); tn = mix(tn, vec3(1. + macro * .7), fl); wet *= 1. - fl; pud *= 1. - fl; }     // 屋里不铺青石：换成踩实的土地
+      float fl = smoothstep(.45, .7, vE.x) * upk; vec2 fuv = vec2(vFW.x, -vFW.z) * .455; vec3 fn1 = texture2D(uFlN, fuv).rgb; if (fl > 0.) { lc.rgb = mix(lc.rgb, texture2D(uFlC, fuv).rgb, fl); rgh = mix(rgh, max(fn1.b, .8), fl); tn = mix(tn, vec3(1. + macro * .7), fl); wet *= 1. - fl; pud *= 1. - fl; }     // 屋里不铺青石：换成踩实的土地
     #endif
     lc.rgb *= tn;
     #if KIND == 5

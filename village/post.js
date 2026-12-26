@@ -1,5 +1,5 @@
 // 屏幕后处理：接触阴影（半分辨率）、灯的泛光、调色、颗粒。三档画质的开关都在 TIERS。
-const POST = { EX: 1.5 };      // 全图一个曝光，进屋出屋、上山下山都不变
+const POST = { EX: 1.4 };      // 全图一个曝光，进屋出屋、上山下山都不变
 {
   POST.TIERS = {
     high: { msaa: 4, ao: 14, bloom: 1, dpr: 1.75, mir: 1 },
@@ -16,12 +16,12 @@ const POST = { EX: 1.5 };      // 全图一个曝光，进屋出屋、上山下�
     // 接触阴影：只收半米内的夹角；远处按雾淡出，不在白雾上画黑边；烘焙明暗已经压过一遍，所以力度收着
     const mAO = n => mk(`varying vec2 v; uniform float den; uniform vec4 lp; ${ZP}
       void main(){ float d0 = texture2D(tD, v).r; if (d0 > .99999) { gl_FragColor = vec4(1.); return; } vec3 P = vp(v), a = vp(v + vec2(px.x, 0.)) - P, b = P - vp(v - vec2(px.x, 0.)), c = vp(v + vec2(0., px.y)) - P, d = P - vp(v - vec2(0., px.y)); vec3 N = normalize(cross(abs(a.z) < abs(b.z) ? a : b, abs(c.z) < abs(d.z) ? c : d));
-        float R = .75, z = -P.z, rp = min(R * p[1][1] * .5 / z, .16); vec2 g = floor(gl_FragCoord.xy); float ph = fract(52.9829189 * fract(dot(mod(g, 4.), vec2(.06711056, .00583715) * 7.))) * 6.2832, s = 0.;
+        float R = .35, z = -P.z, rp = min(R * p[1][1] * .5 / z, .16); vec2 g = floor(gl_FragCoord.xy); float ph = fract(52.9829189 * fract(dot(mod(g, 4.), vec2(.06711056, .00583715) * 7.))) * 6.2832, s = 0.;
         for (int i = 0; i < NS; i++) { float t = (float(i) + .5) / float(NS), an = ph + t * 6.2832 * 2.4; vec3 q = vp(v + vec2(cos(an) * px.x / px.y, sin(an)) * rp * t) - P; float dd = dot(q, q); s += max(0., dot(q, N) - .012 - .004 * z) / (dd + .02) * smoothstep(R * R, R * R * .3, dd); }
-        float ao = pow(clamp(1. - s * 1.9 / float(NS), 0., 1.), 1.25), f = exp(-pow(z * z / (z + 4.) * den * .6, 1.35));
+        float ao = pow(clamp(1. - s * 2.2 / float(NS), 0., 1.), 1.25), f = exp(-pow(z * z / (z + 4.) * den * .6, 1.35));
         // 最近那盏灯的短影子：从地面、桌面朝灯走一米多，撞上桌腿、碗、凳子就暗下来
         float sh = 1.; vec3 L = lp.xyz - P; float ld = length(L), sw = lp.w * smoothstep(5.5, 1., ld) * clamp(dot(N, L / ld) * 4. + .3, 0., 1.); if (sw > .01) { L /= ld; float mx = min(1.5, ld * .8), j = fract(ph * 1.7), oc = 0.; for (int i = 0; i < NS; i++) { float t = (float(i) + .4 + .6 * j) / float(NS); t *= t; vec3 q = P + N * (.01 + .003 * z) + L * mx * t; vec4 h = p * vec4(q, 1.); vec2 u = h.xy / h.w * .5 + .5; if (u.x < 0. || u.x > 1. || u.y < 0. || u.y > 1.) break; float dz = vp(u).z - q.z; if (dz > .012 + .02 * t && dz < .35) { oc = 1. - .5 * t; break; } } sh = 1. - .72 * oc * sw; }
-        gl_FragColor = vec4(mix(1., ao * sh, f), 0., z / 60., 1.); }`, Q, { NS: n });
+        gl_FragColor = vec4(mix(1., mix(1., ao, .6) * sh, f), 0., z / 60., 1.); }`, Q, { NS: n });
     const M = { ao: {}, blur: mk(`varying vec2 v; uniform sampler2D t; uniform vec2 px; void main(){ vec4 c = texture2D(t, v); float s = 0., w = 0.; for (int y = -2; y < 2; y++) for (int x = -2; x < 2; x++) { vec4 q = texture2D(t, v + (vec2(float(x), float(y)) + .5) * px); float k = 1. / (.02 + abs(q.b - c.b) * 14.); s += q.r * k; w += k; } gl_FragColor = vec4(s / w, c.gb, 1.); }`, { t: { value: aoA.texture }, px: Q.px }),
       pick: mk('varying vec2 v; uniform sampler2D t; uniform vec2 px; void main(){ vec3 c = vec3(0.); for (int y = 0; y < 2; y++) for (int x = 0; x < 2; x++) c += min(texture2D(t, v + (vec2(float(x), float(y)) - .5) * px).rgb, vec3(6.)); c *= .25; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(.75, 1.5, l), 1.); }', { t: { value: rt.texture }, px: { value: new THREE.Vector2() } }),
       gau: mk('varying vec2 v; uniform sampler2D t; uniform vec2 d; void main(){ vec3 c = texture2D(t, v).rgb * .2; for (int i = 1; i < 6; i++) { float f = float(i), k = .2 * exp(-f * f * .11); c += k * (texture2D(t, v + d * f).rgb + texture2D(t, v - d * f).rgb); } gl_FragColor = vec4(c * .62, 1.); }', { t: { value: null }, d: { value: new THREE.Vector2() } }) };

@@ -4,7 +4,7 @@
   const { mix, clamp, smooth, noise, hash, rooms } = V, { surf, quad, box, tube, pot, card, v3 } = G.kit, PI2 = 6.283185;
   const h = (i, k = 0) => hash(i * 3.17 + k * 11.3, k * 5.1 + i * .73), hr = (i, k, a, b) => a + (b - a) * h(i, k), mul = (c, k) => c.map(q => q * k);
   // 红要旧、湿、暗：底色压得很低，靠起皱和水痕分出层次
-  const RED = [.058, .007, .006], REDW = [.075, .009, .007], PAPR = [.074, .008, .006], CLOTH = [.23, .225, .195], PAPW = [.27, .265, .235], BAM = [.27, .205, .105], WD = [.5, .42, .35], WD2 = [.36, .29, .24], IRON = [.045, .045, .05], CHINA = [.17, .167, .143], HEMP = [.3, .24, .145];
+  const RED = [.058, .007, .006], REDW = [.075, .009, .007], PAPR = [.074, .008, .006], CLOTH = [.23, .225, .195], PAPW = [.27, .265, .235], BAM = [.27, .205, .105], WD = [.5, .42, .35], WD2 = [.36, .29, .24], IRON = [.045, .045, .05], CHINA = [0.119, 0.117, 0.1], HEMP = [.3, .24, .145];
   const uv0 = (u, v) => [u, v], as = (tag, f) => { const o = G.tag; G.tag = tag; f(); G.tag = o; };
   G.steam = [];
   // X：以占位中心、占位底面为原点的局部坐标
@@ -120,7 +120,7 @@
 
   // ---------- 喜宴成品 ----------
   // f 是 V.story.feast。两桌十六个位子齐得过分，只有一个动过
-  const FRED = [.05, .006, .005];   // 只吃阴天冷光，压到发黑，像浸过水
+  const FRED = [.075, .012, .010];   // 只吃阴天冷光，压到发黑，像浸过水
   G.feastTables = (f, bench) => {
     const Y = f.y, W = f.w, H = f.h; f.tables.forEach((t, ti) => {
       const X = (a, b, c) => [t.x + a, Y + b, t.z + c], s = f.moved.table === ti, W1 = W + .02; G.tag = 'feast'; table(X, W, W, H, [.42, .3, .22]);

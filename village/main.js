@@ -45,7 +45,7 @@
     vec4 bd = vec4(fogColor, 0.); if (fa > .006 || vE.x > 3.5) bd = behind(cameraPosition, fr / max(fd, .01), fogColor);   // 近处几乎不吃雾，省掉求山影
     if (vE.x > 3.5) { gl_FragColor = vec4(bd.rgb * mix(vec3(1.), gl_FragColor.rgb * MTK, bd.a * uMt * .6), mix(1., smoothstep(.1, .85, bd.a), uGr)); }   // 山不吃距离雾，只在自己那层的颜色上压一点起伏
     else gl_FragColor.rgb = mix(gl_FragColor.rgb, bd.rgb * mix(1., .5, inn * (1. - far)), fa);`;
-  THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= 1. - clamp(vE.y, 0., 1.);').replace('getPointLightInfo( pointLight, geometryPosition, directLight );', 'getPointLightInfo( pointLight, geometryPosition, directLight ); directLight.color *= 1. + 3. * clamp(vE.x, 0., 1.);');
+  THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= 1. - clamp(vE.y, 0., 1.);').replace('getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal );', 'getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal ) * ( 1. - .35 * clamp( vE.x, 0., 1. ) );');
   scene.fog = new THREE.FogExp2(0x8b9592, .06);
   const M = {}, std = (k, o) => { const m = new THREE[o.basic ? 'MeshBasicMaterial' : o.matte ? 'MeshLambertMaterial' : 'MeshStandardMaterial']({ vertexColors: true, ...(o.basic || o.matte ? {} : { roughness: .93, metalness: 0 }), ...Object.fromEntries(Object.entries(o).filter(e => e[0] !== 'basic' && e[0] !== 'matte')) }); m.onBeforeCompile = s => { Object.assign(s.uniforms, U); }; return M[k] = m; };
   const mats = () => {
@@ -98,14 +98,14 @@
 
   let bright = 1, scale = 1;
   const MODES = {
-    dawn: { fog: 0x56605f, den: .072, hemi: 2.5, key: 1.5, ex: 1.56, flash: 0, sat: .72, glow: .5 },
-    night: { fog: 0x0b1012, den: .072, hemi: .32, key: .07, ex: 1.25, flash: 34, sat: .72, glow: 1.5 },
+    dawn: { fog: 0x56605f, den: .072, hemi: 1.8, key: 1.2, ex: 1.4, flash: 0, sat: .72, glow: .5 },
+    night: { fog: 0x0b1012, den: .072, hemi: .285, key: .062, ex: 1.4, flash: 34, sat: .72, glow: 1.5 },
     air: { fog: 0x98a29e, den: .0045, hemi: 3.0, key: 4.2, ex: 1.45, flash: 0, sat: .82, glow: 0 },
   };
   let mode = 'dawn', air = false, flashOn = true;
   // 来路有多“开”：老樟以外是 1，桥头是 0。雾、天色、饱和都跟着它走
   // 回程越走越黑：松绳以后按“从社坛往山嘴走了多少”算，只增不减，而且每秒最多变一点点，人站着看不出它在变
-  const DUSK = { fog: 0x263038, hemi: .44, key: .1, ex: 1.34, sat: .66, glow: 1.25, sky: new THREE.Color(0x8ea2bc) }, HEMI0 = new THREE.Color(0xb8c6ca), LK = { hemi: 0, key: 0, ex: 0, glow: 0 }; let dusk = 0, duskTo = 0;
+  const DUSK = { fog: 0x263038, hemi: .42, key: .1, ex: 1.4, sat: .66, glow: 1.25, sky: new THREE.Color(0x8ea2bc) }, HEMI0 = new THREE.Color(0xb8c6ca), LK = { hemi: 0, key: 0, ex: 0, glow: 0 }; let dusk = 0, duskTo = 0;
   const back = (x, z) => {                                            // 0 社坛，.3 井坪，.6 过桥，.9 山嘴
     const M = LANES.main.S, A = V.approach, end = M[M.length - 1].s, wl = V.YARDS[0], ws = M.reduce((a, q) => Math.hypot(q.x - wl.x, q.z - wl.z) < Math.hypot(a.x - wl.x, a.z - wl.z) ? q : a).s;
     if (z > 9) { let m = 1e9, u = 0, us = 1e9, um = 1e9; for (const q of A.S) { const d = Math.hypot(q.x - x, q.z - z); if (d < m) { m = d; u = q.s; } const e = Math.hypot(q.x - A.look.x, q.z - A.look.z); if (e < um) { um = e; us = q.s; } } return mix(.62, .92, clamp((A.len - u) / (A.len - us), 0, 1)); }
@@ -121,8 +121,7 @@
   const skySeen = () => { if (air) return true; if (roomK > .6 || P.dark > .3 || G.indoor(P.x, P.y + 1.4, P.z) !== null && P.pitch < .3) return false; const a = Math.acos(clamp(-Math.sin(P.yaw) * .352 - Math.cos(P.yaw) * .936, -1, 1)); return a < Math.atan(Math.tan(cam.fov * Math.PI / 360) * cam.aspect) + 1.05 * slit + .12; };
   const slitTick = () => { const w = slitWant(); if (window.__snap) slit = w; else if (w < slit && !skySeen()) slit = w; U.uSl.value = slit; };
   const air2 = (ap, k) => { const m = MODES[mode], q = mode === 'dawn' ? smooth(0, .95, dusk) : 0, thin = 1 - smooth(.18, .9, k), c = scene.fog.color; c.copy(FOG.set(m.fog)); if (mode === 'dawn') c.lerp(WARM, ap * (1 - q)).lerp(FOG.set(TONE.top), smooth(-80.5, -86, P.z)).lerp(FOG.set(TONE.down), down).lerp(FOG.set(DUSK.fog), smooth(.3, 1, q)); U.uMt.value = mix(.6, 1, thin) * (1 - .15 * q); U.uDk.value = q; post.uniforms.sat.value = mix(m.sat + (.80 - m.sat) * ap, DUSK.sat, q);
-    const dn = mode === 'dawn' ? down : 0; LK.hemi = mix(m.hemi * (1 - .42 * dn), DUSK.hemi, q) * (1 - .3 * roomK); LK.key = mix(m.key * (1 - .5 * dn), DUSK.key, q); LK.ex = mix(m.ex, DUSK.ex, q); LK.glow = mix(m.glow, DUSK.glow, q); LK.torch = q ? 26 * smooth(.1, .7, q) : 0; hemi.intensity = LK.hemi; hemi.color.copy(HEMI0).lerp(DUSK.sky, Math.max(q, dn * .7)); key.intensity = LK.key; post.uniforms.ex.value = POST.EX * bright; { const e = LK.ex / POST.EX; hemi.intensity *= e; key.intensity *= e; LK.glow *= e; c.multiplyScalar(e); }     // 曝光全程不动，明暗只由灯和天给
-    scene.background.copy(c).multiplyScalar(1.1); };
+    const dn = mode === 'dawn' ? down : 0; LK.hemi = mix(m.hemi * (1 - .42 * dn), DUSK.hemi, q) * (1 - .3 * roomK); LK.key = mix(m.key * (1 - .5 * dn), DUSK.key, q); LK.ex = mix(m.ex, DUSK.ex, q); LK.glow = mix(m.glow, DUSK.glow, q); LK.torch = q ? 26 * smooth(.1, .7, q) : 0; hemi.intensity = LK.hemi; hemi.color.copy(HEMI0).lerp(DUSK.sky, Math.max(q, dn * .7)); key.intensity = LK.key; post.uniforms.ex.value = POST.EX * bright; scene.background.copy(c).multiplyScalar(1.1); };
 
   let wellSky = null;
   const apply = () => { const m = MODES[air ? 'air' : mode]; scene.fog.color.set(m.fog); scene.fog.density = m.den; scene.background = scene.fog.color.clone().multiplyScalar(air ? 1 : 1.1); if (wellSky) wellSky.material.color.copy(scene.background).multiplyScalar(.8); hemi.intensity = m.hemi; key.intensity = m.key; post.uniforms.ex.value = (air ? m.ex : POST.EX) * bright; post.uniforms.sat.value = m.sat; post.uniforms.vig.value = air ? .25 : 1; flash.intensity = flashOn ? m.flash : 0; hemi.color.copy(HEMI0); U.uDk.value = 0; LK.glow = m.glow; U.uFogK.value = U.uGr.value = air ? 0 : 1; U.uMt.value = air ? 1 : .42; };
