@@ -2,9 +2,9 @@
 const POST = { EX: 1.4, dark: 0 };      // dark 0 白天 1 黑天：黑天遮蔽收着、只有灯起晕。全图一个曝光，进屋出屋、上山下山都不变
 {
   POST.TIERS = {
-    high: { msaa: 4, ao: 14, bloom: 1, dpr: 1.75, mir: 1 },
-    mid: { msaa: 2, ao: 8, bloom: 1, dpr: 1.35, mir: .75 },
-    low: { msaa: 0, ao: 0, bloom: 0, dpr: 1.1, mir: .5 },
+    high: { msaa: 4, ao: 14, bloom: 1, dpr: 1.75 },
+    mid: { msaa: 2, ao: 8, bloom: 1, dpr: 1.35 },
+    low: { msaa: 0, ao: 0, bloom: 0, dpr: 1 },
   };
   const VS = 'varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }', ps = new THREE.Scene(), pc = new THREE.Camera(), tri = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); tri.frustumCulled = false; ps.add(tri);
   const mk = (fragmentShader, uniforms, defines = {}) => new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms, defines, vertexShader: VS, fragmentShader });

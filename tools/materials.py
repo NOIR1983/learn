@@ -57,10 +57,26 @@ def plaster():                                             # 石灰面；B 通�
     big = blur(q, 40); f = big + .06 * q + .13 * noise(760, 700, 21, 6) + .008 * noise(60, 60, 22, 4); f = blur(f.astype(np.float32), 3.5); s = np.sort(f.ravel()[::16]); f = np.interp(f, s, np.linspace(0, 1, len(s))).astype(np.float32)
     g = grade(c, (150, 147, 136), .32, .85, 260); return g, nadd(n, nor_of(blur(noise(200, 120, 23, 5), 2), 1.2)), a[..., 0], np.clip(a[..., 1], .72, 1), f
 
-def stone():
-    c, n, a = load('old_stone_wall', 'diff'), load('old_stone_wall', 'nor'), load('old_stone_wall', 'arm'); w = blur(c, 3); r = lum(w) / blur(lum(w), 200); mort = sm(.98, 1.3, r); mort = np.clip(blur(mort, 3) * 1.25, 0, 1)
-    face = c / lum(c).mean(); idt = 1 + .2 * noise(330, 220, 31, 3); joint = np.clip(face * .2 * (1 + .35 * noise(26, 26, 32, 4))[..., None], .05, 1); col = mixv(face * idt[..., None], joint * np.array([1, .98, .86], np.float32), mort)   # 灰缝掏空、积泥：干砌的样子
-    nn = nadd(n * np.array([1.25, 1.25, 1], np.float32), nor_of(-10 * blur(mort, 5), .9)); return grade(col, (116, 113, 104), .42, 1.15), nn, np.clip(a[..., 0] * (1 - .6 * mort), 0, 1), np.clip(a[..., 1] * .5 + .42 + .1 * mort, 0, 1), None
+def cells(nx, ny, seed, jit=.8, warp=.02, brick=0):        # 可平铺的石块：返回到石缝的距离（以块高为 1）、每块两个随机数、块内坐标
+    g = np.random.default_rng(seed); jx, jy, r1, r2 = (g.random((ny, nx)).astype(np.float32) for _ in range(4)); y, x = np.mgrid[0:N, 0:N].astype(np.float32) / N; asp = ny / nx
+    x = x + warp * noise(260, 260, seed + 1, 2); y = y + warp * .7 * noise(260, 260, seed + 2, 2); u, v = x * nx, y * ny; iu, iv = np.floor(u).astype(int), np.floor(v).astype(int); P = []
+    for b in range(-2, 3):
+        for a in range(-2, 3):
+            q, r = iu + a, iv + b; k = (r % ny, q % nx); dx = (q + .5 + (jx[k] - .5) * jit + (brick * .5 * (r % 2)) - u) * asp; dy = r + .5 + (jy[k] - .5) * jit - v; P.append((dx, dy, r1[k], r2[k]))
+    D = np.stack([p[0] ** 2 + p[1] ** 2 for p in P]); m = D.argmin(0); T = lambda i: np.take_along_axis(np.stack([p[i] for p in P]), m[None], 0)[0]; mx, my, a1, a2 = (T(i) for i in range(4)); e = np.full((N, N), 9, np.float32)
+    for dx, dy, *_ in P:
+        ex, ey = dx - mx, dy - my; l = np.sqrt(ex * ex + ey * ey); d = np.where(l > 1e-3, ((mx + dx) * ex + (my + dy) * ey) * .5 / np.maximum(l, 1e-3), 9); e = np.where(d < e + .06, np.where(e - d > .06, d, np.minimum(e, d) - .015 * np.clip(1 - np.abs(e - d) / .06, 0, 1)), e)      # 转角收圆一点
+    return e.astype(np.float32), a1, a2, mx, my
+
+def stonework(nx, ny, seed, gap, bulge, jc, target, sg, gain):       # 石面颗粒取自实拍崖岩，每块从不同地方取；块形、石缝由脚本排
+    e, a1, a2, mx, my = cells(nx, ny, seed, .78, .012, 1); c, n, a = load('rock_face_04', 'diff'), load('rock_face_04', 'nor'), load('rock_face_04', 'arm'); L = lum(c); L = np.clip(L / blur(L, 60), .45, 1.7); y, x = np.mgrid[0:N, 0:N]; ox, oy = (a1 * 9973).astype(int), (a2 * 7919).astype(int); I = ((y + oy) % N, (x + ox) % N); L, n = L[I], n[I]
+    w = gap * np.clip(1 + .3 * noise(260, 260, seed + 5, 2), .4, 1.9); top = sm(w * .55, w * 1.5, e); dome = np.clip(e / .5, 0, 1) ** .55; tone = .74 + .5 * a1; wear = 1 + .12 * noise(260, 260, seed + 6, 3); hue = np.stack([1 + .1 * (a2 - .5), np.ones_like(a2), 1 - .16 * (a2 - .5)], -1)
+    face = (tone * wear * L ** gain * (.8 + .28 * dome))[..., None] * hue; jo = jc * (1 + .5 * noise(22, 22, seed + 7, 4))[..., None] * np.array([1.04, 1, .86], np.float32); col = mixv(jo, face, top).clip(.03, 3)
+    h = bulge * dome * top + 7 * top + (a2 - .5) * mx * 10 * top + 2.2 * noise(26, 26, seed + 8, 3) * (1 - top); nn = nadd(n * np.stack([sg * top, sg * top, np.ones_like(top)], -1), nor_of(blur(h.astype(np.float32), 2.2), .85))
+    return grade(col, target, 1, 1.0), nn, np.clip(.3 + .7 * sm(0, w * 3.2, e), 0, 1), np.clip(.74 + .2 * (1 - top) + .1 * (a[..., 1] - .5), 0, 1), None
+
+def stone(): return stonework(6, 12, 131, .085, 17, .13, (108, 106, 98), .9, .85)      # 毛石墙：2.6 米宽，石块约 37×22 厘米
+def cobble(): return stonework(15, 15, 141, .1, 20, .3, (92, 91, 85), .5, .5)         # 河卵石：2.4 米宽，每颗约 16 厘米
 
 def pave():                                                # 整块青石的石面：从石板路照片里取石心，拼成没有缝的一张（村里的石板是一块块几何，缝不能画在图上）
     c, n, a = load('grey_stone_path', 'diff'), load('grey_stone_path', 'nor'), load('grey_stone_path', 'arm'); C = np.zeros((N, N, 3), np.float32); M = np.zeros((N, N, 3), np.float32); A = np.zeros((N, N, 2), np.float32); W = np.zeros((N, N), np.float32); W2 = W.copy()
@@ -118,15 +134,15 @@ def crag():                                                # 崖：照片只管�
 RECIPE = {
     'earth': ('夯土', earth, 1024, 1.5, 1.5, 2.0, ['clay_block_wall', 'brown_mud_dry'], '横缝、夯层色差由脚本画'),
     'plaster': ('石灰墙', plaster, 1024, 1.5, 1.5, 2.0, ['worn_mossy_plasterwall', 'worn_plaster_wall'], '遮罩 B 是剥落先后，越大越先掉；掉了露夯土'),
-    'stone': ('块石墙', stone, 1024, 1.1, 1.1, 2.0, ['old_stone_wall'], '灰缝掏黑改成干砌'),
+    'stone': ('块石墙', stone, 1024, .85, .85, 2.6, ['rock_face_04'], '块形和干砌石缝由脚本排，石面颗粒取自照片'),
     'pave': ('青石板', pave, 1024, .95, .95, 1.8, ['grey_stone_path'], '取石心重拼，錾痕由脚本画'),
     'wood': ('老木板', wood, 1024, 1, 1.3, 2.1, ['old_planks_02'], '七块板拉成等宽，裂缝由脚本画'),
     'tile': ('小青瓦', tile, 1024, 1, 1, 3.7, ['grey_roof_tiles', 'rock_face_04'], '瓦形由脚本画，照片只借苔斑和颗粒'),
     'brick': ('青砖、土坯', brick, 1024, 1, 1, 3.0, [], '全由脚本画，没有合适的实拍'),
-    'cobble': ('卵石', plain('cobblestone_05', (98, 98, 92), .35, 1.35, 1.3), 1024, .73, .73, 2.4, ['cobblestone_05'], ''),
+    'cobble': ('卵石', cobble, 1024, .73, .73, 2.4, ['rock_face_04'], '石子由脚本排，颗粒取自照片'),
     'crag': ('崖岩', crag, 1024, 1, 1, 4.2, ['rock_face_04'], ''),
-    'gravel': ('机耕路碎石土', plain('brown_mud_dry', (108, 99, 83), .45, .62, .9, 200, top=2.2), 1024, 1.6, 1.6, 1.55, ['brown_mud_dry'], ''),
-    'field': ('草坡、收过的田', plain('grass_path_3', (100, 94, 74), .7, .85, 1.2, 260, top=2.4), 512, 2, 2, 1.5, ['grass_path_3'], ''),
+    'gravel': ('机耕路碎石土', plain('brown_mud_dry', (95, 84, 65), .55, .95, 1.2, 200, top=2.2), 1024, 1.6, 1.6, 1.55, ['brown_mud_dry'], ''),
+    'field': ('草坡、收过的田', plain('grass_path_3', (94, 85, 62), .7, 1.0, 1.2, 260, top=2.4), 512, 2, 2, 1.5, ['grass_path_3'], ''),
     'ground': ('林地、泥', plain('mud_forest', (66, 61, 47), .5, .6, 1.0, 260, top=2.2), 512, 1.28, 1.28, 2.35, ['mud_forest'], ''),
     'floor': ('屋内夯土地', floor, 1024, 1, 1, 2.2, ['clay_block_wall', 'brown_mud_dry'], '踩实的三合土；网页里屋内朝上的石板面自动换成它，按世界坐标铺'),
     'bark': ('树皮、原木', plain('japanese_camphor_bark', (83, 77, 67), .4, 1.3, 1.4), 512, 1, .6, 1.7, ['japanese_camphor_bark'], ''),

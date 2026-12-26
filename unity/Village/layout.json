@@ -4914,6 +4914,26 @@
    "solid": true
   },
   {
+   "name": "ST_house从未",
+   "solid": false
+  },
+  {
+   "name": "ST_house冷饭",
+   "solid": false
+  },
+  {
+   "name": "ST_house戏台",
+   "solid": false
+  },
+  {
+   "name": "ST_house旅店",
+   "solid": false
+  },
+  {
+   "name": "ST_house酒窖",
+   "solid": false
+  },
+  {
    "name": "ST_lampLast",
    "solid": false
   },
@@ -5055,6 +5075,54 @@
   },
   {
    "name": "ST_roof酒坊",
+   "solid": false
+  },
+  {
+   "name": "ST_room10",
+   "solid": false
+  },
+  {
+   "name": "ST_room16",
+   "solid": false
+  },
+  {
+   "name": "ST_room17",
+   "solid": false
+  },
+  {
+   "name": "ST_room18",
+   "solid": false
+  },
+  {
+   "name": "ST_room20",
+   "solid": false
+  },
+  {
+   "name": "ST_room24",
+   "solid": false
+  },
+  {
+   "name": "ST_room26",
+   "solid": false
+  },
+  {
+   "name": "ST_room37",
+   "solid": false
+  },
+  {
+   "name": "ST_room42",
+   "solid": false
+  },
+  {
+   "name": "ST_room43",
+   "solid": false
+  },
+  {
+   "name": "ST_room44",
+   "solid": false
+  },
+  {
+   "name": "ST_room6",
    "solid": false
   },
   {
@@ -7098,25 +7166,17 @@
   "watch": 1.5,
   "idle": 10,
   "order": [
-   "lamp:26",
-   "lamp:25",
-   "lamp:24",
-   "lamp:23",
-   "lamp:22",
-   "lamp:21",
-   "lamp:20",
-   "lamp:18",
-   "lamp:19",
-   "lamp:16",
-   "lamp:14",
    "lamp:13",
-   "lamp:12",
-   "lamp:11",
-   "lamp:10",
-   "lamp:7",
+   "lamp:16",
+   "lamp:4",
    "lamp:8",
-   "lamp:6",
-   "lamp:4"
+   "lamp:11",
+   "lamp:9",
+   "lamp:12",
+   "lamp:2",
+   "lamp:21",
+   "lamp:18",
+   "lamp:6"
   ],
   "leave": {
    "x": 36.725,
@@ -9232,6 +9292,41 @@
     ]
    },
    {
+    "node": "ST_house从未",
+    "groups": [],
+    "table": [
+     false
+    ]
+   },
+   {
+    "node": "ST_house冷饭",
+    "groups": [],
+    "table": [
+     true
+    ]
+   },
+   {
+    "node": "ST_house戏台",
+    "groups": [],
+    "table": [
+     false
+    ]
+   },
+   {
+    "node": "ST_house旅店",
+    "groups": [],
+    "table": [
+     false
+    ]
+   },
+   {
+    "node": "ST_house酒窖",
+    "groups": [],
+    "table": [
+     true
+    ]
+   },
+   {
     "node": "ST_lampLast",
     "groups": [],
     "table": [
@@ -9240,212 +9335,149 @@
    },
    {
     "node": "ST_lampUp10",
-    "groups": [
-     "lamp:10"
-    ],
+    "groups": [],
     "table": [
-     true,
      false
     ]
    },
    {
     "node": "ST_lampUp11",
-    "groups": [
-     "lamp:11"
-    ],
+    "groups": [],
     "table": [
-     true,
      false
     ]
    },
    {
     "node": "ST_lampUp12",
-    "groups": [
-     "lamp:12"
-    ],
+    "groups": [],
     "table": [
-     true,
-     false
+     true
     ]
    },
    {
     "node": "ST_lampUp13",
-    "groups": [
-     "lamp:13"
-    ],
+    "groups": [],
     "table": [
-     true,
      false
     ]
    },
    {
     "node": "ST_lampUp14",
-    "groups": [
-     "lamp:14"
-    ],
+    "groups": [],
     "table": [
-     true,
      false
     ]
    },
    {
     "node": "ST_lampUp16",
-    "groups": [
-     "lamp:16"
-    ],
+    "groups": [],
     "table": [
-     true,
      false
     ]
    },
    {
     "node": "ST_lampUp18",
-    "groups": [
-     "lamp:18"
-    ],
+    "groups": [],
     "table": [
-     true,
-     false
+     true
     ]
    },
    {
     "node": "ST_lampUp19",
-    "groups": [
-     "lamp:19"
-    ],
+    "groups": [],
     "table": [
-     true,
      false
     ]
    },
    {
     "node": "ST_lampUp2",
-    "groups": [
-     "lamp:2"
-    ],
+    "groups": [],
     "table": [
-     true,
      false
     ]
    },
    {
     "node": "ST_lampUp20",
-    "groups": [
-     "lamp:20"
-    ],
+    "groups": [],
     "table": [
-     true,
      false
     ]
    },
    {
     "node": "ST_lampUp21",
-    "groups": [
-     "lamp:21"
-    ],
+    "groups": [],
     "table": [
-     true,
      false
     ]
    },
    {
     "node": "ST_lampUp22",
-    "groups": [
-     "lamp:22"
-    ],
+    "groups": [],
     "table": [
-     true,
      false
     ]
    },
    {
     "node": "ST_lampUp23",
-    "groups": [
-     "lamp:23"
-    ],
+    "groups": [],
     "table": [
-     true,
      false
     ]
    },
    {
     "node": "ST_lampUp24",
-    "groups": [
-     "lamp:24"
-    ],
+    "groups": [],
     "table": [
-     true,
      false
     ]
    },
    {
     "node": "ST_lampUp25",
-    "groups": [
-     "lamp:25"
-    ],
+    "groups": [],
     "table": [
-     true,
      false
     ]
    },
    {
     "node": "ST_lampUp26",
-    "groups": [
-     "lamp:26"
-    ],
+    "groups": [],
     "table": [
-     true,
      false
     ]
    },
    {
     "node": "ST_lampUp4",
-    "groups": [
-     "lamp:4"
-    ],
+    "groups": [],
     "table": [
-     true,
-     false
+     true
     ]
    },
    {
     "node": "ST_lampUp6",
-    "groups": [
-     "lamp:6"
-    ],
+    "groups": [],
     "table": [
-     true,
      false
     ]
    },
    {
     "node": "ST_lampUp7",
-    "groups": [
-     "lamp:7"
-    ],
+    "groups": [],
     "table": [
-     true,
      false
     ]
    },
    {
     "node": "ST_lampUp8",
-    "groups": [
-     "lamp:8"
-    ],
+    "groups": [],
     "table": [
-     true,
      false
     ]
    },
    {
     "node": "ST_lampUp9",
-    "groups": [
-     "lamp:9"
-    ],
+    "groups": [],
     "table": [
-     true,
-     false
+     true
     ]
    },
    {
@@ -9585,6 +9617,90 @@
     ],
     "table": [
      false,
+     true
+    ]
+   },
+   {
+    "node": "ST_room10",
+    "groups": [],
+    "table": [
+     true
+    ]
+   },
+   {
+    "node": "ST_room16",
+    "groups": [],
+    "table": [
+     true
+    ]
+   },
+   {
+    "node": "ST_room17",
+    "groups": [],
+    "table": [
+     true
+    ]
+   },
+   {
+    "node": "ST_room18",
+    "groups": [],
+    "table": [
+     true
+    ]
+   },
+   {
+    "node": "ST_room20",
+    "groups": [],
+    "table": [
+     true
+    ]
+   },
+   {
+    "node": "ST_room24",
+    "groups": [],
+    "table": [
+     true
+    ]
+   },
+   {
+    "node": "ST_room26",
+    "groups": [],
+    "table": [
+     true
+    ]
+   },
+   {
+    "node": "ST_room37",
+    "groups": [],
+    "table": [
+     true
+    ]
+   },
+   {
+    "node": "ST_room42",
+    "groups": [],
+    "table": [
+     true
+    ]
+   },
+   {
+    "node": "ST_room43",
+    "groups": [],
+    "table": [
+     true
+    ]
+   },
+   {
+    "node": "ST_room44",
+    "groups": [],
+    "table": [
+     true
+    ]
+   },
+   {
+    "node": "ST_room6",
+    "groups": [],
+    "table": [
      true
     ]
    },
@@ -10600,12 +10716,12 @@
    "x": -1.811,
    "y": 19.375,
    "z": -77.542,
-   "color": "#a9c2b4",
+   "color": "#d9a45c",
    "range": 6.5,
    "tv": false,
    "groups": [],
    "table": [
-    true
+    false
    ]
   },
   {
@@ -10625,19 +10741,7 @@
    "y": 11.725,
    "z": -39.801,
    "color": "#d8964e",
-   "range": 4.5,
-   "tv": false,
-   "groups": [],
-   "table": [
-    true
-   ]
-  },
-  {
-   "x": -5.685,
-   "y": 22.848,
-   "z": -42.536,
-   "color": "#b9d4dc",
-   "range": 9,
+   "range": 5,
    "tv": false,
    "groups": [],
    "table": [
@@ -10665,7 +10769,7 @@
    "tv": false,
    "groups": [],
    "table": [
-    true
+    false
    ]
   },
   {
@@ -10677,7 +10781,7 @@
    "tv": false,
    "groups": [],
    "table": [
-    true
+    false
    ]
   },
   {
@@ -10713,7 +10817,7 @@
    "tv": false,
    "groups": [],
    "table": [
-    true
+    false
    ]
   },
   {
@@ -10760,9 +10864,21 @@
   },
   {
    "x": -4.228,
-   "y": 5.173,
+   "y": 5.123,
    "z": -7.944,
    "color": "#d8964e",
+   "range": 5.5,
+   "tv": false,
+   "groups": [],
+   "table": [
+    false
+   ]
+  },
+  {
+   "x": -3.265,
+   "y": 5.423,
+   "z": -9.37,
+   "color": "#a4bcc2",
    "range": 5.5,
    "tv": false,
    "groups": [],
@@ -10772,10 +10888,22 @@
   },
   {
    "x": -10.496,
-   "y": 13.607,
+   "y": 13.507,
    "z": -41.721,
    "color": "#d8964e",
-   "range": 6,
+   "range": 5.5,
+   "tv": false,
+   "groups": [],
+   "table": [
+    false
+   ]
+  },
+  {
+   "x": -7.324,
+   "y": 13.757,
+   "z": -43.482,
+   "color": "#a4bcc2",
+   "range": 5.5,
    "tv": false,
    "groups": [],
    "table": [
@@ -10784,14 +10912,14 @@
   },
   {
    "x": 4.777,
-   "y": 5.15,
+   "y": 5.2,
    "z": -7.222,
    "color": "#e09a50",
-   "range": 6,
+   "range": 5.5,
    "tv": false,
    "groups": [],
    "table": [
-    true
+    false
    ]
   },
   {
@@ -10799,7 +10927,7 @@
    "y": 6.65,
    "z": -4.457,
    "color": "#9fb4b8",
-   "range": 6,
+   "range": 5.5,
    "tv": false,
    "groups": [],
    "table": [
@@ -10811,7 +10939,7 @@
    "y": 3.246,
    "z": -4.901,
    "color": "#9fb4b8",
-   "range": 6,
+   "range": 5.5,
    "tv": false,
    "groups": [],
    "table": [
@@ -10823,19 +10951,19 @@
    "y": 3.766,
    "z": -5.861,
    "color": "#e09a50",
-   "range": 5,
+   "range": 5.5,
    "tv": false,
    "groups": [],
    "table": [
-    true
+    false
    ]
   },
   {
-   "x": 3.502,
-   "y": 4.89,
-   "z": -12,
+   "x": 3.039,
+   "y": 4.82,
+   "z": -11.923,
    "color": "#e0823c",
-   "range": 2,
+   "range": 5.5,
    "tv": false,
    "groups": [
     "work17"
@@ -10846,23 +10974,11 @@
    ]
   },
   {
-   "x": 4.886,
-   "y": 6.35,
-   "z": -9.644,
-   "color": "#a4bcc2",
-   "range": 4.5,
-   "tv": false,
-   "groups": [],
-   "table": [
-    true
-   ]
-  },
-  {
    "x": 3.802,
    "y": 6.45,
    "z": -10.681,
    "color": "#a4bcc2",
-   "range": 4,
+   "range": 5.5,
    "tv": false,
    "groups": [
     "work17"
@@ -10873,9 +10989,9 @@
    ]
   },
   {
-   "x": 8.443,
-   "y": 6.378,
-   "z": -12.164,
+   "x": 7.052,
+   "y": 5.978,
+   "z": -12.98,
    "color": "#9fb4b8",
    "range": 5.5,
    "tv": false,
@@ -10889,7 +11005,7 @@
    "y": 9.804,
    "z": -30.926,
    "color": "#9fb4b8",
-   "range": 5,
+   "range": 5.5,
    "tv": false,
    "groups": [],
    "table": [
@@ -10897,9 +11013,9 @@
    ]
   },
   {
-   "x": -10.083,
-   "y": 6.549,
-   "z": -10.535,
+   "x": -9.329,
+   "y": 6.249,
+   "z": -12.013,
    "color": "#9fb4b8",
    "range": 5.5,
    "tv": false,
@@ -10913,7 +11029,7 @@
    "y": 9.727,
    "z": -27.772,
    "color": "#a9bcc0",
-   "range": 6,
+   "range": 5.5,
    "tv": false,
    "groups": [],
    "table": [
@@ -10921,9 +11037,9 @@
    ]
   },
   {
-   "x": -16.202,
-   "y": 9.577,
-   "z": -27.894,
+   "x": -15.598,
+   "y": 8.677,
+   "z": -27.437,
    "color": "#a4bcc2",
    "range": 5.5,
    "tv": false,
@@ -10934,22 +11050,22 @@
   },
   {
    "x": -11.931,
-   "y": 16.194,
+   "y": 16.094,
    "z": -48.198,
    "color": "#d8964e",
-   "range": 6,
+   "range": 5.5,
    "tv": false,
    "groups": [],
    "table": [
-    true
+    false
    ]
   },
   {
-   "x": -15.025,
-   "y": 16.944,
-   "z": -46.709,
+   "x": -15.319,
+   "y": 15.999,
+   "z": -46.712,
    "color": "#a4bcc2",
-   "range": 5,
+   "range": 5.5,
    "tv": false,
    "groups": [],
    "table": [
@@ -10957,11 +11073,11 @@
    ]
   },
   {
-   "x": 20.542,
-   "y": 9.505,
-   "z": -37.05,
+   "x": 20.45,
+   "y": 9.305,
+   "z": -37.02,
    "color": "#9fb4b8",
-   "range": 5,
+   "range": 5.5,
    "tv": false,
    "groups": [],
    "table": [
@@ -10969,11 +11085,11 @@
    ]
   },
   {
-   "x": 16.983,
-   "y": 10.183,
-   "z": -41.479,
+   "x": 17.401,
+   "y": 10.113,
+   "z": -41.695,
    "color": "#e0823c",
-   "range": 2,
+   "range": 5.5,
    "tv": false,
    "groups": [
     "work43"
@@ -10988,7 +11104,7 @@
    "y": 11.543,
    "z": -40.85,
    "color": "#a4bcc2",
-   "range": 5,
+   "range": 5.5,
    "tv": false,
    "groups": [
     "work43"
@@ -11000,14 +11116,17 @@
   },
   {
    "x": 12.087,
-   "y": 12.201,
+   "y": 12.151,
    "z": -44.761,
    "color": "#d8964e",
-   "range": 5,
+   "range": 5.5,
    "tv": false,
-   "groups": [],
+   "groups": [
+    "work44"
+   ],
    "table": [
-    true
+    true,
+    false
    ]
   },
   {
@@ -11031,7 +11150,7 @@
    "tv": false,
    "groups": [],
    "table": [
-    true
+    false
    ]
   },
   {
@@ -11043,7 +11162,7 @@
    "tv": false,
    "groups": [],
    "table": [
-    true
+    false
    ]
   },
   {
@@ -11137,11 +11256,8 @@
    "color": "#d9b478",
    "range": 4.5,
    "tv": false,
-   "groups": [
-    "lamp:2"
-   ],
+   "groups": [],
    "table": [
-    true,
     false
    ]
   },
@@ -11152,12 +11268,9 @@
    "color": "#d9b478",
    "range": 4.5,
    "tv": false,
-   "groups": [
-    "lamp:4"
-   ],
+   "groups": [],
    "table": [
-    true,
-    false
+    true
    ]
   },
   {
@@ -11167,11 +11280,8 @@
    "color": "#d9b478",
    "range": 4.5,
    "tv": false,
-   "groups": [
-    "lamp:6"
-   ],
+   "groups": [],
    "table": [
-    true,
     false
    ]
   },
@@ -11182,11 +11292,8 @@
    "color": "#d9b478",
    "range": 4.5,
    "tv": false,
-   "groups": [
-    "lamp:7"
-   ],
+   "groups": [],
    "table": [
-    true,
     false
    ]
   },
@@ -11197,11 +11304,8 @@
    "color": "#d9b478",
    "range": 4.5,
    "tv": false,
-   "groups": [
-    "lamp:8"
-   ],
+   "groups": [],
    "table": [
-    true,
     false
    ]
   },
@@ -11212,12 +11316,9 @@
    "color": "#d9b478",
    "range": 4.5,
    "tv": false,
-   "groups": [
-    "lamp:9"
-   ],
+   "groups": [],
    "table": [
-    true,
-    false
+    true
    ]
   },
   {
@@ -11227,11 +11328,8 @@
    "color": "#d9b478",
    "range": 4.5,
    "tv": false,
-   "groups": [
-    "lamp:10"
-   ],
+   "groups": [],
    "table": [
-    true,
     false
    ]
   },
@@ -11242,11 +11340,8 @@
    "color": "#d9b478",
    "range": 4.5,
    "tv": false,
-   "groups": [
-    "lamp:11"
-   ],
+   "groups": [],
    "table": [
-    true,
     false
    ]
   },
@@ -11257,12 +11352,9 @@
    "color": "#d9b478",
    "range": 4.5,
    "tv": false,
-   "groups": [
-    "lamp:12"
-   ],
+   "groups": [],
    "table": [
-    true,
-    false
+    true
    ]
   },
   {
@@ -11272,11 +11364,8 @@
    "color": "#d9b478",
    "range": 4.5,
    "tv": false,
-   "groups": [
-    "lamp:13"
-   ],
+   "groups": [],
    "table": [
-    true,
     false
    ]
   },
@@ -11287,11 +11376,8 @@
    "color": "#d9b478",
    "range": 4.5,
    "tv": false,
-   "groups": [
-    "lamp:14"
-   ],
+   "groups": [],
    "table": [
-    true,
     false
    ]
   },
@@ -11302,11 +11388,8 @@
    "color": "#d9b478",
    "range": 4.5,
    "tv": false,
-   "groups": [
-    "lamp:16"
-   ],
+   "groups": [],
    "table": [
-    true,
     false
    ]
   },
@@ -11317,12 +11400,9 @@
    "color": "#d9b478",
    "range": 4.5,
    "tv": false,
-   "groups": [
-    "lamp:18"
-   ],
+   "groups": [],
    "table": [
-    true,
-    false
+    true
    ]
   },
   {
@@ -11332,11 +11412,8 @@
    "color": "#d9b478",
    "range": 4.5,
    "tv": false,
-   "groups": [
-    "lamp:19"
-   ],
+   "groups": [],
    "table": [
-    true,
     false
    ]
   },
@@ -11347,11 +11424,8 @@
    "color": "#d9b478",
    "range": 4.5,
    "tv": false,
-   "groups": [
-    "lamp:20"
-   ],
+   "groups": [],
    "table": [
-    true,
     false
    ]
   },
@@ -11362,11 +11436,8 @@
    "color": "#d9b478",
    "range": 4.5,
    "tv": false,
-   "groups": [
-    "lamp:21"
-   ],
+   "groups": [],
    "table": [
-    true,
     false
    ]
   },
@@ -11377,11 +11448,8 @@
    "color": "#d9b478",
    "range": 4.5,
    "tv": false,
-   "groups": [
-    "lamp:22"
-   ],
+   "groups": [],
    "table": [
-    true,
     false
    ]
   },
@@ -11392,11 +11460,8 @@
    "color": "#d9b478",
    "range": 4.5,
    "tv": false,
-   "groups": [
-    "lamp:23"
-   ],
+   "groups": [],
    "table": [
-    true,
     false
    ]
   },
@@ -11407,11 +11472,8 @@
    "color": "#d9b478",
    "range": 4.5,
    "tv": false,
-   "groups": [
-    "lamp:24"
-   ],
+   "groups": [],
    "table": [
-    true,
     false
    ]
   },
@@ -11422,11 +11484,8 @@
    "color": "#d9b478",
    "range": 4.5,
    "tv": false,
-   "groups": [
-    "lamp:25"
-   ],
+   "groups": [],
    "table": [
-    true,
     false
    ]
   },
@@ -11437,11 +11496,8 @@
    "color": "#d9b478",
    "range": 4.5,
    "tv": false,
-   "groups": [
-    "lamp:26"
-   ],
+   "groups": [],
    "table": [
-    true,
     false
    ]
   },
