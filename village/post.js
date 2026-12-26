@@ -2,7 +2,7 @@
 const POST = { EX: 1.4, dark: 0 };      // dark 0 白天 1 黑天：黑天遮蔽收着、只有灯起晕。全图一个曝光，进屋出屋、上山下山都不变
 {
   POST.TIERS = {
-    high: { msaa: 4, ao: 14, bloom: 1, dpr: 1.75 },
+    high: { msaa: 4, ao: 14, bloom: 2, dpr: 1.75 },
     mid: { msaa: 2, ao: 8, bloom: 1, dpr: 1.35 },
     low: { msaa: 0, ao: 0, bloom: 0, dpr: 1 },
   };
@@ -37,7 +37,7 @@ const POST = { EX: 1.4, dark: 0 };      // dark 0 白天 1 黑天：黑天遮蔽
     POST.render = () => {
       renderer.setRenderTarget(rt); renderer.render(scene, cam);
       if (T.ao) { Q.den.value = scene.fog.density; Q.dk.value = POST.dark; { const l = POST.lamp, V4 = Q.lp.value; if (l && l.intensity > .02) { V4.set(l.position.x, l.position.y, l.position.z, 1).applyMatrix4(cam.matrixWorldInverse); V4.w = Math.min(1, l.intensity / 1.2); } else V4.set(0, 0, 0, 0); } pass(M.ao[T.ao] ??= mAO(T.ao), aoA); pass(M.blur, aoB); }
-      if (T.bloom) { pass(M.pick, blA); const g = M.gau.uniforms; for (let i = 0; i < 2; i++) { g.t.value = blA.texture; g.d.value.set((i + 1) / blA.width, 0); pass(M.gau, blB); g.t.value = blB.texture; g.d.value.set(0, (i + 1) / blA.height); pass(M.gau, blA); } }
+      if (T.bloom) { pass(M.pick, blA); const g = M.gau.uniforms; for (let i = 0; i < T.bloom; i++) { g.t.value = blA.texture; g.d.value.set((i + 1) / blA.width, 0); pass(M.gau, blB); g.t.value = blB.texture; g.d.value.set(0, (i + 1) / blA.height); pass(M.gau, blA); } }
       pass(post, null);
     };
     POST.tier('high');
