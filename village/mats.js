@@ -1,12 +1,23 @@
-// 材质库：贴图来自 matlib.js（tools/materials.py 打包），这里只管怎么贴、怎么混、怎么受光。换图不用改这里。
+// 材质库：贴图来自 matlib.js，平铺和平均色在 matidx.js（都由 tools/materials.py 打包），这里只管怎么贴、怎么混、怎么受光。换图不用改这里。
 // 混合全按世界坐标和离地高度算：大块色差、墙脚返潮、檐下水痕、缝里青苔、踩亮的路心、石灰剥落露夯土。
 const MATS = { tier: 'high', lib: {}, has: k => typeof MATLIB !== 'undefined' && !!MATLIB[k] };
 {
-  const px = (r, g, b, srgb) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, 255]), 1, 1); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
-  const tex = (k, w, srgb) => { const t = new THREE.Texture(), q = MATLIB[k].k; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(q[0], q[1]); t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
-  // 读图要等，返回 Promise；检查模式不渲染，用一个像素顶着
-  MATS.load = () => window.__LOW ? Object.keys(MATLIB).forEach(k => MATS.lib[k] = { c: px(128, 128, 128, 1), n: px(128, 128, 220) }) : Promise.all(Object.keys(MATLIB).flatMap(k => { const L = MATS.lib[k] = { c: tex(k, 'c', 1), n: tex(k, 'n') }; return ['c', 'n'].map(w => { const im = new Image(); im.src = MATLIB[k][w]; return im.decode().then(() => { L[w].image = im; L[w].needsUpdate = true; MATLIB[k][w] = 0; }); }); }));
+  const px = (r, g, b) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, 255]), 1, 1); t.needsUpdate = true; return t; };
+  // 先用一个像素的平均色顶着进村，大图在后台读好一张换一张；检查模式只有占位，不碰 matlib.js
+  const flat = (rgb, k, srgb) => { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 1; g.fillStyle = `rgb(${rgb.map(v => Math.round(v))})`; g.fillRect(0, 0, 1, 1); const t = new THREE.Texture(c), q = MATLIB[k].k; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(q[0], q[1]); t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
+  MATS.load = () => { for (const k in MATLIB) MATS.lib[k] = { c: flat(MATLIB[k].a, k, 1), n: flat([128, 128, MATLIB[k].r], k) }; };
+  MATS.stream = () => MATS.ready ||= window.__LOW ? Promise.resolve() : (async () => {
+    await fillGround();
+    if (!window.MATIMG) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'matlib.js'; s.onload = ok; s.onerror = () => no(new Error('读不到 matlib.js')); document.body.append(s); });
+    const all = Object.keys(MATLIB).flatMap(k => ['c', 'n'].map(w => { const im = new Image(); im.src = window.MATIMG[k][w]; window.MATIMG[k][w] = 0; return [k, w, im, im.decode()]; }));      // 解码并行，上显卡一张一张来，免得卡一大下
+    for (const [k, w, im, ok] of all) { await ok; const t = MATS.lib[k][w]; t.dispose(); t.source = new THREE.Source(im); t.needsUpdate = true; await new Promise(r => setTimeout(r, 40)); }
+  })().catch(e => console.warn('贴图没读全，先用平均色：' + e.message));
 
+  const fillGround = async () => {
+    const t = UN.uGd.value; if (!t || !t.isDataTexture || window.__LOW) return; const w = GW * 2, h = GH * 2, d = t.image.data;
+    for (let j = 0, t0 = performance.now(); j < h; j++) { for (let i = 0; i < w; i++) { const x = GX + (i + .5) / 2, z = GZ + (j + .5) / 2, A = z > 8 && V.approach; let y, s; if (A) { s = A.sd(x, z); y = s < 0 ? A.y(x, z) : V.land(x, z).h; } else { s = V.walkSd(x, z); y = V.walkY(x, z); } const o = (j * w + i) * 4; d[o] = y; d[o + 1] = Math.max(-2, Math.min(4, s)); } if (performance.now() - t0 > 6) { await new Promise(r => setTimeout(r, 12)); t0 = performance.now(); } }
+    t.needsUpdate = true;
+  };
   // 一张会平铺的杂色图：R 大块、G 中等、B 细碎、A 竖向流痕用
   const NZ = 256, noiseTex = () => {
     if (window.__LOW) return px(128, 128, 128);
@@ -17,7 +28,7 @@ const MATS = { tier: 'high', lib: {}, has: k => typeof MATLIB !== 'undefined' &&
   // 地面高程图：R 地面高，G 离路边多远（负数在路上）。半米一格
   const GX = -44, GZ = -96, GW = 96, GH = 168, groundTex = () => {
     if (window.__LOW) return px(0, 0, 0); const w = GW * 2, h = GH * 2, d = new Float32Array(w * h * 4);
-    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const x = GX + (i + .5) / 2, z = GZ + (j + .5) / 2, A = z > 8 && V.approach; let y, s; if (A) { s = A.sd(x, z); y = s < 0 ? A.y(x, z) : V.land(x, z).h; } else { s = V.walkSd(x, z); y = V.walkY(x, z); } d.set([y, Math.max(-2, Math.min(4, s)), 0, 1], (j * w + i) * 4); }
+    for (let i = 0; i < d.length; i += 4) { d[i] = -99; d[i + 1] = 4; }                                                  // 先当离地很高，返潮、泥脚等进村后再算
     const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t;      // 浮点图不做线性过滤，着色器里自己插
   };
   const UN = { uNz: { value: null }, uGd: { value: null }, uEarC: { value: null }, uEarN: { value: null }, uFlC: { value: null }, uFlN: { value: null } };
@@ -61,7 +72,7 @@ const MATS = { tier: 'high', lib: {}, has: k => typeof MATLIB !== 'undefined' &&
       wet = smoothstep(.55, .8, n2.g) * .5 * out1;
     #endif
     #if KIND == 4
-      float fl = smoothstep(.45, .7, vE.x) * upk; vec2 fuv = vec2(vFW.x, -vFW.z) * .455; vec3 fn1 = texture2D(uFlN, fuv).rgb; if (fl > 0.) { lc.rgb = mix(lc.rgb, texture2D(uFlC, fuv).rgb, fl); rgh = mix(rgh, max(fn1.b, .8), fl); tn = mix(tn, vec3(1. + macro * .7), fl); wet *= 1. - fl; pud *= 1. - fl; }     // 屋里不铺青石：换成踩实的土地
+      float fl = smoothstep(.45, .7, vE.x) * upk; vec2 fuv = vec2(vFW.x, -vFW.z) * .455; vec3 fn1 = texture2D(uFlN, fuv).rgb; lc.rgb *= .88; if (fl > 0.) { lc.rgb = mix(lc.rgb, texture2D(uFlC, fuv).rgb * 1.3, fl); rgh = mix(rgh, max(fn1.b, .8), fl); tn = mix(tn, vec3(1. + macro * .7), fl); wet *= 1. - fl; pud *= 1. - fl; }     // 屋里不铺青石：换成踩实的土地
     #endif
     lc.rgb *= tn;
     #if KIND == 5
@@ -89,6 +100,16 @@ const MATS = { tier: 'high', lib: {}, has: k => typeof MATLIB !== 'undefined' &&
     #endif`;
   const DEF = {
     earth: { KIND: 1, ns: .95 }, brick: { KIND: 1, ns: .9 }, plaster: { KIND: 2, ns: 1 }, stone: { KIND: 3, ns: 1.05, ref: .7, seam: 1 }, pave: { KIND: 4, ns: 1.2, ref: .95, seam: .3 }, cobble: { KIND: 4, ns: 1.1, ref: 1, seam: 1 }, wood: { KIND: 5, ns: .9 }, bark: { KIND: 5, ns: .9 }, tile: { KIND: 6, ns: 1.1, ref: .55 }, ground: { KIND: 7, ns: 1, far: 1 }, crag: { KIND: 3, ns: 1.2, seam: .6, far: 1 }, field: { KIND: 7, ns: 1, far: 1 }, gravel: { KIND: 7, ns: 1, ref: .4, far: 1 },
+  };
+  // 小物件和布没有贴图，只有顶点色：按世界坐标加一层旧渍和粗糙度起伏，布再加一点纱纹，免得像塑料
+  MATS.plain = (k, U, o) => {
+    if (!UN.uNz.value) { UN.uNz.value = noiseTex(); UN.uGd.value = groundTex(); } const m = new THREE[MATS.tier === 'low' ? 'MeshLambertMaterial' : 'MeshStandardMaterial']({ vertexColors: true, ...(MATS.tier === 'low' ? {} : { roughness: 1, metalness: 0 }), ...o }); m.name = k; m.defines = { ...m.defines, ...(k === 'cloth' ? { NEARC: 1, WEAVE: 1 } : {}) };
+    m.onBeforeCompile = s => { Object.assign(s.uniforms, U, { uNz: UN.uNz }); s.fragmentShader = s.fragmentShader.replace('#include <map_pars_fragment>', '#include <map_pars_fragment>\nuniform sampler2D uNz;').replace('#include <color_fragment>', `#include <color_fragment>
+      vec2 pq = vec2(vFW.x * .8 + vFW.z * .6, vFW.y + (vFW.x - vFW.z) * .4); vec4 p1 = texture2D(uNz, pq * .9), p2 = texture2D(uNz, pq * 4.3 + .3); float grime = (p1.g - .5) * .3 + (p2.b - .5) * .22; diffuseColor.rgb *= 1. + grime; float rgh = clamp(.62 + .5 * (p1.r - .5) + .3 * (p2.g - .5), .38, .95);
+      #ifdef WEAVE
+        float wd = length(vFW - cameraPosition); rgh = .95; diffuseColor.rgb *= 1. + .16 * (sin(pq.x * 1500.) * sin(pq.y * 1500.)) * smoothstep(1.6, .4, wd);
+      #endif`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rgh;'); };
+    m.customProgramCacheKey = () => 'plain' + k + MATS.tier; return m;
   };
   // 高、中档走带粗糙度的标准受光；低档走最省的漫反射，贴图和混合一样，所以三档颜色对得上
   MATS.make = (k, U) => {

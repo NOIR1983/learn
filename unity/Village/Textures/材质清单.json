@@ -284,6 +284,49 @@
      "license": "CC0"
     }
    ]
+  },
+  {
+   "name": "M_cloth",
+   "label": "旧布",
+   "color": "cloth_颜色.jpg",
+   "normal": "cloth_法线.jpg",
+   "mask": "cloth_遮罩.jpg",
+   "tilingU": 1,
+   "tilingV": 1,
+   "metres": 1.0,
+   "note": "灰度，颜色由材质的 Base Color 给；全由脚本画",
+   "sources": []
+  },
+  {
+   "name": "M_film",
+   "label": "红塑料膜",
+   "color": "film_颜色.jpg",
+   "normal": "film_法线.jpg",
+   "mask": "film_遮罩.jpg",
+   "tilingU": 1,
+   "tilingV": 1,
+   "metres": 1.5,
+   "note": "喜宴桌布；全由脚本画",
+   "sources": []
+  },
+  {
+   "name": "M_rust",
+   "label": "锈铁",
+   "color": "rust_颜色.jpg",
+   "normal": "rust_法线.jpg",
+   "mask": "rust_遮罩.jpg",
+   "tilingU": 1,
+   "tilingV": 1,
+   "metres": 2.0,
+   "note": "模型里还没有单独的铁件材质，留给本机替换铁栅、锁扣时用",
+   "sources": [
+    {
+     "asset": "rusty_metal_04",
+     "author": "Amal Kumar",
+     "url": "https://polyhaven.com/a/rusty_metal_04",
+     "license": "CC0"
+    }
+   ]
   }
  ]
 }

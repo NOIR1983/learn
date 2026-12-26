@@ -81,7 +81,7 @@ const V = {};
     const dx = x - R.x, dz = z - R.z, lx = Math.abs(dx * R.nz - dz * R.nx) - R.w / 2, lz = Math.abs(dx * R.nx + dz * R.nz) - R.d / 2;
     return Math.hypot(Math.max(lx, 0), Math.max(lz, 0)) + Math.min(0, Math.max(lx, lz));
   };
-  const laneSd = (x, z) => { let m = 1e9; for (const q of S) { const d = Math.hypot(x - q.x, z - q.z) - q.r; if (d < m) m = d; } return m; };
+  const laneSd = (x, z) => { let m = 1e9; for (const q of S) { if (Math.abs(x - q.x) - q.r > m || Math.abs(z - q.z) - q.r > m) continue; const d = Math.hypot(x - q.x, z - q.z) - q.r; if (d < m) m = d; } return m; };
   const walkSd = (x, z) => {
     let m = laneSd(x, z);
     for (const R of rects) m = Math.min(m, rectSd(R, x, z));

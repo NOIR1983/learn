@@ -2,7 +2,8 @@
 源图目录里每套三张：名_diff.jpg（颜色）、名_nor.jpg（法线，OpenGL）、名_arm.jpg（R=AO G=粗糙度 B=金属度）。
 想换图：改下面 RECIPE 里的源名，或把同名文件替换掉，再跑一遍。代码不用动。
 产出：
-  village/matlib.js              网页用，base64。颜色一张；法线 XY＋粗糙度并一张（石灰的 B 通道是剥落遮罩）
+  village/matidx.js              平铺倍数和平均色，进村前就要
+  village/matlib.js              网页用，base64，进村后才读。颜色一张；法线 XY＋粗糙度并一张（石灰的 B 通道是剥落遮罩）
   unity/Village/Textures/*       材质_颜色 / 材质_法线（OpenGL） / 材质_遮罩（R=AO G=粗糙度 B=剥落或 0 A 不用）
   unity/Village/Textures/材质清单.json
 """
@@ -101,6 +102,13 @@ def brick():                                               # 青砖：八块一�
     g = noise(14, 14, 95, 3); pit = sm(1.7, 2.4, noise(18, 18, 96, 3)); salt = sm(.9, 2.0, noise(420, 260, 97, 5)); run = sm(.6, 1.8, noise(160, 1500, 98, 4)); c = T(.68, 1.3) * (1 + .07 * g + .1 * noise(200, 120, 99, 4)) * (1 - .35 * pit) * (1 + .3 * salt) * (1 - .3 * run); mor = .62 * (1 + .12 * noise(16, 16, 100, 3)); c = c * face + mor * (1 - face); c *= 1 - .3 * chip * face
     C = np.stack([c * (1 + .05 * T(-1, 1)), c, c * (1 - .04 * T(-1, 1))], -1); h = 10 * face2 + 1.6 * g * face + .9 * noise(20, 20, 101, 3) * (1 - face) - 4 * pit * face + 4 * T(-1, 1) * (fy - .5) * face; n = nor_of(blur(h.astype(np.float32), 1.2), .55); return grade(C, (104, 104, 100), .8, 1), n / np.linalg.norm(n, axis=-1, keepdims=True), np.clip(.45 + .55 * face2, 0, 1), np.clip(.86 + .05 * g - .06 * face, 0, 1), None
 
+def cloth():                                               # 旧布：粗纱平纹，起毛、有折痕和水渍
+    y, x = np.mgrid[0:N, 0:N].astype(np.float32) / N; j = noise(120, 120, 111, 3) * .12; a, b = np.sin((x * 128 + j) * 2 * np.pi), np.sin((y * 128 + j) * 2 * np.pi); ov = np.sign(np.sin((x * 64) * 2 * np.pi) * np.sin((y * 64) * 2 * np.pi)); wv = np.where(ov > 0, a ** 2, b ** 2).astype(np.float32); fold = noise(700, 240, 112, 4); st = sm(.7, 1.6, noise(500, 500, 113, 5)); c = (.72 + .28 * wv) * (1 + .1 * noise(30, 30, 114, 3) + .06 * fold) * (1 - .28 * st)
+    n = nor_of(blur(3 * wv + 22 * fold, 1), .5); return np.stack([c, c, c * (1 - .08 * st)], -1) * .5, n / np.linalg.norm(n, axis=-1, keepdims=True), .6 + .4 * wv, np.full((N, N), .92, np.float32), None
+
+def film():                                                # 喜宴的红塑料膜：起皱、有积水印，光滑
+    f = noise(420, 300, 121, 5); r = np.abs(noise(300, 220, 122, 4)); h = 12 * f + 14 * np.exp(-r * 7); n = nor_of(blur(h.astype(np.float32), 2), .6); st = sm(.5, 1.6, noise(380, 380, 123, 5)); t = np.array([.075, .012, .010], np.float32); c = t * (1 + .18 * f - .3 * st)[..., None]; return c, n / np.linalg.norm(n, axis=-1, keepdims=True), np.clip(.9 + .1 * f, .6, 1), np.clip(.3 + .25 * st, .2, .7), None
+
 def crag():                                                # 崖：照片只管岩面，横向岩层、断口由脚本加，不然远看是一团
     c, n, a = load('rock_face_04', 'diff'), load('rock_face_04', 'nor'), load('rock_face_04', 'arm'); y = np.arange(N, dtype=np.float32)[:, None] / N; w = noise(900, 500, 71, 5) * .022 + noise(130, 90, 72, 4) * .006; t = (1 - y + w) % 1; BD = np.array([0, .11, .19, .37, .46, .6, .83, 1], np.float32); i = np.clip(np.searchsorted(BD, t, 'right') - 1, 0, 6); d = np.minimum(t - BD[i], BD[i + 1] - t)
     brk = sm(-.9, .2, noise(420, 160, 73, 4)); cr = (1 - sm(.0015, .013, d)) * brk; tone = np.array([.86, 1.1, .97, 1.18, .88, 1.05, .93], np.float32)[i]; f = (t - BD[i]) / (BD[i + 1] - BD[i]); vj = sm(1.55, 2.0, noise(60, 420, 74, 4)); run = sm(.6, 1.8, noise(170, 1500, 75, 4))
@@ -122,6 +130,9 @@ RECIPE = {
     'ground': ('林地、泥', plain('mud_forest', (66, 61, 47), .5, .6, 1.0, 260, top=2.2), 512, 1.28, 1.28, 2.35, ['mud_forest'], ''),
     'floor': ('屋内夯土地', floor, 1024, 1, 1, 2.2, ['clay_block_wall', 'brown_mud_dry'], '踩实的三合土；网页里屋内朝上的石板面自动换成它，按世界坐标铺'),
     'bark': ('树皮、原木', plain('japanese_camphor_bark', (83, 77, 67), .4, 1.3, 1.4), 512, 1, .6, 1.7, ['japanese_camphor_bark'], ''),
+    'cloth': ('旧布', cloth, 0, 1, 1, 1.0, [], '灰度，颜色由材质的 Base Color 给；全由脚本画'),
+    'film': ('红塑料膜', film, 0, 1, 1, 1.5, [], '喜宴桌布；全由脚本画'),
+    'rust': ('锈铁', plain('rusty_metal_04', (70, 62, 55), .7, 1.0, 1.2), 0, 1, 1, 2.0, ['rusty_metal_04'], '模型里还没有单独的铁件材质，留给本机替换铁栅、锁扣时用'),
 }
 def enc(a, size, fmt, q):
     im = Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).resize((size, size), Image.LANCZOS); b = io.BytesIO()
@@ -133,14 +144,18 @@ def main():
         if not ONLY or k in ONLY or not os.path.exists(cf):
             c, n, ao, ro, x = fn(); n = n / np.linalg.norm(n, axis=-1, keepdims=True); B = np.zeros((N, N), np.float32) if x is None else x
             c8 = srgb(c * (.72 + .28 * ao)[..., None]); nb = np.stack([n[..., 0] * .5 + .5, n[..., 1] * .5 + .5, ro if x is None else x], -1)
-            d = {'c': 'data:image/webp;base64,' + base64.b64encode(enc(c8, sz, 'webp', 80)).decode(), 'n': 'data:image/jpeg;base64,' + base64.b64encode(enc(nb, sz, 'j444', 78)).decode()}; json.dump(d, open(cf, 'w'))
+            d = {'k': 1} if not sz else {'c': 'data:image/webp;base64,' + base64.b64encode(enc(c8, sz, 'webp', 80)).decode(), 'n': 'data:image/jpeg;base64,' + base64.b64encode(enc(nb, sz, 'j444', 78)).decode()}
+            json.dump(d, open(cf, 'w'))
             if k == 'plaster':                                 # Unity 那份没有着色器混合，直接把剥落露土烤进去；遮罩 B 照给，想做动态混合时用
                 ec, en, ea, er, _ = earth(); en = en / np.linalg.norm(en, axis=-1, keepdims=True); kp = sm(.632, .648, x); rim = sm(.59, .63, x) * (1 - kp); c = mixv(c * (1 + .14 * rim)[..., None], ec * (.42 + .58 * sm(.64, .71, x))[..., None], kp); n = nadd(mixv(n, en, kp), nor_of(blur(-9 * kp, 1.6), .9)); ao, ro = mixv(ao, ea, kp), mixv(ro, er, kp)
             for nm, a, f, q in (('颜色', srgb(c), 'jpg', 88), ('法线', n * .5 + .5, 'j444', 88), ('遮罩', np.stack([ao, ro, B], -1), 'j444', 85)): open(f'{TD}/{k}_{nm}.jpg', 'wb').write(enc(a, N, f, q))
-            print(k, 'L均', round(float(lum(c).mean()), 3), 'cv', round(float(lum(c).std() / lum(c).mean()), 2), '粗糙', round(float(ro.mean()), 2), {a: len(b) // 1365 for a, b in d.items()}, 'KB', flush=True)
-        d = json.load(open(cf)); lib[k] = {**d, 'k': [ku, kv], 'peel': int(k == 'plaster')}
+            print(k, 'L均', round(float(lum(c).mean()), 3), 'cv', round(float(lum(c).std() / lum(c).mean()), 2), '粗糙', round(float(ro.mean()), 2), {a: len(b) // 1365 for a, b in d.items() if sz}, 'KB', flush=True)
+        d = json.load(open(cf))
+        if sz:
+            I = lambda w: np.asarray(Image.open(io.BytesIO(base64.b64decode(d[w].split(',')[1]))).convert('RGB'), np.float32) / 255; lib[k] = {**d, 'k': [ku, kv], 'a': [round(float(v) * 255) for v in srgb(lin(I('c')).reshape(-1, 3).mean(0))], 'r': round(float(I('n')[..., 2].mean()) * 255)}
         man.append({'name': 'M_' + k, 'label': cn, 'color': f'{k}_颜色.jpg', 'normal': f'{k}_法线.jpg', 'mask': f'{k}_遮罩.jpg', 'tilingU': ku, 'tilingV': kv, 'metres': wide, 'note': note, 'sources': [{'asset': s, 'author': '、'.join(src[s]['作者']), 'url': src[s]['来源'], 'license': src[s]['授权']} for s in ss]})
-    open(f'{ROOT}/village/matlib.js', 'w').write('// tools/materials.py 生成，别手改\nconst MATLIB = ' + json.dumps(lib) + ';\n')
+    open(f'{ROOT}/village/matlib.js', 'w').write('// tools/materials.py 生成，别手改\nwindow.MATIMG = ' + json.dumps({k: {'c': v['c'], 'n': v['n']} for k, v in lib.items()}) + ';\n')
+    open(f'{ROOT}/village/matidx.js', 'w').write('// tools/materials.py 生成，别手改：k 平铺倍数，a 平均色，r 平均粗糙度（石灰是剥落遮罩）\nconst MATLIB = ' + json.dumps({k: {'k': v['k'], 'a': v['a'], 'r': v['r']} for k, v in lib.items()}) + ';\n')
     json.dump({'说明': '法线是 OpenGL 约定（绿朝上），Unity 直接可用。遮罩 R=AO G=粗糙度 B=剥落先后（只有石灰墙有）。tiling 乘在模型现有 UV 上。', 'normalConvention': 'OpenGL', 'materials': man}, open(f'{TD}/材质清单.json', 'w'), ensure_ascii=False, indent=1)
     print('matlib', os.path.getsize(f'{ROOT}/village/matlib.js') // 1024, 'KB')
 main()

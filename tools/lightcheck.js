@@ -1,4 +1,5 @@
 // 光照验收：node tools/lightcheck.js [画质 high|mid|low] [截图目录]。按 评审里的《光照标准》第 2、6 节自动量，输出每条过没过
+// 环境变量：只看=正则（只跑这些机位）；旧贴图=1（换回代码生成的老贴图，比对换图前后的平均亮度）
 // 量法：同一机位先画成片，再画一张“世界坐标＋朝向＋材质”的图，按像素对上号，地、墙、瓷、光源各取均值，不靠手框区域
 const { chromium } = require('playwright'), path = require('path'), fs = require('fs');
 const T = { // 地、墙、瓷（均值区间），源（P95 区间）
@@ -7,8 +8,9 @@ const T = { // 地、墙、瓷（均值区间），源（P95 区间）
 (async () => {
   const q = process.argv[2] || 'high', out = process.argv[3], b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 480, height: 270 } }); p.on('pageerror', e => { console.error('页面报错', e.message); process.exitCode = 1; });
   await p.addInitScript(() => { window.__raf = []; window.requestAnimationFrame = f => (window.__raf.push(f), 1); });
+  if (process.env.旧贴图) await p.route('**/textures.js', r => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(__dirname, '../village/textures.js'), 'utf8').replace("MATLIB[q[0]]", 'false') + "\nMATS.has = k => k === 'bark';" }));
   await p.goto('file://' + path.join(__dirname, '../village/index.html')); await p.waitForFunction(() => window.__ready, null, { timeout: 240000, polling: 400 });
-  await p.evaluate(q => {
+  await p.evaluate(() => MATS.ready); await p.evaluate(q => {
     window.__snap = 1; __dbg.start(false); __dbg.quality?.(q); let t = 1000; const D = __dbg, R = D.renderer, W = R.domElement.width, H = R.domElement.height, rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.FloatType });
     const id = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { k: { value: 0 } }, vertexShader: 'attribute vec3 color; varying vec3 w, c; void main(){ vec4 p = modelMatrix * vec4(position, 1.); w = p.xyz; c = color; gl_Position = projectionMatrix * viewMatrix * p; }', fragmentShader: 'varying vec3 w, c; uniform float k; void main(){ vec3 n = normalize(cross(dFdx(w), dFdy(w))); float kk = k; if (k == 3. && c.g > .01 && abs(c.r / c.g - 1.017) < .012 && abs(c.b / c.g - .855) < .008) kk = 4.; gl_FragColor = vec4(w, kk + .5 * clamp(abs(n.y), 0., .99)); }' });
     const KIND = m => { const n = Object.keys(D.M).find(k => D.M[k] === m); return n === 'lit' || n === 'tv' ? 5 : ['earth', 'plaster', 'stone', 'brick', 'wood', 'cobble', 'crag'].includes(n) ? 1 : ['pave', 'ground', 'field', 'gravel', 'floor'].includes(n) ? 2 : ['prop'].includes(n) ? 3 : 6; };
@@ -37,7 +39,7 @@ const T = { // 地、墙、瓷（均值区间），源（P95 区间）
     ['近夜', '村口回望', END + '__dbg.go({x:.7,z:-1.2,yaw:3.3,pitch:-.08})'], ['近夜', '来路', END + '__dbg.go({x:4,z:23.4,yaw:4.4,pitch:-.05})'], ['车灯近处', '车前', END + '__dbg.go({x:31.6,z:33.9,yaw:4.0,pitch:-.12})'], ['车灯近处', '凳后', END + '__dbg.go({x:39.2,z:40.6,yaw:.86,pitch:-.08})']];
   if (out) fs.mkdirSync(out, { recursive: true }); const bad = [], note = [], dark = []; let n = 0; const chk = (ok, s) => { n++; if (!ok) bad.push(s); };
   await p.evaluate(ST0);
-  for (const [sc, name, js] of views) {
+  for (const [sc, name, js] of views) { if (process.env.只看 && !new RegExp(process.env.只看).test(sc + '·' + name)) { if (/^近夜|^车灯/.test(sc)) await p.evaluate(END); continue; }
     await p.evaluate(js); const { o, url } = await p.evaluate(() => __meas()), at = sc + '·' + name; console.log(at, JSON.stringify(o)); if (out) fs.writeFileSync(`${out}/${at}.jpg`, Buffer.from(url.split(',')[1], 'base64'));
     for (const [k, [a, c]] of Object.entries(T[sc] || {})) if (o[k] === null || o[k] === undefined) note.push(`${at} 没取到${k}`); else chk(o[k] >= a - TOL && o[k] <= c + TOL, `规则1 ${at} ${k} ${o[k]}，应在 ${a}–${c}（±${TOL}）`);
     if (sc === '屋内有灯') { if (o.源 !== null && o.地95 !== null) chk(o.源 - o.地95 >= 40, `规则2 ${at} 光源 ${o.源} 只比地面 ${o.地95} 高 ${o.源 - o.地95}`); if (o.灯旁地 && o.远地) chk(o.灯旁地 / o.远地 <= 4, `规则2 ${at} 灯旁地／远地 ${(o.灯旁地 / o.远地).toFixed(1)}`); }
