@@ -7,6 +7,7 @@ const G = {};
   const ID = (x, y, z) => [x, y, z];
   // 通用曲面：f(u,v)->局部坐标，uv 为米制
   const surf = (k, nu, nv, f, uf, tint = [1, 1, 1], xf = ID, skip) => {
+    if (G.tag) k += '@' + G.tag;                          // 会切换的物件单独成网格
     const b = bk(k), o = b.n;
     if (b.o !== G.owner) { b.o = G.owner; (G.own[k] = G.own[k] || []).push([b.i.length, G.owner]); }   // 归属，供导出拆件
     for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
@@ -66,6 +67,7 @@ const G = {};
   const house = (b) => {
     const { w, d, kind, wall: h, seed: sd } = b, lx = rr(-.17, .17), lz = b.infill ? rr(-.1, .1) : rr(-.04, .13), til = rr(-.018, .018), bot = b.lo - b.y, sag = rr(0, .06);
     const xf = (x, y, z) => {
+      if (b.east && x > .7) x = .7 + (x - .7) * (b.east(z) - .7) / (w / 2 - .7);
       const t = clamp(y / h, 0, 1.4), q = b.kind === 'stage' || b.open ? .25 : 1; x += q * (lx * t * t + .035 * Math.sin(y * 1.3 + sd)); z += q * (lz * t * t + .06 * Math.sin(x * .8 + sd) * Math.sin(Math.min(t, 1) * 3.14) + .03 * Math.sin(y * 2 + x + sd));
       y += t * q * (til * x - sag * Math.cos(x * .7 + sd));
       return [b.x + b.nz * x + b.nx * z, b.y + y, b.z - b.nx * x + b.nz * z];
@@ -88,7 +90,7 @@ const G = {};
       let nu = Math.ceil(len / .8), us = null;
       if (dr && idx === 0) { us = [0, .25, (dr[0] + W) / w, .5, (dr[1] + W) / w, .8, 1]; nu = 6; }
       const nv = Math.max(1, Math.ceil((y1 - y0) / .7)), g = u => us ? us[Math.round(u * nu)] : u;
-      surf(k, nu, nv + (gable ? 2 : 0), (u, v) => { const [x, z] = pos(g(u)); const vv = v * (nv + (gable ? 2 : 0)); let y = vv <= nv ? mix(y0, y1, vv / nv) : y1 + (vv - nv) / 2 * prof(z); const bt = Math.max(0, .1 - y * .02); return [x * (1 + bt / W), y, z * (1 + bt / D)]; }, (u, v, q) => [((idx % 2) ? q[2] : q[0]) / (k === 'stone' ? 2.2 : 3) + sd, q[1] / (k === 'stone' ? 2.2 : 3)], tint, xf, dr && idx === 0 ? (u, v) => { const a = -W + mix(us[Math.floor(u * nu)], us[Math.ceil(u * nu)], .5) * w, y = mix(y0, y1, v); return a > dr[0] && a < dr[1] && y < dr[3]; } : null);
+      surf(k, nu, nv + (gable ? 2 : 0), (u, v) => { const [x, z] = pos(g(u)); const vv = v * (nv + (gable ? 2 : 0)); let y = vv <= nv ? mix(y0, y1, vv / nv) : y1 + (vv - nv) / 2 * prof(z); const bt = Math.max(0, .1 - y * .02); return [x * (1 + bt / W), y, z * (1 + bt / D)]; }, (u, v, q) => [((idx % 2) ? q[2] : q[0]) / (k === 'stone' ? 2.2 : 3) + sd, q[1] / (k === 'stone' ? 2.2 : 3)], tint, xf, dr && idx === 0 ? (u, v) => { const a = -W + mix(us[Math.floor(u * nu)], us[Math.ceil(u * nu)], .5) * w, y = mix(y0, y1, v); return a > dr[0] && a < dr[1] && y < dr[3]; } : b.east && idx === 1 ? (u, v) => -D * (u * 2 - 1) > -.75 && mix(y0, y1, v) < 3 : null);
     };
     if (kind === 'stage') {
       // 戏台：全村唯一正面朝你、门户大开的建筑
@@ -161,22 +163,22 @@ const G = {};
 
     // 冷饭屋内部
     if (b.open) {
-      const w1 = W - .24, d1 = D - .24, c = [.62, .56, .5];
-      for (const [p, q, L] of [[[-w1, -d1], [w1, -d1], 2 * w1], [[-w1, d1], [-w1, -d1], 2 * d1], [[w1, -d1], [w1, d1], 2 * d1], [[w1, d1], [.55, d1], w1 - .55], [[-.55, d1], [-w1, d1], w1 - .55]]) surf('plaster', Math.ceil(L), 4, (u, v) => [mix(p[0], q[0], u), v * h, mix(p[1], q[1], u)], (u, v) => [u * L / 3, v * h / 3], c, xf);
+      const w1 = W - .24, wr = b.east ? W : w1, d1 = D - .24, c = [.62, .56, .5];
+      for (const [p, q, L] of [[[-w1, -d1], [wr, -d1], 2 * w1], [[-w1, d1], [-w1, -d1], 2 * d1], ...(b.east ? [] : [[[w1, -d1], [w1, d1], 2 * d1]]), [[wr, d1], [.55, d1], w1 - .55], [[-.55, d1], [-w1, d1], w1 - .55]]) surf('plaster', Math.ceil(L), 4, (u, v) => [mix(p[0], q[0], u), v * h, mix(p[1], q[1], u)], (u, v) => [u * L / 3, v * h / 3], c, xf);
       quad('plaster', [.55, 2.05, d1], [-.55, 2.05, d1], [-.55, h, d1], [.55, h, d1], c, xf);
       for (const s of [-1, 1]) quad('wood', ...(s < 0 ? [[-.55, 0, D + .1], [-.55, 0, d1], [-.55, 2.05, d1], [-.55, 2.05, D + .1]] : [[.55, 0, d1], [.55, 0, D + .1], [.55, 2.05, D + .1], [.55, 2.05, d1]]), [.5, .42, .36], xf);
       quad('wood', [-.55, 2.05, D + .1], [-.55, 2.05, d1], [.55, 2.05, d1], [.55, 2.05, D + .1], [.4, .35, .3], xf);
       surf('ground', 5, 4, (u, v) => [mix(-W, W, u), .01, mix(D + .3, -D, v)], (u, v) => [u * 2, v * 2], [.8, .75, .7], xf);
       for (const s of [-1, 1]) box('stone', s * 1.0, 1.1, D + .16, .72, 2.5, .5, [.8, .82, .78], xf, .45); box('wood', 0, 2.17, D + .12, 1.9, .2, .34, [.5, .42, .36], xf);
       for (const z of [-1, .2, 1.4]) box('wood', 0, 2.75, z, w - .5, .17, .15, [.45, .38, .32], xf);
-      const tb = [-.9, -.75]; box('wood', tb[0], .74, tb[1], 1.0, .05, 1.0, [.75, .6, .48], xf); for (const [i, j] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) box('wood', tb[0] + i * .42, .36, tb[1] + j * .42, .07, .72, .07, [.55, .45, .38], xf);
+      surf('wood', 5, 4, (u, v) => [mix(-W, W, 1 - u), 2.9, mix(D, -D, v)], (u, v) => [u * 3, v * 2.4], [.42, .36, .3], xf); const tb = V.CX.R.table, tv = V.CX.R.tv; box('wood', tb[0], .74, tb[1], 1.0, .05, 1.0, [.75, .6, .48], xf); for (const [i, j] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) box('wood', tb[0] + i * .42, .36, tb[1] + j * .42, .07, .72, .07, [.55, .45, .38], xf);
       for (const [x, z, r] of [[-.78, 0, 0], [.78, 0, 0], [0, -.72, 1], [0, .74, 1]]) { box('wood', tb[0] + x, .43, tb[1] + z, r ? 1 : .25, .045, r ? .25 : 1, [.7, .57, .46], xf); for (const s of [-.4, .4]) box('wood', tb[0] + x + (r ? s : 0), .2, tb[1] + z + (r ? 0 : s), .06, .42, .06, [.5, .4, .33], xf); }
       for (const [x, z] of [[-.32, 0], [.32, 0], [0, -.33], [0, .33]]) { const q = xf(tb[0] + x, .765, tb[1] + z); pot(q[0], q[1], q[2], .075, .06, [.72, .72, .68]); const q2 = xf(tb[0] + x, .82, tb[1] + z); for (const s of [-.012, .012]) tube('prop', v3(q2[0] + s, q2[1] - .02, q2[2]), v3(q2[0] + s, q2[1] + .2, q2[2] + .01), .004, .004, [.5, .4, .25], 4); }  // 四碗饭，筷子竖插
       const q = xf(tb[0], .765, tb[1]); pot(q[0], q[1], q[2], .15, .08, [.45, .5, .48]);
-      box('wood', 1.75, .35, -1.35, .9, .7, .5, [.6, .48, .4], xf); box('prop', 1.75, .98, -1.38, .56, .5, .46, [.12, .12, .13], xf); quad('tv', [1.53, .8, -1.14], [1.97, .8, -1.14], [1.97, 1.16, -1.14], [1.53, 1.16, -1.14], [1, 1, 1], xf);
+      box('wood', tv[0], .35, tv[1], .7, .7, .5, [.6, .48, .4], xf); box('prop', tv[0], .95, tv[1] - .03, .56, .5, .46, [.12, .12, .13], xf); quad('tv', [tv[0] - .22, .78, tv[1] + .21], [tv[0] + .22, .78, tv[1] + .21], [tv[0] + .22, 1.14, tv[1] + .21], [tv[0] - .22, 1.14, tv[1] + .21], [1, 1, 1], xf);
       label('award', -1.7, 1.75, -d1 + .02, .5, .38, xf); label('award', -1.1, 1.72, -d1 + .02, .5, .38, xf); label('award', -.5, 1.77, -d1 + .02, .5, .38, xf);
-      G.tv = xf(1.75, 1.05, -.8); G.glow.push({ p: G.tv, c: 0x5f86b8, i: 4, r: 6, s: .9, tv: true });
-      for (const [x, z, r] of [[tb[0], tb[1], .72], [1.75, -1.35, .55]]) { const e = xf(x, 0, z); obst.push({ x: e[0], z: e[2], r }); }
+      G.tv = xf(tv[0], 1.05, tv[1] + .55); G.glow.push({ p: G.tv, c: 0x5f86b8, i: 4, r: 6, s: .9, tv: true });
+      for (const [x, z, r] of [[tb[0], tb[1], .72], [tv[0], tv[1], .42]]) { const e = xf(x, 0, z); obst.push({ x: e[0], z: e[2], r }); }
     }
   };
 
@@ -216,12 +218,12 @@ const G = {};
             }
             s = e; if (Ln.len - s < .3) break; continue;
           }
-          const a = at(s), e = at(Math.min(s + .8, Ln.len)), sl = Math.abs(e.y - a.y) / .8, run = sl > .1 ? clamp(.165 / sl, .3, .8) : rr(.45, .75), b = at(Math.min(s + run, Ln.len)), y = (a.y + b.y) / 2 + rr(-.012, .012);
-          const n = Math.max(1, Math.round((a.r * 2 + .3) / rr(.3, .78))), cut = [0]; for (let i = 1; i < n; i++) cut.push((i + rr(-.22, .22)) / n); cut.push(1);
+          const a = at(s), e = at(Math.min(s + .8, Ln.len)), sl = Math.abs(e.y - a.y) / .8, ruin = V.slides.some(o => o.id === '塌坎' && o.L.some(q => q.f > .15 && Math.abs(q.s - s) < .1)), run = ruin ? clamp(.15 / sl, .13, .34) * rr(.8, 1.2) : sl > .1 ? clamp(.165 / sl, .3, .8) : rr(.45, .75), b = at(Math.min(s + run, Ln.len)), y = (a.y + b.y) / 2 + rr(-.012, .012);
+          const n = Math.max(1, Math.round((a.r * 2 + .3) / (ruin ? rr(.2, .38) : rr(.3, .78)))), cut = [0]; for (let i = 1; i < n; i++) cut.push((i + rr(-.22, .22)) / n); cut.push(1);
           const e0 = rr(-.03, .03), e1 = rr(-.03, .03), R = q => q.r + .2;
           for (let i = 0; i < n; i++) {
-            const g = .014, u0 = cut[i] * 2 - 1, u1 = cut[i + 1] * 2 - 1, P = (q, u, o) => [q.x - q.tz * R(q) * u + q.tx * o, q.z + q.tx * R(q) * u + q.tz * o], yy = y + rr(-.018, .018), tl = rr(-.014, .014), c = rr(.72, 1.16), ti = [c, c, c * .97], wear = 1;
-            const A = P(a, u0 + g, .012 + e0), Bq = P(a, u1 - g, .012 + e1), C = P(b, u1 - g, -.006), Dq = P(b, u0 + g, -.006), uo = rnd() * 7;
+            if (ruin && rnd() < .14) continue; const jt = ruin ? rr(-.09, .05) : 0, g = ruin ? rr(.01, .05) : .014, u0 = cut[i] * 2 - 1, u1 = cut[i + 1] * 2 - 1, P = (q, u, o) => [q.x - q.tz * R(q) * u + q.tx * o, q.z + q.tx * R(q) * u + q.tz * o], yy = y + (ruin ? rr(-.05, .03) : rr(-.018, .018)), tl = ruin ? rr(-.035, .035) : rr(-.014, .014), c = rr(.72, 1.16), ti = [c, c, c * .97], wear = 1;
+            const A = P(a, u0 + g, .012 + e0 + jt), Bq = P(a, u1 - g, .012 + e1 + jt * rr(.3, 1)), C = P(b, u1 - g, ruin ? .06 : -.006), Dq = P(b, u0 + g, ruin ? .06 : -.006), uo = rnd() * 7;
             const mk = (p, h) => [p[0], h, p[1]], top = [mk(A, yy + tl), mk(Bq, yy - tl), mk(C, yy - tl), mk(Dq, yy + tl)], lo = top.map(p => [p[0], p[1] - .34, p[2]]);
             // 右手法则：u 增大方向为行进方向右侧
             surf('pave', 2, 1, (u, v) => { const p = top[0].map((_, i) => mix(mix(top[0][i], top[1][i], u), mix(top[3][i], top[2][i], u), v)); if (u === .5) p[1] -= .012; return p; }, (u, v, q) => [q[0] / 1.7 + uo, q[2] / 1.7], ti);
@@ -319,11 +321,11 @@ const G = {};
       for (const k in K) {
         const b = K[k], N = b.n, geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2)); geo.setIndex(b.i); geo.computeVertexNormals();
         const nn = geo.attributes.normal.array, c = b.c;
-        if (!['bamboo', 'lit', 'tv', 'dark', 'water'].includes(k)) {
+        if (!['bamboo', 'lit', 'tv', 'dark', 'water'].includes(k.split('@')[0])) {
           const memo = new Map();
           for (let i = 0; i < N; i++) {
             const x = b.p[i * 3], y = b.p[i * 3 + 1], z = b.p[i * 3 + 2]; let n = [nn[i * 3], nn[i * 3 + 1], nn[i * 3 + 2]], a;
-            const flat = k === 'grass' || k === 'vine' || k === 'cloth', big = k === 'tile' || k === 'prop' || k === 'bark';
+            const kk = k.split('@')[0], flat = k === 'grass' || k === 'vine' || k === 'cloth', big = k === 'tile' || k === 'prop' || k === 'bark';
             if (k === 'ground' && (laneSd(x, z) > 12)) a = 1;
             else if (big) { const key = `${Math.round(x / .6)},${Math.round(y / .6)},${Math.round(z / .6)}`; a = memo.get(key); if (a === undefined) { a = G.sky(x, y + .35, z, null); memo.set(key, a); } }
             else a = flat ? G.sky(x, y + .2, z, null) : G.sky(x + n[0] * .4, y + n[1] * .25, z + n[2] * .4, n);
