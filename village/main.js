@@ -83,6 +83,11 @@
     { n: '跨街阁道', f: () => ({ x: V.CX.bx, z: -28.4, y: D.L, yaw: 0, pitch: -.12 }), t: '踩着主巷的头顶过去。板缝里能看见下面的路，下面的人也能听见你。' },
     { n: '叠院天井', f: inn(C, -2.4, 1.2, C.L0, 2.6, -3, .32), t: '山坡大屋：一楼开在水圳巷，顶楼开门却是上面那条主巷，差了一层半山。' },
     { n: '叠院阁楼', f: inn(C, -1.2, -3.4, C.L2, 3, -5.2, -.08), t: '老人给自己备好的寿材，家家都有，本来不吓人。门从里面闩着，开了就是一条近道。' },
+    { n: '隘门', f: () => at('main', 67.6, 0, .1), t: '主巷在这里被隘门拦死，闩在上村那一侧。从门缝能看见路还在往上走，人只能另找路绕过去。' },
+    { n: '丧路', f: () => at('high', 30.6, 0, -.08), t: '抬棺走的泥路。土墙倒下来压掉半边，剩七十几公分，侧着身子总能过。' },
+    { n: '过街楼上', f: inn(V.CX.E, .7, -1.1, V.CX.E.L, -.3, 1.2, -.35), t: '从酒坊二楼下三级，人已经在主巷头顶上。地上那块活板掀开就落回巷子，上不来。' },
+    { n: '台后', f: inn(V.CX.S, 2.4, -.4, V.CX.S.L, 2.5, -2.6, -.02), t: '“出将”是画上去的，“入相”是真的门。台后的夹道一路往下，不回戏台坪。' },
+    { n: '祠堂', f: inn(V.CX.G, -3.2, .9, V.CX.G.L, .9, -1.6, .02), t: '从山墙后角进来，先看见的是牌位的侧面。大门闩在里头，出去就是祠后巷。' },
   ];
   const go = v => { P.x = v.x; P.z = v.z; P.yaw = v.yaw; P.pitch = v.pitch; P.y = P.fy = v.y ?? V.walkY(P.x, P.z); };
   const say = t => { $('say').textContent = t; $('say').classList.toggle('on', !!t); clearTimeout(say.t); say.t = setTimeout(() => $('say').classList.remove('on'), 9000); };
@@ -100,20 +105,27 @@
 
   // ---------- 门和井：单向捷径，从里面打开后两边都能走 ----------
   const leaves = new Map(), doorLocal = d => { const dx = P.x - d.px, dz = P.z - d.pz, F = d.F; return d.axis === 'x' ? dx * F.nz - dz * F.nx : dx * F.nx + dz * F.nz; };
+  // 巷门：对开木板，板缝留 2.5 厘米能看过去；上坡侧有闩
+  const mkBar = d => {
+    const g = new THREE.Group(), n = d.big ? 2 : 1, W = 2 * d.ow - (d.big ? .06 : .1), lw = W / n, h = d.big ? 2.36 : 1.85, H = [], k = d.big ? 5 : 6; g.position.set(d.x, d.y + .05, d.z); g.rotation.y = Math.atan2(d.F.nx, d.F.nz);
+    for (let i = 0; i < n; i++) { const hinge = new THREE.Group(), s = i ? -1 : 1, add = (sx, sy, sz, x, y, z, c, m = 'wood') => { const ge = new THREE.BoxGeometry(sx, sy, sz); ge.setAttribute('color', new THREE.BufferAttribute(new Float32Array(ge.attributes.position.count * 3).fill(c), 3)); const q = new THREE.Mesh(ge, M[m]); q.position.set(s * x, y, z); hinge.add(q); };
+      hinge.position.x = -s * W / 2; for (let j = 0; j < k; j++) add(lw / k - .025, h - (d.big ? 0 : (j * 7 % 5) * .05), .05, (j + .5) * lw / k, h / 2, 0, .36 + .05 * (j * 3 % 4)); for (const y of [.3, h * .5, h - .4]) add(lw - .06, .11, .06, lw / 2, y, .055, .3); add(lw * .8, .09, .09, lw / 2 + (n > 1 ? lw * .15 : 0), 1.12, .13, .5); hinge.userData.s = s; g.add(hinge); H.push(hinge); }
+    scene.add(g); leaves.set(d, { rotation: { get y() { return H[0].rotation.y; }, set y(v) { H.forEach(q => q.rotation.y = v * q.userData.s); } } });
+  };
   const mkDoors = () => G.leaf.forEach(d => {
-    const F = d.F, w = d.grate ? 1.35 : 1.2, h = d.grate ? 1.75 : 2.02, g = new THREE.Group(), hinge = new THREE.Group(), add = (sx, sy, sz, x, y, m) => { const ge = new THREE.BoxGeometry(sx, sy, sz); ge.setAttribute('color', new THREE.BufferAttribute(new Float32Array(ge.attributes.position.count * 3).fill(d.grate ? .12 : .42), 3)); const q = new THREE.Mesh(ge, M[m]); q.position.set(x, y, 0); hinge.add(q); };
+    if (d.bar) return mkBar(d); const F = d.F, w = d.grate ? 1.35 : 1.2, h = d.grate ? 1.75 : 2.02, g = new THREE.Group(), hinge = new THREE.Group(), add = (sx, sy, sz, x, y, m) => { const ge = new THREE.BoxGeometry(sx, sy, sz); ge.setAttribute('color', new THREE.BufferAttribute(new Float32Array(ge.attributes.position.count * 3).fill(d.grate ? .12 : .42), 3)); const q = new THREE.Mesh(ge, M[m]); q.position.set(x, y, 0); hinge.add(q); };
     if (d.grate) { for (let i = 0; i < 8; i++) add(.035, h, .035, .06 + i * (w - .12) / 7, h / 2, 'prop'); for (const y of [.3, 1.4]) add(w, .05, .05, w / 2, y, 'prop'); }
     else { for (let i = 0; i < 4; i++) add(w / 4 - .012, h, .05, (i + .5) * w / 4, h / 2, 'wood'); for (const y of [.35, 1.6]) add(w - .1, .1, .1, w / 2, y, 'wood'); }
     hinge.position.x = -w / 2; g.add(hinge); g.position.set(d.px, d.y, d.pz); g.rotation.y = Math.atan2(F.nx, F.nz) + (d.axis === 'x' ? Math.PI / 2 : 0); scene.add(g); leaves.set(d, hinge);
   });
   let hot = null; const act = $('act');
   const findHot = () => {
-    for (const l of V.links) for (const [m, n, t] of [[l.a, l.b, l.down], [l.b, l.a, l.up]]) if (Math.hypot(P.x - m[0], P.z - m[2]) < 1.2 && Math.abs(P.fy - m[1]) < .9) return { t, go: () => { P.x = n[0]; P.z = n[2]; P.y = P.fy = n[1]; } };
-    for (const d of V.doors) { if (d.open || Math.hypot(P.x - d.px, P.z - d.pz) > 1.7 || Math.abs(P.fy - d.y) > 1.2) continue; const ok = doorLocal(d) * d.side > 0; return ok ? { t: '打开' + d.name, go: () => { d.open = true; say(d.name + '开了，以后两边都能走。'); } } : { t: '从里面闩着，这边打不开', no: 1 }; }
+    for (const l of V.links) for (const [m, n, t] of l.oneway ? [[l.a, l.b, l.down]] : [[l.a, l.b, l.down], [l.b, l.a, l.up]]) if (Math.hypot(P.x - m[0], P.z - m[2]) < 1.2 && Math.abs(P.fy - m[1]) < .9) return { t, go: () => { P.x = n[0]; P.z = n[2]; P.y = P.fy = n[1]; } };
+    for (const d of V.doors) { if (d.open || Math.hypot(P.x - d.px, P.z - d.pz) > 1.7 || Math.abs(P.fy - d.y) > 1.2) continue; const ok = !d.side || doorLocal(d) * d.side > 0; return ok ? { t: '打开' + d.name, go: () => { d.open = true; say(d.name + '开了，以后两边都能走。'); } } : { t: '从里面闩着，这边打不开', no: 1 }; }
     return null;
   };
   const use = () => { if (hot?.go) { step(); hot.go(); hot = null; } };
-  const doorTick = dt => { leaves.forEach((h, d) => h.rotation.y += ((d.open ? -1.75 * d.side : 0) - h.rotation.y) * Math.min(1, dt * 3)); hot = air || auto ? null : findHot(); const t = hot ? hot.t : ''; if (act.dataset.t !== t) { act.dataset.t = t; act.textContent = t + (hot?.go && !touch ? '（E）' : ''); act.hidden = !t; act.disabled = !hot?.go; } };
+  const doorTick = dt => { leaves.forEach((h, d) => h.rotation.y += ((d.open ? -1.75 * (d.side || 1) * (d.big ? .87 : 1) : 0) - h.rotation.y) * Math.min(1, dt * 3)); hot = air || auto ? null : findHot(); const t = hot ? hot.t : ''; if (act.dataset.t !== t) { act.dataset.t = t; act.textContent = t + (hot?.go && !touch ? '（E）' : ''); act.hidden = !t; act.disabled = !hot?.go; } };
 
   // ---------- 红衣：只在你看不清的距离出现，看过一次就不在了 ----------
   const red = new THREE.Group(), SPOTS = [['main', 38], ['main', 66], ['main', 92], ['high', 34], ['ditch', 26]].map(([k, s]) => LANES[k].S.reduce((a, b) => Math.abs(b.s - s) < Math.abs(a.s - s) ? b : a)); let ri = 0, seen = 0;
@@ -146,7 +158,7 @@
       let f = (keys.w ? 1 : 0) - (keys.s ? 1 : 0) - joy.y, r = (keys.d ? 1 : 0) - (keys.a ? 1 : 0) + joy.x; const l = Math.hypot(f, r); if (l > 1) { f /= l; r /= l; }
       if (l > .1 && auto) setAuto(false);
       P.crouch += ((keys.c ? 1 : 0) - P.crouch) * Math.min(1, dt * 9); const v = (keys.shift ? 3.3 : 1.65) * (1 - .45 * P.crouch), ox = P.x, oz = P.z;
-      if (auto) { autoS += dt * 1.25; if (autoS > endS + 7) { setAuto(false); say(VIEWS[VIEWS.length - 1].t); } const q = lerpAt(autoS), a = lerpAt(autoS + 2.6); P.x = q.x; P.z = q.z; P.fy = V.walkY(P.x, P.z); const ty = autoS > endS - .4 ? Math.PI : Math.atan2(-(a.x - q.x), -(a.z - q.z)); let dy = ty - P.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); P.yaw += dy * Math.min(1, dt * 2.1); P.pitch += (.06 + .05 * Math.sin(now / 2600) - P.pitch) * dt; }
+      if (auto) { autoS += dt * 1.25; if (autoS > endS + 7) { setAuto(false); say(VIEWS.find(v => v.n === '台上回望').t); } const q = lerpAt(autoS), a = lerpAt(autoS + 2.6); P.x = q.x; P.z = q.z; P.fy = V.walkY(P.x, P.z); for (const d of V.bars) if (Math.hypot(d.x - P.x, d.z - P.z) < 3 && d.big) d.open = true; const ty = autoS > endS - .4 ? Math.PI : Math.atan2(-(a.x - q.x), -(a.z - q.z)); let dy = ty - P.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); P.yaw += dy * Math.min(1, dt * 2.1); P.pitch += (.06 + .05 * Math.sin(now / 2600) - P.pitch) * dt; }
       else if (l > .05) { const s = Math.sin(P.yaw), c = Math.cos(P.yaw); move((-s * f + c * r) * v * dt, (-c * f - s * r) * v * dt); }
       const moved = Math.hypot(P.x - ox, P.z - oz); P.bob += moved * 4.3; stepAcc += moved; if (stepAcc > .74) { stepAcc = 0; step(); }
       P.y += (P.fy - P.y) * Math.min(1, dt * 9); doorTick(dt);
@@ -198,7 +210,7 @@
     // 井口天光：地下唯一能看见天的地方
     wellSky = new THREE.Mesh(new THREE.CircleGeometry(.5, 32), new THREE.MeshBasicMaterial({ fog: false })); wellSky.rotation.x = Math.PI / 2; wellSky.position.set(13.25, 2.62, -16.15); scene.add(wellSky);
     mkDoors(); redMesh(); redPlace(); apply(); size(); go(VIEWS[0].f()); cam.position.set(P.x, P.y + 1.6, P.z); cam.rotation.set(P.pitch, P.yaw, 0);
-    const m = V.metrics(); window.__m = m; const T = [['建筑覆盖率', '38%', Math.round(m.cover * 100) + '%'], ['街上视距（中位）', '16.8 米', m.sight.toFixed(1) + ' 米'], ['每处最远能看到（中位）', '60 米以上', Math.round(m.far) + ' 米'], ['主巷净宽', '5.6 米', m.wideW[0].toFixed(1) + '～' + m.wideW[2].toFixed(1) + ' 米'], ['只容一人的险路', '无', Math.round(m.one) + ' 米，宽 ' + m.oneW[0].toFixed(1) + '～' + m.oneW[1].toFixed(1) + ' 米'], ['村口到戏台抬升', '4.2 米', m.rise.toFixed(1) + ' 米'], ['能走的最低处到最高处', '4.2 米', (V.stage.eye - 1.6 - Math.min(...V.under.map(u => u.y0)) ).toFixed(1) + ' 米'], ['单向捷径门', '0', V.doors.length + ' 处，另有一口能下的井']];
+    const m = V.metrics(); window.__m = m; const T = [['建筑覆盖率', '38%', Math.round(m.cover * 100) + '%'], ['街上视距（中位）', '16.8 米', m.sight.toFixed(1) + ' 米'], ['每处最远能看到（中位）', '60 米以上', Math.round(m.far) + ' 米'], ['主巷净宽', '5.6 米', m.wideW[0].toFixed(1) + '～' + m.wideW[2].toFixed(1) + ' 米'], ['只容一人的险路', '无', Math.round(m.one) + ' 米，宽 ' + m.oneW[0].toFixed(1) + '～' + m.oneW[1].toFixed(1) + ' 米'], ['村口到戏台抬升', '4.2 米', m.rise.toFixed(1) + ' 米'], ['能走的最低处到最高处', '4.2 米', (V.stage.eye - 1.6 - Math.min(...V.under.map(u => u.y0)) ).toFixed(1) + ' 米'], ['单向捷径门', '0', V.doors.filter(d => d.side).length + ' 处，另有一口能下的井和一块跳落活板']];
     $('nums').innerHTML = '<tr><th></th><th>v7</th><th>v10</th></tr>' + T.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
     requestAnimationFrame(frame); $('bar').hidden = true; $('go').hidden = false; $('msg').textContent = touch ? '左手拖动走路，右手拖动看。' : 'WASD 走，鼠标看，Shift 快走，C 蹲下，E 开门或下井。'; window.__ready = 1;
   };
