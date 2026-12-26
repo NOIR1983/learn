@@ -10,7 +10,9 @@ namespace WuCun
     public class VillageStory : MonoBehaviour
     {
         /// 几个开关的组合决定露不露面：第 i 个开关翻过就给序号加 2^i，查 table
-        [Serializable] public class Item { public GameObject target; public string[] groups = new string[0]; public bool[] table = new bool[0]; }
+        [Serializable] public class Item { public GameObject target; public string[] groups = new string[0]; public bool[] table = new bool[0]; [Tooltip("填了就跟着这盏灯亮灭，不查 table")] public string lamp; }
+        /// 一盏灯。on：上山、到过戏台、松绳那一刻、下山亮不亮；off：绳落后第几秒灭、亮、灭…；flick：下山时亮几秒、灭几秒轮着来；house：屋里的灯，没被看着才换
+        [Serializable] public class Lamp { public string id, name; public Vector3 at; public bool house; public bool[] on = new bool[4]; public float[] off = new float[0], flick = new float[0]; [NonSerialized] public bool lit, was, held, near, dead; [NonSerialized] public float t0 = -1f; }
         /// flag：0 不限，1 开过顶门，2 上过戏台，3 到过社坛，-1 跟着闸板；needs：要先翻的几组；room：要先进过的屋；
         /// hidden：这些点全看不见才翻；behind：只认背对着，因为亮瓦在雾外也看得见
         [Serializable] public class Group { public string id, room; public string[] needs = new string[0]; public int flag; public bool behind, done; public Vector3[] hidden = new Vector3[0]; public VillageDoor opensDoor; }
@@ -31,12 +33,15 @@ namespace WuCun
         public Item[] items = new Item[0]; public Group[] groups = new Group[0];
         public bool topOpened, staged, shrined; public List<string> seen = new List<string>();
 
-        [Header("山顶与出村")] public Vector3 village; public float watch = 1.5f, idle = 10f; public string[] order = new string[0]; public Area leave = new Area(); public float stay = 2f;
+        [Header("山顶与出村")] public Vector3 village; public float watch = 1.5f, idle = 10f; public Area leave = new Area(); public float stay = 2f;
         [Tooltip("停车坪背后那段路，从坪边往外排；没到过社坛走出 turnAt 米就原地掉头")] public Vector3[] turnBack = new Vector3[0]; public float turnAt = 8f;
+        [Header("灯")] public Lamp[] lamps = new Lamp[0]; public float lampEnd = 12f, lampQuiet = 2f, lampNear = 8f, black = 1.5f, recover = 3f;
+        [Tooltip("可空：绳松以后的随身微光；灯在眼前灭掉时先全黑，再慢慢回来")] public Light torch;
+        bool lampsReady; float clock, snuffed = 99f, torchFull = -1f;
         [Tooltip("可空：绳桩一响、黑里绳拖过石阶")] public AudioSource ropeKnock, ropeDrag;
         bool letGo; float watched, idled, since, dark, atCar, gone; Vector3 last;
 
-        void Start() { Apply(); }
+        void Start() { LampSet(0); Apply(); }
 
         void Update()
         {
@@ -45,7 +50,7 @@ namespace WuCun
             if (!staged && stage.Has(p, 0f, .4f, 1.5f)) staged = true;
             if (!shrined && shrine.Has(p, 0f, .4f, 1.5f)) shrined = true;
             foreach (var r in rooms) if (!seen.Contains(r.name)) foreach (var a in r.areas) if (a.Has(p, .2f, .3f, .45f)) { seen.Add(r.name); break; }
-            bool any = Summit(p); if (Leave(p)) return;
+            bool any = Summit(p); if (Leave(p)) return; if (Lamps(p)) any = true; Eyes();
             foreach (var g in groups)
             {
                 bool to = g.flag == -1 ? slab != null && !slab.up : g.done || Ready(g, p); if (to == g.done) continue;
@@ -54,7 +59,7 @@ namespace WuCun
             if (any) Apply();
         }
 
-        /// 站定、朝着村子看够时间，绳一下全松，灯从近到远每半秒灭一盏。没看够就下山，照旧等看不见时才换
+        /// 站定、朝着村子看够时间，绳一下全松，灯照时刻表断断续续灭完。没看够就下山，照旧等看不见时才换
         bool Summit(Vector3 p)
         {
             float speed = (p - last).magnitude / Mathf.Max(Time.deltaTime, .001f); last = p; bool up = shrine.Has(p, 0f, .4f, 1.5f), any = false;
@@ -66,12 +71,46 @@ namespace WuCun
             if (!letGo) return false; since += Time.deltaTime;
             foreach (var g in groups)
             {
-                if (g.done) continue; bool rope = g.id == "rope" || g.id.StartsWith("rope:"), lamp = g.id.StartsWith("lamp:"); if (!rope && !lamp) continue;
-                int k = lamp ? Array.IndexOf(order, g.id) : -1; if (since > (k < 0 ? .45f : 1.2f + .5f * k)) { g.done = true; any = true; }
+                if (g.done) continue; bool rope = g.id == "rope" || g.id.StartsWith("rope:"); if (rope && since > .45f || g.id.StartsWith("dark:") && since > 3f) { g.done = true; any = true; }
             }
             // 村里的灯灭尽，隔两秒，对岸山嘴亮起两点车灯
-            if (since > 3.2f + .5f * order.Length) foreach (var g in groups) if (g.id == "lit" && !g.done && IsDone("car")) { g.done = true; any = true; }
+            if (since > lampEnd + lampQuiet) foreach (var g in groups) if (g.id == "lit" && !g.done && IsDone("car")) { g.done = true; any = true; }
             return any;
+        }
+
+        /// 灯：与网页 layout.js 的 lampTick 同一套。上山只亮几盏；到过戏台后没被看着的陆续点上；松绳照 off 灭完；下山只剩三盏接触不良，走近过、再移开视线就永远灭了
+        bool Lamps(Vector3 p)
+        {
+            bool any = false, up = shrine.Has(p, 0f, .4f, 1.5f); int ph = Slack ? 2 : staged ? 1 : 0; clock += Time.deltaTime; var f = transform.InverseTransformDirection(eye.transform.forward); f.y = 0f; f.Normalize();
+            foreach (var l in lamps)
+            {
+                if (l.house) { if (l.lit != l.on[ph] && Unseen(l.at)) any |= Put(l, l.on[ph]); continue; }
+                if (ph == 1 && !letGo && l.on[1] && !l.lit && !up && Unseen(l.at)) any |= Put(l, true);
+                if (letGo && since <= lampEnd + .1f)
+                {
+                    if (l.off.Length == 0) continue; if (!l.held) { l.held = true; l.was = l.lit; } bool v = l.was, had = l.lit; foreach (var t in l.off) if (since >= t) v = !v;
+                    any |= Put(l, l.was && v); if (had && !l.lit && since >= lampEnd) snuffed = 0f; continue;
+                }
+                if (ph < 2) continue; if (l.flick.Length == 0 || l.dead) { if (l.lit && (letGo || Unseen(l.at))) any |= Put(l, false); continue; }
+                if (l.t0 < 0f) { if (!up && Unseen(l.at)) l.t0 = clock; continue; }
+                var d = l.at - p; float r = d.magnitude; d.y = 0f; if (r < lampNear) l.near = true;
+                if (l.near && (Vector3.Dot(f, d.normalized) < .3f || Unseen(l.at))) { l.dead = true; if (l.lit && r < 14f) snuffed = 0f; any |= Put(l, false); continue; }
+                float sum = 0f; foreach (var t in l.flick) sum += t; float c = Mathf.Repeat(clock - l.t0, sum); bool on = false; for (int i = 0; i < l.flick.Length; i++) { if (c < l.flick[i]) { on = i % 2 == 0; break; } c -= l.flick[i]; }
+                if (l.lit && !on && r < 12f) snuffed = 0f; any |= Put(l, on);
+            }
+            return any;
+        }
+        static bool Put(Lamp l, bool v) { if (l.lit == v) return false; l.lit = v; return true; }
+        bool Lit(string id) { foreach (var l in lamps) if (l.id == id) return l.lit; return false; }
+        void LampSet(int state)
+        {
+            lampsReady = true; clock = 0f; snuffed = 99f; int k = state < 2 ? 0 : state == 2 ? 1 : 3;
+            foreach (var l in lamps) { l.held = l.near = l.dead = false; l.lit = l.on[k]; l.t0 = state > 2 && l.flick.Length > 0 ? 0f : -1f; }
+        }
+        /// 眼睛：灯在近处灭掉，先真黑，再慢慢看清脚边
+        void Eyes()
+        {
+            if (torch == null) return; if (torchFull < 0f) torchFull = torch.intensity; snuffed += Time.deltaTime; torch.enabled = Slack; torch.intensity = torchFull * Mathf.SmoothStep(0f, 1f, (snuffed - black) / Mathf.Max(.01f, recover));
         }
 
         /// 没到过社坛就往来处走：雾里原地掉个头，出来还是停车处
@@ -99,10 +138,11 @@ namespace WuCun
 
         bool Ready(Group g, Vector3 p)
         {
-            if (g.flag == 3 && !shrined || letGo && (g.id.StartsWith("lamp:") || g.id == "lit") || !letGo && g.id.StartsWith("rope") && shrine.Has(p, 0f, .4f, 1.5f)) return false;      // 人还在坛上，绳只会当面落
+            if (g.flag == 3 && !shrined || letGo && g.id == "lit" || !letGo && g.id.StartsWith("rope") && shrine.Has(p, 0f, .4f, 1.5f)) return false;      // 人还在坛上，绳只会当面落
             if (g.flag == 1 && !topOpened || g.flag == 2 && !staged || g.flag == 3 && !shrined) return false;
             if (!string.IsNullOrEmpty(g.room) && !seen.Contains(g.room)) return false;
             foreach (var n in g.needs) if (!IsDone(n)) return false;
+            if (!letGo && g.id.StartsWith("dark:")) return true;       // 没在山顶看完就下来的：绳都松了，亮瓦跟着灭
             if (g.hidden.Length == 0 || shutDoor != null && !shutDoor.open && shut.Has(p, 0f, .5f, .7f)) return true;       // 关着大门站在祠堂里，外头都看不见
             foreach (var h in g.hidden) if (!Hidden(transform.TransformPoint(h), g.behind)) return false;
             return true;
@@ -124,9 +164,10 @@ namespace WuCun
 
         public void Apply()
         {
+            if (!lampsReady) LampSet(0);
             foreach (var i in items)
             {
-                if (i.target == null || i.table.Length == 0) continue; int n = 0; for (int k = 0; k < i.groups.Length; k++) if (IsDone(i.groups[k])) n |= 1 << k;
+                if (i.target == null) continue; if (!string.IsNullOrEmpty(i.lamp)) { i.target.SetActive(Lit(i.lamp)); continue; } if (i.table.Length == 0) continue; int n = 0; for (int k = 0; k < i.groups.Length; k++) if (IsDone(i.groups[k])) n |= 1 << k;
                 i.target.SetActive(n < i.table.Length && i.table[n]);
             }
         }
@@ -136,7 +177,7 @@ namespace WuCun
         {
             letGo = false; watched = idled = since = dark = atCar = gone = 0f; topOpened = state > 0; staged = state > 1; shrined = state > 2; if (topDoor != null) topDoor.open = topOpened; seen.Clear(); if (state > 1) foreach (var r in rooms) seen.Add(r.name);
             foreach (var g in groups) { if (g.flag == -1) continue; g.done = state >= g.flag && (string.IsNullOrEmpty(g.room) || state > 1); if (g.done && g.opensDoor != null) g.opensDoor.open = true; }
-            Apply();
+            LampSet(state); Apply();
         }
         [ContextMenu("状态 0 初始")] void Set0() { Set(0); }
         [ContextMenu("状态 1 开过顶门")] void Set1() { Set(1); }

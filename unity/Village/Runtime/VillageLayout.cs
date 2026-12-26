@@ -22,7 +22,7 @@ namespace WuCun
         [Serializable] public class Yard { public string id; public float x, y, z, radius; }
         [Serializable] public class House { public string node, name, kind, lane; public bool filler; public float x, y, z, fx, fz, width, depth, eave; }
         [Serializable] public class View { public string id, name; public float x, y, z, dx, dy, dz; }
-        [Serializable] public class Lamp { public float x, y, z, range; public string color; public bool tv; public string[] groups; public bool[] table; }
+        [Serializable] public class Lamp { public float x, y, z, range; public string color; public bool tv; public string[] groups; public bool[] table; public string lamp; }
         [Serializable] public class Floor { public string tag; public float x, z, fx, fz, width, depth, y0, y1; public bool indoor; }
         [Serializable] public class Prop { public string name; public float x, z; }
         /// 掏空的屋：fx,fz 朝门外；upper 是楼上各层的标高；look 只能隔窗看；red、white 写着上山、下山各摆什么
@@ -33,12 +33,15 @@ namespace WuCun
         /// 吊梯两节的节点名、放下时才有的踏面、收起时才有的楼板；x,y,z 合页，dx,dz 伸出去的方向
         [Serializable] public class Ladder { public string top, low, walk, hatch; public float x, y, z, dx, dz, angle, slide; }
         [Serializable] public class Node { public string name; public bool solid; }
-        [Serializable] public class Story { public string[] states; public string topDoor, shutDoor; public Area stage, shrine, shut, leave; public Pt village; public Pt[] turnBack; public float watch, idle, stay, turnAt; public string[] order; public Room[] rooms; public Group[] groups; public Item[] items; public Lamp eyeLight; }
+        [Serializable] public class Story { public string[] states; public string topDoor, shutDoor; public Area stage, shrine, shut, leave; public Pt village; public Pt[] turnBack; public float watch, idle, stay, turnAt; public LampPlan lampPlan; public Room[] rooms; public Group[] groups; public Item[] items; public Lamp eyeLight; }
         [Serializable] public class Area { public float x, z, fx, fz, width, depth, y0, y1; }
         [Serializable] public class Room { public string name; public Area[] areas; }
         /// 含义见 VillageStory.Group
         [Serializable] public class Group { public string id, opensDoor, room; public string[] needs; public int flag; public bool behind; public Pt[] hidden; }
-        [Serializable] public class Item { public string node; public string[] groups; public bool[] table; }
+        [Serializable] public class Item { public string node; public string[] groups; public bool[] table; public string lamp; }
+        /// 灯的时刻表，含义见 VillageStory.Lamp
+        [Serializable] public class LampPlan { public float end, quiet, near, black, recover, torch; public PlanLamp[] lamps; }
+        [Serializable] public class PlanLamp { public string id, name; public float x, y, z; public bool house; public bool[] on; public float[] off, flick; }
         [Serializable] public class Zone { public string id; public float x, y, z, inner, outer, scale; }
     }
 
