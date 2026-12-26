@@ -55,9 +55,11 @@ namespace WuCun.EditorTools
             {
                 var go = Child(doors, "门_" + d.name); go.transform.localPosition = ax.To(d.x, d.y, d.z); go.transform.localRotation = Quaternion.LookRotation(ax.To(d.fx, 0, d.fz));
                 // 右合页那扇朝闩着的一侧开，flip 的换左合页；对开门再加一扇左合页的，角度相反
-                float w = d.width / Mathf.Max(1, d.leaves), s = d.side == 0f ? 1f : d.side, h = d.flip ? -1f : 1f; var vd = go.AddComponent<VillageDoor>(); vd.id = d.id; vd.inner = Vector3.forward * d.side; vd.openAngle = d.angle * s * h;
+                float w = d.width / Mathf.Max(1, d.leaves), s = d.side == 0f ? 1f : d.side, h = d.flip ? -1f : 1f; var vd = go.AddComponent<VillageDoor>(); vd.id = d.id; vd.inner = Vector3.forward * d.side; vd.openAngle = d.angle * s * h; vd.ajar = d.ajar * s * h;
                 vd.hinge = Leaf(go, d.width * .5f * h, -w * h, d.height); if (d.leaves > 1) vd.hinge2 = Leaf(go, -d.width * .5f, w, d.height); byId[d.id] = vd;
             }
+            // 每间能进的屋放一个空节点，朝门外，名字里写着房号；换家具、放灯和音源都从这里找
+            if (L.interiors != null) { var ins = Child(root, "Interiors"); foreach (var r in L.interiors) { var go = Child(ins, "室内_" + r.id + "_" + r.name + (r.look ? "_只看" : "")); go.transform.localPosition = ax.To(r.x, r.y, r.z); go.transform.localRotation = Quaternion.LookRotation(ax.To(r.fx, 0f, r.fz)); } }
             foreach (var k in L.links) { var go = Child(doors, "通道_" + k.id); var vl = go.AddComponent<VillageLink>(); vl.a = ax.To(k.ax, k.ay, k.az); vl.b = ax.To(k.bx, k.by, k.bz); vl.oneway = k.oneway; }
             var player = Child(root, "Walker"); player.transform.localPosition = ax.To(L.spawn.x, L.spawn.y + .1f, L.spawn.z); player.transform.localRotation = Quaternion.LookRotation(ax.To(L.spawn.fx, 0, L.spawn.fz));
             var cc = player.AddComponent<CharacterController>(); cc.radius = .24f; cc.height = 1.7f; cc.center = Vector3.up * .85f; cc.stepOffset = .45f; cc.slopeLimit = 60f; cc.skinWidth = .02f;
