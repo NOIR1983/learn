@@ -32,13 +32,14 @@ const CULL = { on: true, list: [], far: 1e9 };
   const last = new THREE.Vector3(), fr = new THREE.Frustum(), pm = new THREE.Matrix4(); let tk = 0, hold = 9;
   const show = (q, v) => { for (const m of q.m) m.layers.mask = v ? 1 : 0; };      // 用图层，不碰 visible：剧情标签的显隐归 storyTick 管
   CULL.tick = (cam, den, air, roomFar) => {
+    if (box) box.visible = false;      // 塘面倒影那一遍不许画查询盒：倒影里看不见的，人眼未必看不见（远田里的白方块就是这么来的）
     const p = cam.position, F = CULL.far = air || !CULL.on ? 1e9 : 5.8 / Math.max(den, .002) + 4; if (p.distanceTo(last) > 1.5) hold = 6; else if (hold) hold--; last.copy(p); tk++;      // 一下子换了地方：先全画几帧
     for (const q of CULL.list) { const d = q.b.distanceToPoint(p); q.d = d; q.v = d < F && (!q.room || air || !CULL.on || d < roomFar); show(q, q.v); }
   };
   // 倒影画完以后再按遮挡收一遍（倒影的视线和人眼不一样，不能共用）
   let fw = [0, 0, 0]; const inside = b => fr.planes.every((p, i) => i > 3 || (p.normal.x > 0 ? b.min.x : b.max.x) * p.normal.x + (p.normal.y > 0 ? b.min.y : b.max.y) * p.normal.y + (p.normal.z > 0 ? b.min.z : b.max.z) * p.normal.z + p.constant > 0);      // 整个盒子都在画面里；一边转头时，半截在画面外的一律照画
   CULL.occlude = (cam, air) => {
-    if (!gl) return; cam.updateMatrixWorld(); fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+    if (!gl) return; box.visible = true; cam.updateMatrixWorld(); fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     const e = cam.matrixWorld.elements, turn = Math.hypot(e[8] - fw[0], e[9] - fw[1], e[10] - fw[2]) > .03; fw = [e[8], e[9], e[10]];
     for (const q of CULL.list) {
       if (q.wait && gl.getQueryParameter(q.q, gl.QUERY_RESULT_AVAILABLE)) { q.hid = gl.getQueryParameter(q.q, gl.QUERY_RESULT) ? 0 : q.hid + 1; q.wait = 0; }
