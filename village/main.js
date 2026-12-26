@@ -7,29 +7,31 @@
 
   // ---------- 雾：贴地更浓、会流动 ----------
   const U = { uT: { value: 0 }, uFogK: { value: 1 }, uCam: { value: new THREE.Vector3() } };
-  THREE.ShaderChunk.fog_pars_vertex = 'varying vec3 vFW;';
-  THREE.ShaderChunk.fog_vertex = 'vFW = (inverse(viewMatrix) * mvPosition).xyz;';
-  THREE.ShaderChunk.fog_pars_fragment = `uniform vec3 fogColor; uniform float fogDensity; uniform float uT; uniform float uFogK; varying vec3 vFW;
+  THREE.ShaderChunk.fog_pars_vertex = 'attribute vec2 aE; varying vec2 vE; varying vec3 vFW;';
+  THREE.ShaderChunk.fog_vertex = 'vE = aE; vFW = (inverse(viewMatrix) * mvPosition).xyz;';
+  THREE.ShaderChunk.fog_pars_fragment = `uniform vec3 fogColor; uniform float fogDensity; uniform float uT; uniform float uFogK; varying vec3 vFW; varying vec2 vE;
     float fh(vec3 p){ return fract(sin(dot(p, vec3(17.1,113.5,71.7)))*43758.5); }
     float fn(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(fh(i),fh(i+vec3(1,0,0)),f.x),mix(fh(i+vec3(0,1,0)),fh(i+vec3(1,1,0)),f.x),f.y),mix(mix(fh(i+vec3(0,0,1)),fh(i+vec3(1,0,1)),f.x),mix(fh(i+vec3(0,1,1)),fh(i+vec3(1,1,1)),f.x),f.y),f.z); }`;
   THREE.ShaderChunk.fog_fragment = `vec3 fr = vFW - cameraPosition; float fd = length(fr); vec3 fm = cameraPosition + fr * .62;
     float fnz = fn(fm*.28 + vec3(uT*.05, -uT*.015, uT*.035))*.65 + fn(fm*.75 - vec3(uT*.08,0.,uT*.04))*.35;
-    float fa = 1. - exp(-pow(fd * fogDensity, 1.35) * mix(1., .45 + 1.15*fnz, uFogK));
+    float inn = clamp(vE.x, 0., 1.), k = mix(1., mix(.25, .72, smoothstep(9., 24., fd)), inn);   // 雾看被看的东西在哪：屋里的东西只吃四分之一
+    float fa = 1. - exp(-pow(fd * fd / (fd + 4.) * fogDensity * k, 1.35) * mix(1., .45 + 1.15*fnz, uFogK));
     float up = clamp(fr.y / max(fd,.01), -1., 1.);
-    gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor * (1. + .28*up), fa);`;
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor * (.92 + .36*up) * mix(1., .5, inn), fa);`;
+  THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= 1. - clamp(vE.y, 0., 1.);').replace('getPointLightInfo( pointLight, geometryPosition, directLight );', 'getPointLightInfo( pointLight, geometryPosition, directLight ); directLight.color *= 1. + 3. * clamp(vE.x, 0., 1.);');
   scene.fog = new THREE.FogExp2(0x8b9592, .06);
-  const M = {}, std = (k, o) => { const m = new THREE[o.basic ? 'MeshBasicMaterial' : 'MeshStandardMaterial']({ vertexColors: true, ...(o.basic ? {} : { roughness: .93, metalness: 0 }), ...Object.fromEntries(Object.entries(o).filter(e => e[0] !== 'basic')) }); m.onBeforeCompile = s => { Object.assign(s.uniforms, U); }; return M[k] = m; };
+  const M = {}, std = (k, o) => { const m = new THREE[o.basic ? 'MeshBasicMaterial' : o.matte ? 'MeshLambertMaterial' : 'MeshStandardMaterial']({ vertexColors: true, ...(o.basic || o.matte ? {} : { roughness: .93, metalness: 0 }), ...Object.fromEntries(Object.entries(o).filter(e => e[0] !== 'basic' && e[0] !== 'matte')) }); m.onBeforeCompile = s => { Object.assign(s.uniforms, U); }; return M[k] = m; };
   const mats = () => {
     const t = (k, o = {}) => std(k, { map: TEX[k].map, normalMap: TEX[k].normalMap, ...o });
-    t('earth'); t('plaster'); t('stone', { roughness: .8 }); t('cobble', { roughness: .6 }); t('pave', { roughness: .5, normalScale: new THREE.Vector2(.8, .8) }); t('wood', { roughness: .85 }); t('tile', { roughness: .72 }); t('ground');
-    std('bark', { map: TEX.wood.map, normalMap: TEX.wood.normalMap, color: 0xffffff }); std('prop', { roughness: .55 }); std('cloth', { side: THREE.DoubleSide }); std('dark', { color: 0x040504, roughness: 1 });
-    for (const k of ['grass', 'vine', 'bamboo']) std(k, { map: TEX[k], alphaTest: .4, side: THREE.DoubleSide });
+    const soft = { matte: 1, normalScale: new THREE.Vector2(.55, .55) }; t('earth', soft); t('plaster', soft); t('stone', { roughness: .8 }); t('cobble', { roughness: .6 }); t('pave', { roughness: .5, normalScale: new THREE.Vector2(.8, .8) }); t('wood', { matte: 1 }); t('tile', { roughness: .72 }); t('ground', { matte: 1 });
+    std('bark', { map: TEX.wood.map, normalMap: TEX.wood.normalMap, matte: 1 }); std('prop', { roughness: .55 }); std('cloth', { matte: 1, side: THREE.DoubleSide }); std('dark', { color: 0x040504, roughness: 1 });
+    for (const k of ['grass', 'vine', 'bamboo']) std(k, { matte: 1, map: TEX[k], alphaTest: .4, side: THREE.DoubleSide });
     std('paper', { map: TEX.text, transparent: true, alphaTest: .05, polygonOffset: true, polygonOffsetFactor: -2 });
-    std('lit', { basic: 1, color: 0xffb060 }); std('tv', { basic: 1, color: 0x88aadd }); std('water', { color: 0x1c2624, roughness: .12 });
+    t('stone'); M.rock = M.stone; std('scum', {}); std('gap', { basic: 1, color: 0xa9c4bf }); std('lit', { basic: 1, color: 0xffb060 }); std('tv', { basic: 1, color: 0x88aadd }); std('water', { color: 0x33403c, roughness: .12 });
   };
 
   // ---------- 灯 ----------
-  const hemi = new THREE.HemisphereLight(0xc4d0d0, 0x5a574c, 2.6), key = new THREE.DirectionalLight(0xcfd8d6, .9); key.position.set(-30, 60, 25); scene.add(hemi, key);
+  const hemi = new THREE.HemisphereLight(0xc4d0d0, 0x5a574c, 2.6), key = new THREE.DirectionalLight(0xf2e2c6, .9); key.position.set(-70, 60, 38); scene.add(hemi, key);
   const flash = new THREE.SpotLight(0xffeccb, 0, 26, .5, .75, 1.25); flash.position.set(.22, -.2, .1); const ft = new THREE.Object3D(); ft.position.set(0, -.12, -6); cam.add(flash, ft); flash.target = ft;
   const pts = []; for (let i = 0; i < 3; i++) { const p = new THREE.PointLight(0, 0, 8, 1.6); scene.add(p); pts.push(p); }
   const halos = [];
@@ -40,15 +42,15 @@
     fragmentShader: `varying vec2 v; uniform sampler2D t; uniform float uT, ex, vig, sat, asp;
       vec3 aces(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
       void main(){ vec2 c=v-.5; float r=dot(c,c); vec2 o=c*r*.006*vig; vec3 a=vec3(texture2D(t,v+o).r, texture2D(t,v).g, texture2D(t,v-o).b)*ex;
-        a=aces(a); a=pow(a,vec3(1./2.2)); float l=dot(a,vec3(.3,.59,.11)); a=mix(vec3(l),a,sat); a*=mix(vec3(.94,.985,.975),vec3(1.02,1.,.965),smoothstep(.1,.7,l));
+        float L=max(dot(a,vec3(.25,.6,.15)),1e-4); a=mix(aces(a), min(a*aces(vec3(L)).g/L,1.), .6); a=pow(a,vec3(1./2.2)); float l=dot(a,vec3(.3,.59,.11)); a=mix(vec3(l),a,sat); a*=mix(vec3(.94,.985,.975),vec3(1.02,1.,.965),smoothstep(.1,.7,l));
         a*=1.-vig*smoothstep(.12,.62,r*1.25)*.55; float n=fract(sin(dot(gl_FragCoord.xy+fract(uT)*91.7,vec2(12.9898,78.233)))*43758.5453); a+=(n-.5)*.045*(1.-l*.5); gl_FragColor=vec4(a,1.); }` });
   const ps = new THREE.Scene(), pc = new THREE.Camera(); ps.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post));
 
   let bright = 1, scale = 1;
   const MODES = {
-    dawn: { fog: 0x838e8b, den: .062, hemi: 3.2, key: .8, ex: 1.05, flash: 0, sat: .86, glow: .5 },
-    night: { fog: 0x0b1012, den: .062, hemi: .32, key: .07, ex: 1.25, flash: 34, sat: .72, glow: 1.5 },
-    air: { fog: 0x98a29e, den: .0058, hemi: 3.6, key: 2.4, ex: 1.35, flash: 0, sat: .82, glow: 0 },
+    dawn: { fog: 0x838e8b, den: .072, hemi: 2.5, key: 3.7, ex: 1.2, flash: 0, sat: .86, glow: .5 },
+    night: { fog: 0x0b1012, den: .072, hemi: .32, key: .07, ex: 1.25, flash: 34, sat: .72, glow: 1.5 },
+    air: { fog: 0x98a29e, den: .0045, hemi: 3.0, key: 4.2, ex: 1.45, flash: 0, sat: .82, glow: 0 },
   };
   let mode = 'dawn', air = false, flashOn = true;
   let wellSky = null;
@@ -77,7 +79,7 @@
     { n: '戏台', f: () => ({ x: 0, z: -69.5, yaw: 0, pitch: .06 }), t: '全村唯一的开阔处，只有 9 米见方。条凳全部背对戏台，朝着你进来的方向。' },
     { n: '台上回望', f: () => ({ x: V.stage.x, z: V.stage.z, yaw: Math.PI, pitch: -.12 }), t: '上台转身，雾在这里薄了一层，来路变成一片压下去的瓦。满场条凳都背对着你。' },
     { n: '酒坊天井', f: inn(A, -4.2, -1.2, A.L0, -.4, -5.6, .22), t: '从夹墙巷进来是一楼，沿天井楼梯上去是二楼，二楼后门外就是上面那条主巷。' },
-    { n: '酒窖', f: inn(A, 3.9, -1.0, A.C, -3, -3.4, -.04), t: '酒坛排成弯路，挡视线也挡人。墙角那个洞通向蓄水池。' },
+    { n: '酒窖', f: inn(A, -4.4, -2.9, A.C, 4.2, -.7, .02), t: '酒坛排成弯路，挡视线也挡人。墙角那个洞通向蓄水池。' },
     { n: '蓄水池', f: inn(T, -2.5, .2, -.1, 2.4, -.2, .02), t: '全村的水都从这儿过。一头通井底，一头通酒窖，一头通村口的排水口。' },
     { n: '井底', f: () => ({ x: 13.3, z: -15.75, y: .1, yaw: .35, pitch: .95 }), t: '抬头是井口。按 E 可以爬上去，回到水井边。' },
     { n: '跨街阁道', f: () => ({ x: V.CX.bx, z: -28.4, y: D.L, yaw: 0, pitch: -.12 }), t: '踩着主巷的头顶过去。板缝里能看见下面的路，下面的人也能听见你。' },
@@ -101,7 +103,7 @@
   // ---------- 门和井：单向捷径，从里面打开后两边都能走 ----------
   const leaves = new Map(), doorLocal = d => { const dx = P.x - d.px, dz = P.z - d.pz, F = d.F; return d.axis === 'x' ? dx * F.nz - dz * F.nx : dx * F.nx + dz * F.nz; };
   const mkDoors = () => G.leaf.forEach(d => {
-    const F = d.F, w = d.grate ? 1.35 : 1.2, h = d.grate ? 1.75 : 2.02, g = new THREE.Group(), hinge = new THREE.Group(), add = (sx, sy, sz, x, y, m) => { const ge = new THREE.BoxGeometry(sx, sy, sz); ge.setAttribute('color', new THREE.BufferAttribute(new Float32Array(ge.attributes.position.count * 3).fill(d.grate ? .12 : .42), 3)); const q = new THREE.Mesh(ge, M[m]); q.position.set(x, y, 0); hinge.add(q); };
+    const F = d.F, w = d.grate ? 1.35 : 1.2, h = d.grate ? 1.75 : 2.02, g = new THREE.Group(), hinge = new THREE.Group(), add = (sx, sy, sz, x, y, m) => { const ge = new THREE.BoxGeometry(sx, sy, sz); ge.setAttribute('color', new THREE.BufferAttribute(new Float32Array(ge.attributes.position.count * 3).fill(d.grate ? .12 : .42), 3)); ge.setAttribute('aE', new THREE.BufferAttribute(new Float32Array(ge.attributes.position.count * 2).map((_, i) => i % 2 ? 1 : .7), 2)); const q = new THREE.Mesh(ge, M[m]); q.position.set(x, y, 0); hinge.add(q); };
     if (d.grate) { for (let i = 0; i < 8; i++) add(.035, h, .035, .06 + i * (w - .12) / 7, h / 2, 'prop'); for (const y of [.3, 1.4]) add(w, .05, .05, w / 2, y, 'prop'); }
     else { for (let i = 0; i < 4; i++) add(w / 4 - .012, h, .05, (i + .5) * w / 4, h / 2, 'wood'); for (const y of [.35, 1.6]) add(w - .1, .1, .1, w / 2, y, 'wood'); }
     hinge.position.x = -w / 2; g.add(hinge); g.position.set(d.px, d.y, d.pz); g.rotation.y = Math.atan2(F.nx, F.nz) + (d.axis === 'x' ? Math.PI / 2 : 0); scene.add(g); leaves.set(d, hinge);
@@ -153,7 +155,7 @@
       const hr = G.headroom(P.x, P.z, P.fy), dk = G.indoor(P.x, P.y + 1.4, P.z), eye = Math.min(mix(1.6, .95, P.crouch), hr === null ? 9 : hr - .2); P.eye += (eye - P.eye) * Math.min(1, dt * 8); P.dark += ((hr !== null ? 1 : dk === null ? 0 : clamp(1.1 - dk * 1.8, 0, .6)) - P.dark) * Math.min(1, dt * (window.__snap ? 60 : 2.5)); flash.intensity = flashOn ? Math.max(MODES[mode].flash, P.dark * 15) : 0;
       cam.position.set(P.x + Math.cos(P.yaw) * Math.sin(P.bob / 2) * .012, P.y + P.eye + Math.sin(P.bob) * .022, P.z); cam.rotation.set(P.pitch + .003 * Math.sin(now / 1700), P.yaw, .004 * Math.sin(P.bob / 2) + .003 * Math.sin(now / 2300));
       // 雾是关卡工具：两处远眺变薄，屋里几乎没有，巷子里封死
-      const se = Math.hypot(P.x - V.stage.x, P.z - V.stage.z), rh = V.rects[V.rects.length - 2], dr = Math.hypot(P.x - rh.x, P.z - rh.z), base = MODES[mode].den, want = base * Math.min(mix(.42, 1, smooth(3.4, 7, se)), mix(.62, 1, smooth(-4, -14, P.z)), mix(.25, 1, smooth(3.4, 6.5, dr)), mix(1, .3, clamp(P.dark * 1.6, 0, 1)));
+      const se = Math.hypot(P.x - V.stage.x, P.z - V.stage.z), base = MODES[mode].den, want = base * Math.min(mix(.42, 1, smooth(3.4, 7, se)), mix(.62, 1, smooth(-4, -14, P.z)));
       scene.fog.density += (want - scene.fog.density) * Math.min(1, dt * (window.__snap ? 60 : 1.4));
       redTick(dt); if (ac) { wind.gain.value = .17 + .1 * Math.sin(now / 3100) + .05 * Math.sin(now / 1130); audio.f.frequency.value = 230 + 90 * Math.sin(now / 4700); }
     }
@@ -205,5 +207,5 @@
   const start = a => { if (started) return; started = true; document.body.classList.add('in'); audio(); if (a) setAuto(true); say(VIEWS[0].t); };
   $('walk').onclick = () => start(false); $('tour').onclick = () => start(true);
   let i = 0; const next = () => { if (i >= tasks.length) return finish(); $('msg').textContent = tasks[i][0] + '……'; $('fill').style.width = i / tasks.length * 100 + '%'; setTimeout(() => { tasks[i++][1](); next(); }, 16); }; next();
-  window.__dbg = { SPOTS, P, go, VIEWS, setMode, setAir, start, cam, at, setAuto, G, footAt, use, findHot, move, renderer, setPlan, red };
+  window.__dbg = { SPOTS, P, go, VIEWS, setMode, setAir, start, cam, at, setAuto, G, footAt, use, findHot, move, renderer, setPlan, red, scene, M, hemi, key };
 }

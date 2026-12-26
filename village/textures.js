@@ -39,7 +39,7 @@ const TEX = {};
     const big = fbm(u, v, 3, 11), fine = fbm(u, v, 32, 17, 5), run = fbm(u, v * .125, 24, 23, 3), pit = smooth(.58, .72, fbm(u, v, 18, 27, 4));
     const [w, id] = worley(u, v, 52, 31), peb = id > .84 ? smooth(.1, .5, w) : 0, lineId = h2(Math.round(lay), 0, 5);
     const h = .22 * seam + 1.1 * fine + .7 * big + .3 * peb - .55 * pit - .4 * smooth(.56, .7, run);
-    let c = col([112, 92, 66], [158, 134, 98], big * 1.0 + lineId * .22, .5 + .72 * fine + .08 * seam - .16 * pit);
+    let c = col([118, 98, 70], [180, 152, 112], big * 1.0 + lineId * .22, .5 + .72 * fine + .08 * seam - .16 * pit);
     c = col(c, [138, 130, 118], peb * .5); c = col(c, [66, 54, 42], smooth(.5, .72, run) * .5);
     return [h, ...c];
   };
@@ -52,9 +52,9 @@ const TEX = {};
       return [mix(e[0] * .7, 1.5 + f * .25 - .3 * (1 - cr), k), ...col(e.slice(1), w, k)];
     }],
     ['stone', 1024, 5, (u, v) => {                    // 毛石干砌：大石头之间塞小石片
-      const du = (fbm(u, v, 9, 41, 4) - .5) * .11, dv = (fbm(u, v, 9, 43, 4) - .5) * .07, [w, id] = worley(u + du, v + dv, 5, 47, 2), [w2, id2] = worley(u + du * .6, v + dv * .6, 15, 57, 2), f = fbm(u, v, 24, 51, 5), g = fbm(u, v, 96, 53, 2), mo = smooth(.5, .64, fbm(u, v, 6, 55, 5));
+      const du = (fbm(u, v, 9, 41, 4) - .5) * .11, dv = (fbm(u, v, 9, 43, 4) - .5) * .07, [w, id] = worley(u + du, v + dv, 7, 47, 2), [w2, id2] = worley(u + du * .6, v + dv * .6, 20, 57, 2), f = fbm(u, v, 24, 51, 5), g = fbm(u, v, 96, 53, 2), mo = smooth(.5, .64, fbm(u, v, 6, 55, 5));
       const big = smooth(.09, .2, w + (f - .5) * .12), sm = smooth(.05, .3, w2), k = Math.max(big, sm * .55), i = big > .5 ? id : id2;
-      const gray = col([92, 88, 80], [150, 142, 126], i), warm = col([112, 92, 68], [136, 112, 82], id2); let c = col(gray, warm, smooth(.62, .8, i) * .7, (.16 + .84 * k) * (.42 + .8 * f + .3 * g)); c = col(c, [54, 60, 36], mo * .5);
+      const gray = col([92, 90, 84], [168, 162, 148], i), warm = col([112, 98, 78], [150, 132, 104], id2); let c = col(gray, warm, smooth(.62, .8, i) * .7, (.16 + .84 * k) * (.42 + .8 * f + .3 * g)); c = col(c, [62, 64, 44], mo * .34);
       return [2.2 * k + 1.5 * f + .5 * g + i * .5, ...c];
     }],
     ['cobble', 512, 4, (u, v) => {                    // 河卵石铺面
@@ -66,7 +66,7 @@ const TEX = {};
     }],
     ['wood', 512, 6, (u, v) => {                      // 竖拼老木板
       const n = 7, x = u * n, i = Math.floor(x), e = Math.min(x - i, 1 - x + i), id = h2(i, 1, 81), g = fbm(u * 1, v * .06 + id, 64, 83, 3), b = fbm(u, v, 5, 85), gap = smooth(.0, .035, e);
-      return [1.6 * gap + g, ...col([44, 34, 27], [104, 86, 68], id * .5 + g * .6 + b * .2 - .15, .25 + .75 * gap)];
+      return [1.6 * gap + g, ...col([55, 49, 42], [126, 114, 98], id * .5 + g * .6 + b * .2 - .15, .25 + .75 * gap)];
     }],
     ['tile', 512, 4, (u, v) => {                      // 小青瓦一片压一片
       const r = v * 18, i = Math.floor(r), f = r - i, x = Math.floor(u * 16), id = h2(x, i, 91), b = fbm(u, v, 5, 93), mo = smooth(.54, .68, fbm(u, v, 7, 95)); let c = col([48, 51, 53], [98, 99, 96], id * .7 + b * .4 - .1, .38 + .62 * smooth(0, .35, f)); c = col(c, [58, 66, 38], mo * .6);
@@ -93,8 +93,8 @@ const TEX = {};
       strip(208, 0, 96, 640, '#7d1f18', '#171110', '年年岁岁花相似'); strip(312, 0, 96, 640, '#7d1f18', '#171110', '岁岁年年人不归');
       strip(416, 0, 420, 96, '#c4c0b2', '#1c1b19', '音容宛在'); strip(416, 104, 420, 96, '#7d1f18', '#171110', '合家团圆');
       strip(416, 208, 540, 110, '#4a4032', '#a89a78', '雾村供销社'); strip(416, 326, 160, 160, '#6e1a15', '#191210', '囍');
-      strip(584, 326, 160, 160, '#b9b5a8', '#1c1b19', '奠'); strip(416, 494, 540, 110, '#332a24', '#8d7a52', '出将　入相'); strip(752, 326, 200, 160, '#a78f57', '#5b1b14', '奖状');
-      g.save(); g.globalAlpha = .75; g.fillStyle = '#6e241c'; g.font = `bold 150px "SimHei","Heiti SC","Noto Sans CJK SC",sans-serif`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('天黑请关好门', 40, 780, 940); g.restore();
+      strip(584, 326, 160, 160, '#b9b5a8', '#1c1b19', '奠'); strip(416, 494, 540, 110, '#332a24', '#8d7a52', '出将　入相'); strip(752, 326, 200, 160, '#9a8a60', '#33291c', '奖状');
+      g.save(); g.globalAlpha = .75; g.fillStyle = '#2b2723'; g.font = `bold 150px "SimHei","Heiti SC","Noto Sans CJK SC",sans-serif`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('天黑请关好门', 40, 780, 940); g.restore();
       g.save(); g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 2600; i++) { g.globalAlpha = R(.1, .8); g.beginPath(); g.arc(R(0, w), R(690, 870), R(.5, 5), 0, 7); g.fill(); } g.restore();
     });
   });
