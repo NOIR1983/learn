@@ -494,7 +494,7 @@ const V = {};
     // 梯：axis 'x' 沿 lx。高的一端各多伸 .5 接上平地
     const stair = (R, x0, x1, z0, z1, y0, y1, ax, o = {}) => { const e = .5, v = ax === 'x' ? put3(R, x0 - e, x1 + e, z0, z1, y0, y1, { axis: 'x', ease: e, stair: 1, cover: 1, ...o }) : put3(R, x0, x1, z0 - e, z1 + e, y0, y1, { ease: e, stair: 1, cover: 1, ...o }); ramps.push(v); R.stairs.push({ x0, x1, z0, z1, y0, y1, ax }); };
     // 粗家具：只占位、带碰撞。乙按 k 换成像样的
-    const prop = (R, k, x, z, w, d, h, o = {}) => { const y = o.y ?? R.L; R.props.push({ k, x, z, w, d, h, y, ...o }); if (o.free) return; const r = Math.min(w, d) / 2, n = Math.max(1, Math.round(Math.max(w, d) / Math.max(.3, r * 1.2))); for (let i = 0; i < n; i++) { const t = n > 1 ? (i / (n - 1) - .5) * (Math.max(w, d) - 2 * r) : 0, p = R.F.at(x + (w >= d ? t : 0), z + (w >= d ? 0 : t)); obst.push({ x: p[0], z: p[1], y, r: Math.max(.12, r), room: R.id }); } };
+    const prop = (R, k, x, z, w, d, h, o = {}) => { const y = o.y ?? R.L; R.props.push({ k, x, z, w, d, h, y, ...o }); if (o.free) return; const r = Math.min(w, d) / 2, n = Math.max(1, Math.round(Math.max(w, d) / Math.max(.3, r * 1.2))); for (let i = 0; i < n; i++) { const t = n > 1 ? (i / (n - 1) - .5) * (Math.max(w, d) - 2 * r) : 0, p = R.F.at(x + (w >= d ? t : 0), z + (w >= d ? 0 : t)); obst.push({ x: p[0], z: p[1], y, r: Math.max(.12, r), room: R.id, tag: o.tag }); } };
     const lamp = (R, k, x, z, y, o = {}) => R.lamps.push({ k, x, z, y, p: (([a, b]) => [a, y, b])(R.F.at(x, z)), ...o });
 
     // 一户三级：44 堂屋 → 43 灶间 → 42 牛栏。43 另有门通大屋二层东廊
@@ -531,6 +531,25 @@ const V = {};
       lamp(r10, '油灯', -1.9, .2, r10.L + 1.35, { c: 0xd8964e, i: 2.4, r: 5 }); lamp(r37, '油灯', -1.8, -1.2, r37.L + 1.15, { c: 0xd8964e, i: 2, r: 4.5 }); }
     // 搓绳间：只能看，不能进
     { const r26 = room(26, '搓绳间', { H: 2.6, look: 1, z0: -1.8, mat: 'earth', floor: 'ground' }); base(r26).off = 1;      /* 只算室内，不能站 */ win(r26, '前', .95, .95, r26.L + .95, r26.L + 1.75, { bars: 1 }); win(r26, '左', 0, .9, r26.L + .75, r26.L + 1.55, { bars: 1 }); prop(r26, '绞架', 0, -.6, 3.2, .6, 1.2); lamp(r26, '亮瓦', -.3, -.3, r26.L + 2.4, { c: 0xa9bcc0, i: 1.8, r: 4.5 }); }
+    // 卫生所 9 → 病床间（50 号地下）→ 腌窖 → 屠户 36：上山时两头门面能进，下层不通；绳松以后柜子挪开、窖门能从里头拔闩，才成环线
+    { const LB = 7.4, LC = 6.9, r9 = room(9, '卫生所', { H: 2.5, pit: [-1.2, 2.0, -1.225, -.3], pitTop: '左' }), r36 = room(36, '屠户', { H: 2.7, pit: [-1.538, -.6, -1.602, 1.1], pitTop: '前' });
+      // 地下的房间没有自己的房屋：借上头那栋的局部坐标，b 只是个占位矩形
+      const cave = (id, name, host, x0, x1, z0, z1, L, o) => { const [x, z] = host.F.at((x0 + x1) / 2, (z0 + z1) / 2), R = { id, name, ug: 1, host: host.id, F: host.F, b: { x, z, nx: host.b.nx, nz: host.b.nz, w: x1 - x0, d: z1 - z0, y: L, lo: L, key: host.b.key }, x0, x1, z0, z1, L, H: 2.1, mat: 'plaster', floor: 'pave', floors: [], ops: [], stairs: [], props: [], lamps: [], tags: {}, ...o }; ROOMS[id] = R; cuts[id] = []; base(R).ug = 1; return R; };
+      base(r9); base(r36);
+      const bed = cave(209, '病床间', r9, 2.95, 7.35, -1.2, 1.4, LB), vat = cave(236, '腌窖', r36, -3.5, -.3, -7.5, -2.3, LC, { mat: 'stone' });
+      B[50].lo = LB + 2.35;      // 50 号的墙脚收在病床间顶上（离地面还有近半米），不穿进屋里
+      front(r9, '卫生所门', '卫生所的门', [.37, .31, 1.2, 1.85], 0, { d: 1.05, door: { ajar: .3 } }); front(r36, '屠户门', '屠户的门', [0, .157, .996, 1.874], 0, { d: .95, door: { ajar: .3 } });
+      stair(r9, -1.195, 2.0, -1.22, -.32, r9.L, LB, 'x'); stair(r36, -1.533, -.62, -1.6, 1.1, LC, r36.L, 'z');
+      link(r9, '右', -.77, bed, '左', LB, LB, { w: .88, in: -.02 }).ug = 1; link(bed, '后', 4.6, vat, '后', LB, LC, { w: 1.0 }).ug = 1;
+      const g = link(r36, '后', -1.077, vat, '前', LC, LC, { w: .9, in: -.02 }); g.ug = 1; door('窖门', '屠户的窖门', g.v, -1, { F: r36.F, lx: -1.077, lz: -1.95, y: LC, w: .84, h: 1.86, turn: 1.5, bolt: 1, room: 236 });
+      // 隔板把下去的梯口圈在里间，口子由药柜堵着：cabShut 堵着，cabOpen 挪到墙边
+      prop(r9, '隔板', .4, -.25, 3.2, .06, 2.45); prop(r9, '药柜', -1.42, -.76, .34, .86, 1.9, { tag: 'cabShut' }); prop(r9, '药柜', -1.8, .72, .34, .86, 1.9, { tag: 'cabOpen' }); prop(r9, '诊桌', 1.35, .8, 1.0, .55, .76);
+      prop(r36, '肉案', .55, -.2, .7, 1.7, .85); prop(r36, '秤架', 1.25, -1.3, .45, .45, 1.6);
+      for (const [x, z] of [[3.6, .75], [5.2, .75], [6.75, .75]]) prop(bed, '病床', x, z, .8, 1.2, .5);
+      // 梁吊：两排错开，排距 .7、同排间距 1.0，左右过道净宽 1.05。吊物会让开，不进碰撞；hooks 供检查脚本当实心试走。第九钩空着
+      vat.hooks = Array.from({ length: 9 }, (_, i) => ({ x: -1.9 + (i % 2 ? -.35 : .35), z: -6.9 + i * .5, r: .2, empty: i === 8 }));
+      lamp(r9, '油灯', 1.35, .8, r9.L + 1.2, { c: 0xd8964e, i: 1.8, r: 4 }); lamp(r36, '窗光', .3, 1.2, r36.L + 1.5, { c: 0x9fb4b8, i: 1.2, r: 3.5 });
+      story.now.clinic = 'none'; story.spot.clinic = [...r9.F.at(-1.42, -.76), r9.L + 1]; story.tags.cabShut = () => story.now.clinic !== 'up'; story.tags.cabOpen = () => story.now.clinic === 'up'; }
     // 两户的凹室打通：门板在就挡着，拆走以后一直走得进去
     homes.forEach((q, i) => { if (i > 1) return; const R = ROOMS[B.indexOf(q.b)], v = q.v, c = q.at(0, -.35); q.room = R.id; q.depth = .59; v.x = c[0]; v.z = c[1]; v.d = 2.2; v.y0 = R.L; v.cover = 0; v.ease = .75; R.ops.push({ s: '前', c: q.dx, w: q.w, y0: R.L, y1: q.y + q.h, kind: 'home', home: i + 1 }); });
     // 场面两态：red编号 是上山时的喜事、停在半途，white编号 是同一批东西办成的丧事。上过戏台以后，人不在跟前、看不见时才换
@@ -541,7 +560,7 @@ const V = {};
   // 冷饭屋的筷子：上山时平搁在碗上，像人刚离席；绳松以后竖插。第二户门上的封条：上山是褪了色的旧红纸条，绳松以后是白的
   { const n = story.now, up = k => story.now[k] === 'up', t = CX.R.at(...CX.R.table); n.mournRice = n.mournSeal = 'none'; story.spot.mournRice = [...t, CX.R.L + .8]; story.spot.mournSeal = story.spot.home2;
     Object.assign(story.tags, { riceFlat: () => !up('mournRice'), riceStand: () => up('mournRice') }); for (const [k, w] of [['Home', 'home'], ['Bench', 'bench']]) { story.tags['sealRed' + k] = () => story.now.doors === w && !up('mournSeal'); story.tags['sealWhite' + k] = () => story.now.doors === w && up('mournSeal'); } }
-  const MOURN = ['mourn24', 'mourn32', 'mourn44', 'mournBack', 'mournRice', 'mournSeal'], backSeen = P => ['back', 'court'].some(k => LANES[k].S.some(q => Math.hypot(q.x - P.x, q.z - P.z) < 9 && Math.abs(q.y - P.y + 1.6) < 3));
+  const MOURN = ['mourn24', 'mourn32', 'mourn44', 'mournBack', 'mournRice', 'mournSeal', 'clinic'], backSeen = P => ['back', 'court'].some(k => LANES[k].S.some(q => Math.hypot(q.x - P.x, q.z - P.z) < 9 && Math.abs(q.y - P.y + 1.6) < 3));
   const WORK = Object.values(ROOMS).filter(R => R.tags.red).map(R => 'work' + R.id);
   // 某个落脚点属于哪几栋屋子（不含过道）
   const homesAt = (x, z, y) => { const o = new Set(); for (const v of vols) if (v.home && !v.off && rectSd(v, x, z) < -.24 && !inHole(v, x, z) && Math.abs(volY(v, x, z) - y) < .06) o.add(v.home); for (const R of rects) if (R.clip && rectSd(R, x, z) < -.24 && R.clip(x, z) > .24 && Math.abs(R.y - y) < .06) o.add('冷饭屋'); return [...o]; };

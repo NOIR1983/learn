@@ -280,7 +280,7 @@ const G = {};
   G.hall = (x, y, z) => { const b = inHall(x, y, z); if (!b) return null; const [lx, lz] = loc(b, x, z); if (b.open) { const t = G.rice ? Math.hypot(x - G.rice[0], (y - G.rice[1] - .8) * .8, z - G.rice[2]) : 9; return .09 + .4 * Math.exp(-Math.hypot(lx, lz - b.d / 2) / 1.1) + .42 * Math.exp(-t / .9); } const f = clamp((lz + b.d / 2) / b.d, 0, 1); return .1 + .5 * f * f * f; };
   // 室内程度 0..1：取半径半米内一圈点，压在屋里的比例。门洞处自然留出一米过渡
   const HUB = [...HALL, ...B.filter(b => b.kind === 'cx' || b.room)], ring = [[0, 0], ...Array.from({ length: 8 }, (_, i) => [.5 * Math.cos(i * .7854), .5 * Math.sin(i * .7854)])];
-  G.inside = (x, y, z) => { if (x < -21 || x > 23 || z > 2 || z < -87 || !HUB.some(b => rectSd(b, x, z) < 4) && !(y < 5 && z > -30 && V.underSd(x, z) < 1)) return 0; let c = 0; for (const [a, d] of ring) if (inHall(x + a, y, z + d) || G.indoor(x + a, y, z + d) !== null) c++; return c / 9; };
+  G.inside = (x, y, z) => { if (x < -24.5 || x > 23 || z > 2 || z < -87 || !HUB.some(b => rectSd(b, x, z) < 4) && !(y < 5 && z > -30 && V.underSd(x, z) < 1)) return 0; let c = 0; for (const [a, d] of ring) if (inHall(x + a, y, z + d) || G.indoor(x + a, y, z + d) !== null) c++; return c / 9; };
 
   G.steps = [
     ['砌石阶', () => {

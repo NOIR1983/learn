@@ -317,7 +317,7 @@
   // 室内亮度：离洞口越远越黑。返回 null 表示在室外
   G.indoor = (x, y, z) => {
     let under_ = z < 1.4 && y < 4.95 && underSd(x, z) < .35 && y < underAt(x, z) + 5 && y > underAt(x, z) - .5 && y < H(x, z) - .1, cov = under_;
-    if (!cov) for (const v of vols) if (v.cover && y > Math.min(v.y0, v.y1) - .32 && y < Math.max(v.y0, v.y1) + 3.6 && rectSd(v, x, z) < -.02) { cov = true; break; }
+    if (!cov) for (const v of vols) if (v.cover && y > Math.min(v.y0, v.y1) - .32 && y < Math.max(v.y0, v.y1) + (v.ug ? 2.3 : 3.6) && rectSd(v, x, z) < -.02) { cov = true; break; }
     if (!cov) return null; let a = under_ ? .13 : .2; for (const l of light) { const d = Math.hypot(x - l[0], (y - l[1]) * .9, z - l[2]); if (d < 9) a += l[3] * Math.exp(-d / 1.9); } return Math.min(.85, a);
   };
   // 主巷伸到溪边那截改成了桥。铺路照旧按原来的高度铺一遍（随机数一个不差，村里的摆设不动），再把桥那段的面片拿掉
