@@ -163,7 +163,7 @@
       G.doorBoard ??= (X, i, home) => { for (let k = 0; k < 5; k++) box('wood', -.44 + k * .22, .99, 0, .212, 1.96, .045, [.62, .5, .4].map(c => c * (.9 + .05 * (k * 3 % 4))), X); for (const y of [.3, 1.62]) box('wood', 0, y, -.035, 1.02, .1, .05, [.45, .37, .3], X); };
       V.story.homes.forEach((q, i) => { const F = { at: q.at }, xf = (x, y, z) => { const p = q.at(x, z); return [p[0], q.y + y, p[1]]; }, w = q.w / 2, h = q.h, k = [.16, .14, .12], dk = [.46, .39, .33], bk = -q.depth;
         quad('dark', [-w, 0, bk], [w, 0, bk], [w, h, bk], [-w, h, bk], [1, 1, 1], xf); quad('plaster', [-w, 0, 0], [-w, 0, bk], [-w, h, bk], [-w, h, 0], k, xf); quad('plaster', [w, 0, bk], [w, 0, 0], [w, h, 0], [w, h, bk], k, xf); quad('wood', [-w, h, 0], [-w, h, bk], [w, h, bk], [w, h, 0], k, xf); quad('pave', [-w, .01, 0], [w, .01, 0], [w, .01, bk], [-w, .01, bk], [.4, .4, .38], xf);
-        for (const s of [-1, 1]) box('wood', s * (w + .06), h / 2 + .03, -.02, .15, h + .1, .3, dk, xf); box('wood', 0, h + .08, 0, q.w + .42, .18, .34, dk, xf); box('pave', 0, -.09, .04, q.w + .3, .2, .42, [.8, .8, .78], xf);
+        for (const s of [-1, 1]) box('wood', s * (w + .06), h / 2 + .03, -.02, .15, h + .1, .3, dk, xf); box('wood', 0, h + .08, 0, q.w + .42, .18, .34, dk, xf); box('pave', 0, -.09, .04, q.w + .3, .2, .42, [.8, .8, .78], xf); box('wood', 0, h + .5, -.17, q.w + .16, .86, .1, dk.map(c => c * .8), xf); box('stone', 0, -.55, -.2, q.w + .16, .9, .24, [.7, .72, .68], xf, .45);
         G.tag = 'doorHome' + (i + 1); G.doorBoard((x, y, z) => xf(x, y + .02, z - .02), i, 1); G.tag = 0; });
       // 戏台坪补第四排条凳，凑成四对；三对上搁着门板，靠祠堂口那对空着
       { const Y = V.YARDS[2]; for (const [x, z] of V.story.benches.slice(6)) { box('wood', x, Y.h + .46, z, 1.7, .06, .27, [.8, .66, .54]); for (const q of [-.7, .7]) box('wood', x + q, Y.h + .22, z, .07, .46, .22, [.55, .45, .38]); for (const o of [-.55, 0, .55]) obst.push({ x: x + o, z, y: Y.h, r: .3 }); }
@@ -211,7 +211,10 @@
       for (let i = 0; i < 30; i++) { const p = put(rr(.2, .8), rr(.15, .95)), a = rr(0, 3), w = .1, c = rr(.6, .9); quad('tile', ...[[-w, w], [w, w], [w, -w], [-w, -w]].map(([x, z], k) => [p[0] + x * Math.cos(a) + z * Math.sin(a), p[1] + .05 + (k % 2) * .05, p[2] - x * Math.sin(a) + z * Math.cos(a)]), [c, c, c], undefined, (u, v) => [u * .05, v * .08]); }
     }
     // ===== 戏台台阶两侧加宽到三米；台口柱有实体 =====
-    { G.owner = 'CX_S'; const T = V.B.find(b => b.kind === 'stage'), xf = (x, y, z) => [T.x + x, T.y + y, T.z + z], D = T.d / 2, W = T.w / 2; for (const s of [-1, 1]) for (let i = 0; i < 3; i++) box('pave', s * 1.25, .21 + i * .42 - .3, D + 1.35 - i * .45, .62, 1.02, .46, [.93, .95, .92], xf); for (const x of [-W + .2, -W * .36, W * .36, W - .2]) obst.push({ x: T.x + x, z: T.z + D - .2, y: T.y + 1.26, r: .12 }); }
+    { G.owner = 'CX_S'; const T = V.B.find(b => b.kind === 'stage'), xf = (x, y, z) => [T.x + x, T.y + y, T.z + z], D = T.d / 2, W = T.w / 2; for (const s of [-1, 1]) for (let i = 0; i < 3; i++) box('pave', s * 1.25, .21 + i * .42 - .3, D + 1.35 - i * .45, .62, 1.02, .46, [.93, .95, .92], xf); for (const x of [-W + .2, -W * .36, W * .36, W - .2]) obst.push({ x: T.x + x, z: T.z + D - .2, y: T.y + 1.26, r: .12 });
+      box('pave', 0, .74, D + .1, 3.12, 1.02, .28, [.93, .95, .92], xf);
+      // 戏台西侧那道看着像路的缝，砌死
+      const F = { at: (x, z) => [T.x + x, T.z + z] }, y = T.y - .4, h = T.y + 3.1; wall(F, -W - 2.6, D - .7, -W + .06, D - .7, y, h, [], 'earth', { base: T.y + 1.25, t: .2 }); box('tile', -W - 1.28, h + .06, D - .7, 2.7, .12, .62, [.75, .75, .75], XF(F)); }
     // ===== 社坛：全村最高处。矮石坛、绳桩、一棵歪树 =====
     {
       G.owner = 'CX_H'; const F = CX.H, L = F.L, R = F.R, xf = XF(F), p = V.shrine.post, st = [.92, .95, .9];

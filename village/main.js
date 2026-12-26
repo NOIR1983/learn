@@ -119,10 +119,10 @@
     scene.add(g); leaves.set(d, { rotation: { get y() { return H[0].rotation.y; }, set y(v) { H.forEach(q => q.rotation.y = v * q.userData.s); } } });
   };
   const mkDoors = () => G.leaf.forEach(d => {
-    if (d.bar) return mkBar(d); const F = d.F, w = d.grate ? 1.35 : 1.2, h = d.grate ? 1.75 : 2.02, g = new THREE.Group(), hinge = new THREE.Group(), add = (sx, sy, sz, x, y, m) => { const ge = grain(new THREE.BoxGeometry(sx, sy, sz), sx, sy); ge.setAttribute('color', new THREE.BufferAttribute(new Float32Array(ge.attributes.position.count * 3).fill(d.grate ? .12 : .42), 3)); ge.setAttribute('aE', new THREE.BufferAttribute(new Float32Array(ge.attributes.position.count * 2).map((_, i) => i % 2 ? 1 : .7), 2)); const q = new THREE.Mesh(ge, M[m]); q.position.set(x, y, 0); hinge.add(q); };
+    if (d.bar) return mkBar(d); const F = d.F, w = d.grate ? 1.35 : 1.2, h = d.grate ? 1.75 : 2.02, g = new THREE.Group(), hinge = new THREE.Group(), add = (sx, sy, sz, x, y, m) => { const ge = grain(new THREE.BoxGeometry(sx, sy, sz), sx, sy); ge.setAttribute('color', new THREE.BufferAttribute(new Float32Array(ge.attributes.position.count * 3).fill(d.grate ? .12 : .42), 3)); ge.setAttribute('aE', new THREE.BufferAttribute(new Float32Array(ge.attributes.position.count * 2).map((_, i) => i % 2 ? 1 : .7), 2)); const q = new THREE.Mesh(ge, M[m]); q.position.set(d.flip ? -x : x, y, 0); hinge.add(q); };
     if (d.grate) { for (let i = 0; i < 8; i++) add(.035, h, .035, .06 + i * (w - .12) / 7, h / 2, 'prop'); for (const y of [.3, 1.4]) add(w, .05, .05, w / 2, y, 'prop'); }
     else { for (let i = 0; i < 4; i++) add(w / 4 - .012, h, .05, (i + .5) * w / 4, h / 2, 'wood'); for (const y of [.35, 1.6]) add(w - .1, .1, .1, w / 2, y, 'wood'); }
-    hinge.position.x = -w / 2; g.add(hinge); g.position.set(d.px, d.y, d.pz); g.rotation.y = Math.atan2(F.nx, F.nz) + (d.axis === 'x' ? Math.PI / 2 : 0); scene.add(g); leaves.set(d, hinge);
+    hinge.position.x = d.flip ? w / 2 : -w / 2; g.add(hinge); g.position.set(d.px, d.y, d.pz); g.rotation.y = Math.atan2(F.nx, F.nz) + (d.axis === 'x' ? Math.PI / 2 : 0); scene.add(g); leaves.set(d, hinge);
   });
   // 闸板：一块板在两层之间上下
   const tagged = [], slab = new THREE.Group(), mkSlab = () => { const g = V.CX.E.gate, w = g.x1 - g.x0, add = (sx, sy, sz, x, y, z, c, m = 'wood') => { const ge = grain(new THREE.BoxGeometry(sx, sy, sz), sx, sy); ge.setAttribute('color', new THREE.BufferAttribute(new Float32Array(ge.attributes.position.count * 3).fill(c * .75), 3)); ge.setAttribute('aE', new THREE.BufferAttribute(new Float32Array(ge.attributes.position.count * 2).map((_, i) => i % 2 ? 1 : .35), 2)); const q = new THREE.Mesh(ge, M[m]); q.position.set(x, y, z); slab.add(q); }; for (let i = 0; i < 8; i++) add(w / 8 - .008, g.h, .07, g.x0 + (i + .5) * w / 8, g.h / 2, 0, .34 + .05 * (i * 3 % 4)); add(w, g.h, .03, (g.x0 + g.x1) / 2, g.h / 2, 0, .1); for (const y of [.25, 1.15, g.h - .2]) for (const s of [-1, 1]) add(w, .13, .05, (g.x0 + g.x1) / 2, y, s * .06, .28); for (const s of [-1, 1]) { add(.05, .26, .04, -.1, 1.3, s * .1, .03, 'prop'); } slab.position.set(g.x, V.story.gate === 'up' ? g.hi : g.lo, g.z); slab.rotation.y = Math.atan2(g.nx, g.nz); scene.add(slab); mkLadder(); };
@@ -144,7 +144,7 @@
     return null;
   };
   const use = () => { if (hot?.go) { step(); hot.go(); hot = null; } };
-  const doorTick = dt => { leaves.forEach((h, d) => h.rotation.y += ((d.open ? -1.75 * (d.side || 1) * (d.big ? .87 : 1) : 0) - h.rotation.y) * Math.min(1, dt * 3)); hot = air || auto ? null : findHot(); const t = hot ? hot.t : ''; if (act.dataset.t !== t) { act.dataset.t = t; act.textContent = t + (hot?.go && !touch ? '（E）' : ''); act.hidden = !t; act.disabled = !hot?.go; } };
+  const doorTick = dt => { leaves.forEach((h, d) => h.rotation.y += ((d.open ? -1.75 * (d.side || 1) * (d.flip ? -1 : 1) * (d.big ? .87 : 1) : 0) - h.rotation.y) * Math.min(1, dt * 3)); hot = air || auto ? null : findHot(); const t = hot ? hot.t : ''; if (act.dataset.t !== t) { act.dataset.t = t; act.textContent = t + (hot?.go && !touch ? '（E）' : ''); act.hidden = !t; act.disabled = !hot?.go; } };
 
   // ---------- 红衣：只在你看不清的距离出现，看过一次就不在了 ----------
   const red = new THREE.Group(), SPOTS = [['main', 38], ['main', 66], ['main', 92], ['high', 34], ['ditch', 26]].map(([k, s]) => LANES[k].S.reduce((a, b) => Math.abs(b.s - s) < Math.abs(a.s - s) ? b : a)); let ri = 0, seen = 0;
@@ -222,7 +222,7 @@
       const hr = G.headroom(P.x, P.z, P.fy), dk = G.indoor(P.x, P.y + 1.4, P.z), eye = Math.min(mix(1.6, .95, P.crouch), hr === null ? 9 : hr - .2); P.eye += (eye - P.eye) * Math.min(1, dt * 8); P.dark += ((hr !== null ? 1 : dk === null ? 0 : clamp(1.1 - dk * 1.8, 0, .6)) - P.dark) * Math.min(1, dt * (window.__snap ? 60 : 2.5)); flash.intensity = flashOn ? Math.max(MODES[mode].flash, P.dark * 15) : 0;
       cam.position.set(P.x + Math.cos(P.yaw) * Math.sin(P.bob / 2) * .012, P.y + P.eye + Math.sin(P.bob) * .022, P.z); cam.rotation.set(P.pitch + .003 * Math.sin(now / 1700), P.yaw, .004 * Math.sin(P.bob / 2) + .003 * Math.sin(now / 2300));
       // 雾是关卡工具：两处远眺变薄，屋里几乎没有，巷子里封死
-      const se = Math.hypot(P.x - V.stage.x, P.z - V.stage.z), base = MODES[mode].den, want = base * Math.min(mix(.42, 1, smooth(3.4, 7, se)), mix(.62, 1, smooth(-4, -14, P.z)));
+      const se = Math.hypot(P.x - V.stage.x, P.z - V.stage.z), base = MODES[mode].den, want = base * Math.min(mix(.42, 1, smooth(3.4, 7, se)), mix(.36, 1, smooth(2.2, 5, Math.hypot(P.x - V.shrine.x, P.z - V.shrine.z))), mix(.62, 1, smooth(-4, -14, P.z)));
       scene.fog.density += (want - scene.fog.density) * Math.min(1, dt * (window.__snap ? 60 : 1.4));
       redTick(dt); if (ac) { wind.gain.value = (1 - .6 * ghost.hush) * (.17 + .1 * Math.sin(now / 3100) + .05 * Math.sin(now / 1130)); audio.f.frequency.value = 230 + 90 * Math.sin(now / 4700); }
     }
