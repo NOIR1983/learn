@@ -341,7 +341,7 @@
       // 岸路外沿护石
       { const B = CX.bank; for (let i = 0; i < B.length; i += 2) { const q = B[i], n = B[Math.min(i + 1, B.length - 1)], p = B[Math.max(0, i - 1)], l = Math.hypot(n.x - p.x, n.z - p.z) || 1, tx = (n.x - p.x) / l, tz = (n.z - p.z) / l; box('stone', 0, q.y - 1.0, 0, 1.5, 2.0, .62, gray(.78 + .15 * h(i, 81)), (X, Y, Z) => [q.x - tz * X + tx * Z, Y, q.z + tx * X + tz * Z], .5); } }
       // 车头前那对条凳
-      G.owner = 'STORY'; G.tag = 'benchCar'; for (const q of A.benches) { const f = (x, Y, z) => [q.x + q.nz * x + q.nx * z, q.y + Y, q.z - q.nx * x + q.nz * z]; box('wood', 0, .46, 0, V.story.feast.bl, .06, .27, [.4, .31, .22], f); for (const s of [-.41, .41]) { box('wood', s, .22, 0, .07, .46, .22, [.32, .25, .19], f); box('cloth', s, .06, 0, .078, .13, .228, [.036, .046, .022], f); box('cloth', s + .01, .14, .03, .074, .1, .17, [.03, .037, .019], f); } } G.tag = 0;
+      G.owner = 'STORY'; G.tag = 'benchCar'; for (const q of A.benches) { const f = (x, Y, z) => [q.x + q.nz * x + q.nx * z, q.y + Y, q.z - q.nx * x + q.nz * z]; G.benchMesh(f, V.story.feast.bl, .5, 1); } G.tag = 0;
       // 车灯：两团光晕由 main.js 画，这里只登记照到条凳上的光
       const c = A.car.look; G.glow.push({ p: [c.x + c.nx * 2.7, c.y + .8, c.z + c.nz * 2.7], c: 0xffe2b0, i: 5, r: 9, s: .01, pr: .5, tag: 'carLit' }, { p: [c.x + c.nx * 5.6, c.y + .7, c.z + c.nz * 5.6], c: 0xffe2b0, i: 3, r: 8, s: .01, pr: .6, tag: 'carLit' });
     }; }
