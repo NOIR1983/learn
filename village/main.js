@@ -3,7 +3,7 @@
   const cv = $('gl'), touch = matchMedia('(pointer:coarse)').matches;
   let renderer; try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance' }); } catch (e) { $('msg').textContent = '这台设备打不开 WebGL，换一个浏览器再试。'; throw e; }
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
-  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(72, 1, .06, 400); cam.rotation.order = 'YXZ'; scene.add(cam);
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(72, 1, .03, 400); cam.rotation.order = 'YXZ'; scene.add(cam);
 
   // ---------- 雾：贴地更浓、会流动 ----------
   const U = { uT: { value: 0 }, uFogK: { value: 1 }, uCam: { value: new THREE.Vector3() } };
@@ -88,9 +88,10 @@
     { n: '叠院阁楼', f: inn(C, -1.2, -3.4, C.L2, 3, -5.2, -.08), t: '老人给自己备好的寿材，家家都有，本来不吓人。门从里面闩着，开了就是一条近道。' },
     { n: '隘门', f: () => at('main', 67.6, 0, .1), t: '主巷在这里被隘门拦死，闩在上村那一侧。从门缝能看见路还在往上走，人只能另找路绕过去。' },
     { n: '丧路', f: () => at('high', 30.6, 0, -.08), t: '抬棺走的泥路。土墙倒下来压掉半边，剩七十几公分，侧着身子总能过。' },
-    { n: '过街楼上', f: inn(V.CX.E, .7, -1.1, V.CX.E.L, -.3, 1.2, -.35), t: '从酒坊二楼下三级，人已经在主巷头顶上。地上那块活板掀开就落回巷子，上不来。' },
+    { n: '过街楼上', f: inn(V.CX.E, .7, -1.1, V.CX.E.L, -.3, 1.2, -.35), t: '从酒坊二楼下三级，人已经在主巷头顶上。南头那块活板掀开落回村口一侧，上不来；闸板落下时，北头的梯子也落到井台边。' },
     { n: '台后', f: inn(V.CX.S, 1.5, -.2, V.CX.S.L, 3.1, -2.4, 0), t: '“出将”是画上去的，“入相”是真的门。台后的夹道一路往下，不回戏台坪。' },
-    { n: '祠堂', f: inn(V.CX.G, -3.2, .9, V.CX.G.L, .9, -1.6, .02), t: '从山墙后角进来，先看见的是牌位的侧面。大门闩在里头，出去就是祠后巷。' },
+    { n: '祠堂', f: inn(V.CX.G, -2.9, -1.7, V.CX.G.L, -3.6, .9, .02), t: '从后墙的小门进来，牌位在手边。大门闩在里头，一推开正对着戏台坪的条凳。' },
+    { n: '社坛', f: () => ({ x: V.shrine.x - .3, z: V.shrine.z + .9, y: V.shrine.y, yaw: Math.PI + .25, pitch: -.2 }), t: '全村最高处。绳的另一头拴在坛前木桩上，回头能看见一路走上来的屋顶。' },
     { n: '墙眼', f: () => { const e = V.CX.eye, k = .33 / .31, a = C.at(e.a[0] + .33, e.a[2] + (e.a[2] - e.b[2]) * k), b = C.at(e.b[0], e.b[2]); return { x: a[0], z: a[1], y: V.floorAt(a[0], a[1], 11.7, .1) ?? 11.7, yaw: Math.atan2(a[0] - b[0], a[1] - b[1]), pitch: -.58 }; }, t: '大屋上顶层的楼梯边，墙上有个斜凿的眼，正对隔壁那张饭桌。' },
   ];
   const go = v => { P.x = v.x; P.z = v.z; P.yaw = v.yaw; P.pitch = v.pitch; P.y = P.fy = v.y ?? V.walkY(P.x, P.z); };
@@ -125,14 +126,22 @@
     hinge.position.x = -w / 2; g.add(hinge); g.position.set(d.px, d.y, d.pz); g.rotation.y = Math.atan2(F.nx, F.nz) + (d.axis === 'x' ? Math.PI / 2 : 0); scene.add(g); leaves.set(d, hinge);
   });
   // 闸板：一块板在两层之间上下
-  const tagged = [], slab = new THREE.Group(), mkSlab = () => { const g = V.CX.E.gate, w = g.x1 - g.x0, add = (sx, sy, sz, x, y, z, c, m = 'wood') => { const ge = grain(new THREE.BoxGeometry(sx, sy, sz), sx, sy); ge.setAttribute('color', new THREE.BufferAttribute(new Float32Array(ge.attributes.position.count * 3).fill(c * .75), 3)); ge.setAttribute('aE', new THREE.BufferAttribute(new Float32Array(ge.attributes.position.count * 2).map((_, i) => i % 2 ? 1 : .35), 2)); const q = new THREE.Mesh(ge, M[m]); q.position.set(x, y, z); slab.add(q); }; for (let i = 0; i < 8; i++) add(w / 8 - .008, g.h, .07, g.x0 + (i + .5) * w / 8, g.h / 2, 0, .34 + .05 * (i * 3 % 4)); add(w, g.h, .03, (g.x0 + g.x1) / 2, g.h / 2, 0, .1); for (const y of [.25, 1.15, g.h - .2]) for (const s of [-1, 1]) add(w, .13, .05, (g.x0 + g.x1) / 2, y, s * .06, .28); for (const s of [-1, 1]) { add(.05, .26, .04, -.1, 1.3, s * .1, .03, 'prop'); } slab.position.set(g.x, V.story.gate === 'up' ? g.hi : g.lo, g.z); slab.rotation.y = Math.atan2(g.nx, g.nz); scene.add(slab); };
-  const storyTick = dt => { if (dt >= 0 && !air && started) V.story.tick({ x: P.x, y: P.y + P.eye, z: P.z, yaw: P.yaw }); tagged.forEach(([m, t]) => m.visible = V.story.vis(t) && (t !== 'eyeL' || (P.x - C.x) * C.nz - (P.z - C.z) * C.nx < V.CX.eye.a[0])); const g = V.CX.E.gate, y = V.story.gate === 'up' ? g.hi : g.lo; slab.position.y += clamp(y - slab.position.y, -dt * 2.6, dt * 1.1); };
-  const gateHot = () => { const k = V.story.gateHot(P); if (!k) return null; const g = V.CX.E.gate, s = Math.sign((P.x - g.x) * g.nx + (P.z - g.z) * g.nz) || 1; if ((-Math.sin(P.yaw) * g.nx - Math.cos(P.yaw) * g.nz) * s > -.45) return null; const t = V.story.gate === 'up' ? '放下闸板' : '拉起闸板'; return k < 0 ? { t: '站在板下，闸板不动', no: 1 } : { t, go: () => { V.story.gate = V.story.gate === 'up' ? 'down' : 'up'; say(V.story.gate === 'up' ? '闸板升上来，楼上隔成两半，街面通了。' : '闸板落到街上，楼面通了，街面封死。'); } }; };
+  const tagged = [], slab = new THREE.Group(), mkSlab = () => { const g = V.CX.E.gate, w = g.x1 - g.x0, add = (sx, sy, sz, x, y, z, c, m = 'wood') => { const ge = grain(new THREE.BoxGeometry(sx, sy, sz), sx, sy); ge.setAttribute('color', new THREE.BufferAttribute(new Float32Array(ge.attributes.position.count * 3).fill(c * .75), 3)); ge.setAttribute('aE', new THREE.BufferAttribute(new Float32Array(ge.attributes.position.count * 2).map((_, i) => i % 2 ? 1 : .35), 2)); const q = new THREE.Mesh(ge, M[m]); q.position.set(x, y, z); slab.add(q); }; for (let i = 0; i < 8; i++) add(w / 8 - .008, g.h, .07, g.x0 + (i + .5) * w / 8, g.h / 2, 0, .34 + .05 * (i * 3 % 4)); add(w, g.h, .03, (g.x0 + g.x1) / 2, g.h / 2, 0, .1); for (const y of [.25, 1.15, g.h - .2]) for (const s of [-1, 1]) add(w, .13, .05, (g.x0 + g.x1) / 2, y, s * .06, .28); for (const s of [-1, 1]) { add(.05, .26, .04, -.1, 1.3, s * .1, .03, 'prop'); } slab.position.set(g.x, V.story.gate === 'up' ? g.hi : g.lo, g.z); slab.rotation.y = Math.atan2(g.nx, g.nz); scene.add(slab); mkLadder(); };
+  // 吊梯：与闸板同一根轴。收起时是楼上的一块地板，放下时分两节滑到底
+  const ladder = new THREE.Group(), lad = { t: 0, tilt: new THREE.Group(), low: new THREE.Group() }, mkLadder = () => { const E = V.CX.E, [a, b, c, d] = E.hole, w = d - c - .05, p = E.at(a, (c + d) / 2), l = b - a - .03, drop = E.L - E.foot, run = 1.45, add = (g, sx, sy, sz, x, y, z, k) => { const ge = grain(new THREE.BoxGeometry(sx, sy, sz), Math.max(sx, sz), sy); ge.setAttribute('color', new THREE.BufferAttribute(new Float32Array(ge.attributes.position.count * 3).fill(k), 3)); ge.setAttribute('aE', new THREE.BufferAttribute(new Float32Array(ge.attributes.position.count * 2).map((_, i) => i % 2 ? 1 : .35), 2)); const q = new THREE.Mesh(ge, M.wood); q.position.set(x, y, z); g.add(q); };
+    lad.a = Math.atan2(drop, run); lad.s = Math.hypot(drop, run) - l; ladder.position.set(p[0], E.L, p[1]); ladder.rotation.y = Math.atan2(E.nx, E.nz); ladder.add(lad.tilt); lad.tilt.add(lad.low);
+    for (let i = 0; i < 4; i++) add(lad.tilt, l, .03, w / 4 - .008, l / 2, -.015, -w / 2 + (i + .5) * w / 4, .36 + .04 * (i * 3 % 4)); for (const g of [lad.tilt, lad.low]) { const lo = g === lad.low; for (const s of [-1, 1]) add(g, l, .1, .05, l / 2, lo ? -.14 : -.08, s * (w / 2 - (lo ? .09 : .03)), .3); for (let i = 0; i < 7; i++) add(g, .15, .03, w - (lo ? .2 : .1), (i + .5) * l / 7, lo ? -.1 : .02, 0, lo ? .42 : .3); }
+    scene.add(ladder); };
+  const storyTick = dt => { if (dt >= 0 && !air && started) V.story.tick({ x: P.x, y: P.y + P.eye, z: P.z, yaw: P.yaw }); tagged.forEach(([m, t]) => m.visible = V.story.vis(t) && (t !== 'eyeL' || (P.x - C.x) * C.nz - (P.z - C.z) * C.nx < V.CX.eye.a[0])); const g = V.CX.E.gate, y = V.story.gate === 'up' ? g.hi : g.lo; slab.position.y += clamp(y - slab.position.y, -dt * 2.4, dt * 2.2); const L1 = V.story.gate === 'up' ? 0 : 1; lad.t += clamp(L1 - lad.t, -dt, dt); const e = smooth(0, 1, lad.t); lad.tilt.rotation.z = -lad.a * e; lad.low.position.x = lad.s * e; };
+  // 朝着它、中间没墙，才算“够得着”。(x, z) 是要碰的点，far 是最后留给墙厚的距离
+  const facing = (x, z, k = .4) => { const d = Math.hypot(x - P.x, z - P.z); return d < .35 || (-Math.sin(P.yaw) * (x - P.x) - Math.cos(P.yaw) * (z - P.z)) / d > k; };
+  const reach = (x, z, far = .45) => { const d = Math.hypot(x - P.x, z - P.z); let y = P.fy; for (let t = .1; t < d - far; t += .1) { const f = V.floorAt(mix(P.x, x, t / d), mix(P.z, z, t / d), y, .02); if (f === null) return false; y = f; } return true; };
+  const gateHot = () => { const h = V.story.gateHot(P); if (!h || !facing(h.x, h.z)) return null; const up = V.story.gate === 'up'; return h.no ? { t: '人在闸口，绳子拉不动', no: 1 } : { t: up ? '松绳，放下闸板' : '拉绳，升起闸板', go: () => { V.story.setGate(up ? 'down' : 'up'); ghost.knock([V.CX.E.gate.x, V.CX.E.gate.z, V.CX.E.L], up ? 1 : .2); say(up ? '闸板落下去封了街面，另一头的梯子跟着落到井台边。' : '闸板升上来隔断楼面，梯子跟着收回梁下。'); } }; };
   let hot = null; const act = $('act');
   const findHot = () => {
     const gh = gateHot(); if (gh) return gh;
-    for (const l of V.links) for (const [m, n, t] of l.oneway ? [[l.a, l.b, l.down]] : [[l.a, l.b, l.down], [l.b, l.a, l.up]]) if (Math.hypot(P.x - m[0], P.z - m[2]) < 1.2 && Math.abs(P.fy - m[1]) < .9) return { t, go: () => { P.x = n[0]; P.z = n[2]; P.y = P.fy = n[1]; } };
-    for (const d of V.doors) { if (d.open || Math.hypot(P.x - d.px, P.z - d.pz) > 1.7 || Math.abs(P.fy - d.y) > 1.2) continue; const ok = !d.side || doorLocal(d) * d.side > 0; return ok ? { t: '打开' + d.name, go: () => { d.open = true; say(d.name + '开了，以后两边都能走。'); } } : { t: '从里面闩着，这边打不开', no: 1 }; }
+    for (const l of V.links) for (const [m, n, t] of l.oneway ? [[l.a, l.b, l.down]] : [[l.a, l.b, l.down], [l.b, l.a, l.up]]) if (Math.hypot(P.x - m[0], P.z - m[2]) < 1.2 && Math.abs(P.fy - m[1]) < .9 && facing(m[0], m[2], .1) && reach(m[0], m[2])) return { t, go: () => { P.x = n[0]; P.z = n[2]; P.y = P.fy = n[1]; } };
+    for (const d of V.doors) { if (d.open || Math.hypot(P.x - d.px, P.z - d.pz) > 1.7 || Math.abs(P.fy - d.y) > 1.2 || !facing(d.px, d.pz) || !reach(d.px, d.pz, .5)) continue; const ok = !d.side || doorLocal(d) * d.side > 0; return ok ? { t: '打开' + d.name, go: () => { d.open = true; say(d.name + '开了，以后两边都能走。'); } } : { t: '从里面闩着，这边打不开', no: 1 }; }
     return null;
   };
   const use = () => { if (hot?.go) { step(); hot.go(); hot = null; } };
@@ -171,7 +180,7 @@
     const add = (x, z, a, tt) => { const r = { x, z, a, t: tt }; rec.push(r); print(r, rec.length); };
     const play = () => { st = 'play'; t = -.7; k = 0; };
     return {
-      get state() { return st; }, get rec() { return rec; }, get hush() { return hush; }, prints, knock: s => { ear(); thud({ x: s[0], z: s[1], w: 1, y: s[2] }, .85); },
+      get state() { return st; }, get rec() { return rec; }, get hush() { return hush; }, prints, knock: (s, w = 1) => { ear(); thud({ x: s[0], z: s[1], w, y: s[2] }, .85); },
       init: () => { scene.add(prints); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(dust.p, 3)); pts = new THREE.Points(g, new THREE.PointsMaterial({ color: 0x9d9a8c, size: .02, map: (() => { const c = document.createElement('canvas'); c.width = c.height = 16; const x = c.getContext('2d'), q = x.createRadialGradient(8, 8, 0, 8, 8, 8); q.addColorStop(0, '#fff'); q.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = q; x.fillRect(0, 0, 16, 16); return new THREE.CanvasTexture(c); })(), transparent: true, opacity: .7, depthWrite: false, fog: false })); pts.frustumCulled = false; pts.visible = false; scene.add(pts); },
       step: () => { if (st === 'rec' && on()) add(P.x, P.z, Math.atan2(-(P.x - ghost.lx), -(P.z - ghost.lz)), t); if (on()) thud({ x: P.x, z: P.z, w: 0 }, .3); },
       tick: dt => {
@@ -186,9 +195,6 @@
       demo: how => { rec = []; prints.clear(); let tt = 0; for (let i = 0; i < 9; i++) { tt += i === 5 ? 2.3 : .45 + .06 * (i % 3); add(br.x + .06 * Math.sin(i * 2), br.z + 2.9 - i * .72, 0, tt); } done(); if (how === 'prints') { st = 'done'; return go({ x: br.x, z: br.z + 3.4, y: L, yaw: 0, pitch: -.5 }); } go({ ...at('main', 63, 0, .75) }); play(); },
     };
   })();
-
-  // 院门巷口那块踏板：踩上去往下一沉，空响一声。它本来是一扇门，不提示
-  let onPlank = false, sink = 0, sv = 0; const plankTick = dt => { const s = V.story.spot.plank, o = V.story.vis('plank') && !auto && Math.abs(P.fy - s[2]) < .6 && Math.hypot(P.x - s[0], P.z - s[1]) < .62; if (o && !onPlank) { sv = -.75; ghost.knock(s); } onPlank = o; sv += (-160 * sink - 9 * sv) * dt; sink = clamp(sink + sv * dt, -.09, .03); };
 
   // ---------- 同比例平面 ----------
   const plan = () => {
@@ -212,10 +218,10 @@
       P.crouch += ((keys.c ? 1 : 0) - P.crouch) * Math.min(1, dt * 9); const v = (keys.shift ? 3.3 : 1.65) * (1 - .45 * P.crouch), ox = P.x, oz = P.z;
       if (auto) { autoS += dt * 1.25; if (autoS > endS + 7) { setAuto(false); say(VIEWS.find(v => v.n === '台上回望').t); } const q = lerpAt(autoS), a = lerpAt(autoS + 2.6); P.x = q.x; P.z = q.z; P.fy = V.walkY(P.x, P.z); for (const d of V.bars) if (Math.hypot(d.x - P.x, d.z - P.z) < 3 && d.big) d.open = true; const ty = autoS > endS - .4 ? Math.PI : Math.atan2(-(a.x - q.x), -(a.z - q.z)); let dy = ty - P.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); P.yaw += dy * Math.min(1, dt * 2.1); P.pitch += (.06 + .05 * Math.sin(now / 2600) - P.pitch) * dt; }
       else if (l > .05) { const s = Math.sin(P.yaw), c = Math.cos(P.yaw); move((-s * f + c * r) * v * dt, (-c * f - s * r) * v * dt); }
-      const moved = Math.hypot(P.x - ox, P.z - oz); P.bob += moved * 4.3; stepAcc += moved; if (stepAcc > .74) { stepAcc = 0; step(); ghost.step(); } ghost.tick(dt); plankTick(dt);
+      const moved = Math.hypot(P.x - ox, P.z - oz); P.bob += moved * 4.3; stepAcc += moved; if (stepAcc > .74) { stepAcc = 0; step(); ghost.step(); } ghost.tick(dt);
       P.y += (P.fy - P.y) * Math.min(1, dt * 9); doorTick(dt); storyTick(dt);
       const hr = G.headroom(P.x, P.z, P.fy), dk = G.indoor(P.x, P.y + 1.4, P.z), eye = Math.min(mix(1.6, .95, P.crouch), hr === null ? 9 : hr - .2); P.eye += (eye - P.eye) * Math.min(1, dt * 8); P.dark += ((hr !== null ? 1 : dk === null ? 0 : clamp(1.1 - dk * 1.8, 0, .6)) - P.dark) * Math.min(1, dt * (window.__snap ? 60 : 2.5)); flash.intensity = flashOn ? Math.max(MODES[mode].flash, P.dark * 15) : 0;
-      cam.position.set(P.x + Math.cos(P.yaw) * Math.sin(P.bob / 2) * .012, P.y + P.eye + Math.sin(P.bob) * .022 + sink, P.z); cam.rotation.set(P.pitch + sink * 1.6 + .003 * Math.sin(now / 1700), P.yaw, .004 * Math.sin(P.bob / 2) + .003 * Math.sin(now / 2300));
+      cam.position.set(P.x + Math.cos(P.yaw) * Math.sin(P.bob / 2) * .012, P.y + P.eye + Math.sin(P.bob) * .022, P.z); cam.rotation.set(P.pitch + .003 * Math.sin(now / 1700), P.yaw, .004 * Math.sin(P.bob / 2) + .003 * Math.sin(now / 2300));
       // 雾是关卡工具：两处远眺变薄，屋里几乎没有，巷子里封死
       const se = Math.hypot(P.x - V.stage.x, P.z - V.stage.z), base = MODES[mode].den, want = base * Math.min(mix(.42, 1, smooth(3.4, 7, se)), mix(.62, 1, smooth(-4, -14, P.z)));
       scene.fog.density += (want - scene.fog.density) * Math.min(1, dt * (window.__snap ? 60 : 1.4));
@@ -224,14 +230,14 @@
     const gl = G.glow, tvf = .6 + .4 * Math.sin(now * .013) * Math.sin(now * .0071) + .25 * (Math.sin(now * .037) > .7);
     gl.forEach(g => { g.d = Math.hypot(g.p[0] - cam.position.x, g.p[1] - cam.position.y, g.p[2] - cam.position.z); g.o = g.d * (g.pr || 1) + (g.tag && !V.story.vis(g.tag) ? 99 : 0); }); const so = gl.slice().sort((a, b) => a.o - b.o), gm = MODES[air ? 'air' : mode].glow;
     pts.forEach((p, i) => { const g = so[i]; if (!g) return; p.position.set(...g.p); p.color.set(g.c); p.distance = g.r; p.intensity = g.i * gm * 1.6 * (g.tv ? tvf * 2.4 : 1) * smooth(24, 14, g.d); });
-    halos.forEach((h, i) => { h.quaternion.copy(cam.quaternion); h.material.opacity = (air ? .25 : mode === 'night' ? .32 : .16) * smooth(26, 9, gl[i].d) * (gl[i].tv ? tvf * .8 : 1); });
+    halos.forEach((h, i) => { h.quaternion.copy(cam.quaternion); h.material.opacity = (air ? .25 : mode === 'night' ? .32 : .16) * smooth(26, 9, gl[i].d) * (gl[i].tv ? tvf * .8 : 1) * (gl[i].tag && !V.story.vis(gl[i].tag) ? 0 : 1); });
     if (M.tv) M.tv.color.setRGB(.55 * tvf, .75 * tvf, 1.1 * tvf);
     renderer.setRenderTarget(rt); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.render(ps, pc);
     if (started && !document.hidden) { perf += dt; pn++; if (perf > 3) { const ms = perf / pn; if (ms > .034 && scale > .55) { scale *= .8; size(); } perf = pn = 0; } }
   };
 
   // ---------- 控件 ----------
-  const setAuto = v => { auto = v; $('auto').setAttribute('aria-pressed', v); if (v) { V.story.gate = 'up'; let m = 1e9; route.forEach(q => { const d = Math.hypot(q.x - P.x, q.z - P.z); if (d < m) { m = d; autoS = q.s; } }); if (m > 3 || autoS > endS - 3) autoS = 1.5; } };
+  const setAuto = v => { auto = v; $('auto').setAttribute('aria-pressed', v); if (v) { V.story.setGate('up'); let m = 1e9; route.forEach(q => { const d = Math.hypot(q.x - P.x, q.z - P.z); if (d < m) { m = d; autoS = q.s; } }); if (m > 3 || autoS > endS - 3) autoS = 1.5; } };
   const setAir = v => { air = v; $('air').setAttribute('aria-pressed', v); red.visible = !v && red.visible; if (v) say('拖动旋转，滚轮拉远拉近。注意看屋顶：没有两栋是对齐的。'); apply(); };
   const setMode = m => { mode = m; $('mode').textContent = m === 'dawn' ? '入夜' : '回到雾晨'; apply(); };
   const setPlan = v => { $('planbox').hidden = !v; $('planb').setAttribute('aria-pressed', v); if (v) { document.exitPointerLock?.(); plan(); } };

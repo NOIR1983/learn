@@ -49,6 +49,8 @@ const G = {};
     gate: { wall: 'plaster', tint: [1.22, 1.22, 1.16], low: 'stone', up: -.1, house: 'plaster', ht: [1.2, 1.2, 1.14] },
     dead: { wall: 'earth', tint: [.5, .47, .44], low: 'stone', up: -.2, house: 'earth', ht: [.52, .49, .46] },
     back: { wall: 'brick', tint: [.62, .7, .74], low: 'stone', up: -.2, house: 'brick', ht: [.62, .7, .74], uv: 2.5 },
+    court: { wall: 'brick', tint: [.8, .86, .88], low: 'stone', up: -.2, house: 'brick', ht: [.8, .86, .88], uv: 2.5 },
+    altar: { wall: 'stone', tint: [.8, .9, .8], low: 'stone', up: 2, house: 'stone', ht: [.8, .9, .8] },
     exit: { wall: 'wood', tint: [.6, .55, .5], low: 'stone', up: -.3, house: 'wood', ht: [.6, .55, .5], uv: 1.4 },
   };
   const zoneOf = q => { if (q.yard) return { well: 'well', tree: 'high', stage: 'top', grain: 'ditch' }[q.yard] || 'top'; if (q.lane !== 'main') return q.lane === 'hole' ? 'dead' : q.lane; const s = q.s; return s < 29 ? 'lower' : s < 45 ? 'well' : s < 72 ? 'wide' : s < 101 ? 'upper' : 'top'; };
@@ -114,14 +116,14 @@ const G = {};
     const prof = z => { const t = Math.abs(z) / D, rh = b.pitch * D; return rh * Math.max(0, 1 - 1.28 * t + .28 * t * t); };
     b.pitch = rr(.52, .66);
     const sides = [[W, D, 1, 0, w, 0], [W, -D, 0, -1, d, 1], [-W, -D, -1, 0, w, 0], [-W, D, 0, 1, d, 1]];   // 起点与走向
-    const dr = b.open ? [-.55, .55, 0, 2.05] : null;
+    const hm = b.home, dr = b.open ? [-.55, .55, 0, 2.05] : hm ? [hm.dx - hm.w / 2, hm.dx + hm.w / 2, hm.dy, hm.dy + hm.h] : null;
     const wallSide = (idx, k, y0, y1, gable, out, tint) => {
       const [sx, sz, , , len] = sides[idx];
       const pos = (u) => { const A = W + out, C = D + out, e = u * 2 - 1; return idx === 0 ? [A * e, C] : idx === 1 ? [A, -C * e] : idx === 2 ? [-A * e, -C] : [-A, C * e]; };
       let nu = Math.ceil(len / .8), us = null;
-      if (dr && idx === 0) { us = [0, .25, (dr[0] + W) / w, .5, (dr[1] + W) / w, .8, 1]; nu = 6; }
+      if (hm && idx === 0) { us = [0, (dr[0] + W) / w / 2, (dr[0] + W) / w, (dr[1] + W) / w, (1 + (dr[1] + W) / w) / 2, 1]; nu = 5; } else if (dr && idx === 0) { us = [0, .25, (dr[0] + W) / w, .5, (dr[1] + W) / w, .8, 1]; nu = 6; }
       const nv = Math.max(1, Math.ceil((y1 - y0) / .7)), g = u => us ? us[Math.round(u * nu)] : u;
-      surf(k, nu, nv + (gable ? 2 : 0), (u, v) => { const [x, z] = pos(g(u)); const vv = v * (nv + (gable ? 2 : 0)); let y = vv <= nv ? mix(y0, y1, vv / nv) : y1 + (vv - nv) / 2 * prof(z); const bt = Math.max(0, .1 - y * .02); return [x * (1 + bt / W), y, z * (1 + bt / D)]; }, (u, v, q) => [((idx % 2) ? q[2] : q[0]) / (k === 'stone' ? 2.2 : 3 / (sk && k === sk.house && sk.uv || 1)) + sd, q[1] / (k === 'stone' ? 2.2 : 3 / (sk && k === sk.house && sk.uv || 1))], tint, xf, dr && idx === 0 ? (u, v) => { const a = -W + mix(us[Math.floor(u * nu)], us[Math.ceil(u * nu)], .5) * w, y = mix(y0, y1, v); return a > dr[0] && a < dr[1] && y < dr[3]; } : b.east && idx === 1 ? (u, v) => -D * (u * 2 - 1) > -.75 && mix(y0, y1, v) < 3 : null);
+      surf(k, nu, nv + (gable ? 2 : 0), (u, v) => { const [x, z] = pos(g(u)); const vv = v * (nv + (gable ? 2 : 0)); let y = vv <= nv ? mix(y0, y1, vv / nv) : y1 + (vv - nv) / 2 * prof(z); const bt = Math.max(0, .1 - y * .02); return [x * (1 + bt / W), y, z * (1 + bt / D)]; }, (u, v, q) => [((idx % 2) ? q[2] : q[0]) / (k === 'stone' ? 2.2 : 3 / (sk && k === sk.house && sk.uv || 1)) + sd, q[1] / (k === 'stone' ? 2.2 : 3 / (sk && k === sk.house && sk.uv || 1))], tint, xf, dr && idx === 0 ? (u, v) => { const a = -W + mix(us[Math.floor(u * nu)], us[Math.ceil(u * nu)], .5) * w, y = mix(y0, y1, v); return a > dr[0] && a < dr[1] && y < dr[3] && y > dr[2]; } : b.east && idx === 1 ? (u, v) => -D * (u * 2 - 1) > -.75 && mix(y0, y1, v) < 3 : null);
     };
     if (kind === 'stage') {
       // 戏台：全村唯一正面朝你、门户大开的建筑
@@ -174,8 +176,9 @@ const G = {};
     }
     // 门：永远开在人站的那层巷面上
     if (!b.infill && !b.open && !b.tower) {
-      const d0 = w > 4.4 ? rr(-W * .45, W * .45) : 0, dx = clearDoor(b, d0), q = xf(dx, 0, D + .5), dy = clamp(laneY(q[0], q[2]) - b.y, -1.5, 1.6) + .06, dh = Math.min(rr(1.75, 2.0), h - dy - .3), a = rr(.95, 1.25), z = D + .21;
-      if (dh > 1.4) {
+      const d0 = w > 4.4 ? rr(-W * .45, W * .45) : 0, dx = hm ? (clearDoor(b, d0), hm.dx) : clearDoor(b, d0), q = xf(dx, 0, D + .5), dy = clamp(laneY(q[0], q[2]) - b.y, -1.5, 1.6) + .06, dh = Math.min(rr(1.75, 2.0), h - dy - .3), a = rr(.95, 1.25), z = D + .21;
+      if (hm) { b.door = [hm.dx, hm.dy]; for (let i = 0; i < 4; i++) rnd(); }   // 三户的门洞、门板由 depth.js 画
+      else if (dh > 1.4) {
         b.door = [dx, dy];
         quad('dark', [dx - a / 2, dy, z], [dx + a / 2, dy, z], [dx + a / 2, dy + dh, z], [dx - a / 2, dy + dh, z], [1, 1, 1], xf);
         const f = [.46, .39, .33]; for (const s of [-1, 1]) box('wood', dx + s * (a / 2 + .06), dy + dh / 2, z, .15, dh + .1, .16, f, xf);
