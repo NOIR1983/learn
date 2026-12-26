@@ -107,8 +107,8 @@ def rubble(seed, wide=2.6):                                # 干砌毛石的排�
 
 def stone():                                               # 毛石墙：2.6 米宽。石面颗粒取自实拍崖岩，每块取自不同地方
     e, (a1, a2, a3, a4), (mx, my) = rubble(231); c, n, a = load('rock_face_04', 'diff'), load('rock_face_04', 'nor'), load('rock_face_04', 'arm'); L0 = lum(c); L = np.clip(L0 / blur(L0, 110), .4, 1.42); y, x = np.mgrid[0:N, 0:N]; I = ((y + (a2 * 7919).astype(int)) % N, (x + (a1 * 9973).astype(int)) % N); L, n = L[I], n[I]
-    top = sm(-.0015, .0045, e); dome = np.clip(e / .075, 0, 1) ** .5; tone = .66 + .62 * a3 + (a4 - .5) * .5 * np.clip(my / .2, -1, 1) * .5; warm = (a1 * 7.3 % 1)[..., None]; hue = mixv(np.array([.93, 1, 1.09], np.float32) * np.ones((N, N, 3), np.float32), np.broadcast_to(np.array([1.12, 1, .8], np.float32), (N, N, 3)), warm[..., 0]); blot = 1 + .13 * noise(300, 300, 238, 4)
-    face = (tone * blot * L * (.86 + .18 * dome))[..., None] * hue; jo = (.33 + .1 * noise(24, 24, 239, 4)).clip(.14, .6)[..., None] * np.array([1.06, 1, .84], np.float32); col = mixv(jo, face, top).clip(.05, 3)
+    top = sm(-.0015, .0045, e); dome = np.clip(e / .075, 0, 1) ** .5; tone = .56 + .84 * a3 + (a4 - .5) * .5 * np.clip(my / .2, -1, 1) * .5; warm = (a1 * 7.3 % 1)[..., None]; hue = mixv(np.array([.93, 1, 1.09], np.float32) * np.ones((N, N, 3), np.float32), np.broadcast_to(np.array([1.12, 1, .8], np.float32), (N, N, 3)), warm[..., 0]); blot = 1 + .13 * noise(300, 300, 238, 4)
+    face = (tone * blot * L * (.76 + .3 * dome))[..., None] * hue; jo = (.24 + .09 * noise(24, 24, 239, 4)).clip(.1, .5)[..., None] * np.array([1.06, 1, .84], np.float32); col = mixv(jo, face, top).clip(.05, 3)
     h = 11 * dome * top + 5 * top + ((a2 - .5) * mx + (a4 - .5) * my) * 60 * top + 2.4 * noise(24, 24, 240, 3) * (1 - top); nn = nadd(n * np.stack([1.05 * top, 1.05 * top, np.ones_like(top)], -1), nor_of(blur(h.astype(np.float32), 2.4), .85))
     return grade(col, (108, 106, 98), .85, 1.0), nn, np.clip(.45 + .55 * sm(-.004, .014, e), 0, 1), np.clip(.74 + .18 * (1 - top) + .12 * (a[..., 1] - .5), 0, 1), None
 
