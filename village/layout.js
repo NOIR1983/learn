@@ -361,7 +361,7 @@ const V = {};
   });
   homes.forEach((q, i) => { const F = { ...frame(q.x, -q.z, Math.atan2(q.nx, q.nz) * 180 / Math.PI) }; q.at = F.at; q.v = vol(F, -.6, .6, -.95, .75, q.y, q.y - .06, { ease: .6, tag: 'niche' }); });
   // 条凳四排两列，前后两条一对，门板顺着人躺的方向搁上去。三对有板，离进场口最近那对空着
-  const Yd = YARDS[2], fan = [[-3.18, -73.52, 5.13], [2.52, -74.36, 1.67], [-1.26, -74.38, 4.77], [3.24, -72.77, 1.57]].map(([x, z, g]) => ({ x, z, ux: Math.sin(g), uz: Math.cos(g) })),      // 四副凳从祠堂大门里看出去错成一把扇子，前一副不挡后一副，一眼数得出条数；左右两边当中让出两米多
+  const Yd = YARDS[2], fan = [[-3.6, -72.72, 4.31], [1.53, -72.82, 1.86], [-2.68, -74.33, 4.89], [3.3, -73.9, 3.75]].map(([x, z, g]) => ({ x, z, ux: Math.sin(g), uz: Math.cos(g) })),      // 四副凳从祠堂大门里看出去错成一把扇子，前一副不挡后一副，一眼数得出条数；左右两边当中让出两米多
     benches = [[0, 1], [1, 1], [0, -1], [1, -1], [2, 1], [3, 1], [2, -1], [3, -1]].map(([i, e]) => { const f = fan[i]; return [f.x + f.ux * .6 * e, f.z + f.uz * .6 * e, Math.atan2(-f.ux, -f.uz)]; }),
     boards = [{ x: 4.4, z: Yd.z - 3.02, a: 0 }, ...[fan[2], fan[0]].map(f => ({ x: f.x, z: f.z, ux: f.ux, uz: f.uz, a: Math.atan2(f.ux, -f.uz) }))].map(q => ({ ...q, y: Yd.h + .5 })), bare = { x: fan[3].x, z: fan[3].z, y: Yd.h + .5 };
   boards.forEach((q, i) => { for (const o of [-.5, 0, .5]) obst.push({ x: q.x + (i ? q.ux : 1) * o, z: q.z + (i ? q.uz : 0) * o, y: Yd.h, r: .3, tag: 'doorBench' + (i + 1) }); });
@@ -506,7 +506,7 @@ const V = {};
       const b = R.b, D = b.d / 2, [dx, dy, a, dh] = dw, s = '前', f = o.d ?? .7, p = R.F.at(dx, D + f + .25), y = laneY(...p); R.ops.push({ s, c: dx, w: a - .04, y0: R.L, y1: b.y + dy + dh, kind: 'door' }); cuts[R.id].push({ s, c: dx, w: a, y0: Math.min(0, dy) - .3, y1: dy + dh });
       const v = put3(R, dx - .6, dx + .6, R.z1 - .55, D + f + .55, R.L, y, { ease: .75, way: 1 }); if (f > .9) { R.porch = { dx, d: f, w: 1.5, y0: R.L, y1: y }; } carve.push({ F: R.F, x0: dx - .72, x1: dx + .72, z0: D + .1, z1: D + f + .35, y: Math.min(R.L, b.y + dy, y), wall: 1 });
       R.dw = dw; return door(id, name, v, side, { F: R.F, lx: dx, lz: D + .1, y: b.y + dy, w: a - .06, h: dh - .02, flip: 1, turn: 1.5, inw: side ? 0 : 1, room: R.id, ...o.door }); };
-    const win = (R, s, c, w, y0, y1, o = {}) => { R.ops.push({ s, c, w, y0, y1, kind: 'win', ...o }); (cuts[R.id] ||= []).push({ s, c, w, y0: y0 - R.b.y, y1: y1 - R.b.y, win: 1 }); };
+    const win = (R, s, c, w, y0, y1, o = {}) => { R.ops.push({ s, c, w, y0, y1, kind: 'win', ...o }); (cuts[R.id] ||= []).push({ s, c, w, y0: y0 - R.b.y, y1: y1 - R.b.y, win: 1 }); if (o.skew) cuts[R.id].at(-1).c += o.skew; };      // skew 窗洞斜着开：外口比里口偏过去这么多
     // 过道：从 a 的一面墙笔直穿到 b 的一面墙。两栋房子不平行，b 那头的洞口按交线算
     const link = (a, sa, c, b, sb, y0, y1, o = {}) => {
       const w = o.w || 1, q = SD[sa], n = SD[sb], hit = t => { const p = onWall(a, sa, t), P = a.F.at(...p), Q = a.F.at(p[0] + q[0], p[1] + q[1]), loc = (X, Z) => { const dx = X - b.F.x, dz = Z - b.F.z; return [dx * b.F.nz - dz * b.F.nx, dx * b.F.nx + dz * b.F.nz]; }, A = loc(...P), Bq = loc(...Q), i = n[0] ? 0 : 1, wall = i ? (n[1] > 0 ? b.z1 : b.z0) : (n[0] > 0 ? b.x1 : b.x0), k = (wall - A[i]) / (Bq[i] - A[i]); return { k, t: A[1 - i] + (Bq[1 - i] - A[1 - i]) * k, P, E: b.F.at(...(i ? [A[0] + (Bq[0] - A[0]) * k, wall] : [wall, A[1] + (Bq[1] - A[1]) * k])) }; };
@@ -529,7 +529,7 @@ const V = {};
       stair(r44, -2.045, -.62, -1.265, -.27, l3, r44.L, 'x'); link(r44, '左', -.767, r43, '右', l3, l3, { in: -.02 });
       stair(r42, -.15, 1.595, -1.305, -.305, r42.L, l3, 'x'); link(r42, '右', -.805, r43, '左', l3, l3, { in: -.02 });
       const g = link(CW, '右', 1.2, r43, '后', CX.C.L1, l3, {}); g.v.way = 1; door('灶间门', '灶间通大屋的门', g.v, 1, { F: CX.C, lx: 5.02, lz: 1.2, y: CX.C.L1, axis: 'x', w: .94, h: 1.88, turn: 1.5, bolt: 1, room: 43 }); link(CW, '右', .19, r43, '后', CX.C.L1 + 1.0, l3 + 1.0, { win: 1, w: .74, h: .75, bars: 1 });
-      win(r42, '前', -1.13, .8, r42.L + .3, r42.L + 1.3, { bars: 1 });
+      win(r42, '前', -1.05, .9, r42.L + .3, r42.L + 1.3, { bars: 1, skew: -.35 });      // 隘门下侧隔着栅、穿过牛栏和门洞，正望到灶间尽头灶王龛里那点火
       prop(r43, '灶台', .62, 1.45, 1.3, .85, .85); prop(r43, '方桌', -.95, 1.45, .75, .75, .76); prop(r44, '供桌', 1.5, -1.0, 1.0, .45, .95); prop(r44, '长凳', -1.2, .95, 1.2, .28, .45); prop(r42, '石槽', -1.15, .75, .75, .5, .5); prop(r42, '牛桩', -1.2, -.2, .16, .16, 1.1);
       lamp(r43, '灶火', .4, .85, l3 + .45, { c: 0xe0823c, i: 3.2, r: 4.5 }); lamp(r44, '油灯', 1.5, -.95, r44.L + 1.25, { c: 0xd8964e, i: 2, r: 4 }); lamp(r42, '窗光', -1.13, 1.1, r42.L + 1.0, { c: 0x9fb4b8, i: 1.3, r: 3.5 }); }
     // 三连屋：18 堂屋 → 17 灶间 → 16 阁楼（半层，前头空着）→ 下梯 → 16 底层 → 村口主巷

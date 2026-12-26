@@ -66,7 +66,7 @@ namespace WuCun.EditorTools
             var eye = Child(player, "Eye"); eye.transform.localPosition = Vector3.up * 1.6f; var cam = eye.AddComponent<Camera>(); cam.nearClipPlane = .03f; cam.farClipPlane = 900f; cam.fieldOfView = 68f; cam.clearFlags = CameraClearFlags.SolidColor;
             player.AddComponent<VillageWalker>().eye = cam;
             var sl = BuildSlab(root, L.slab, ax, nodes); BuildStory(root, L.story, ax, nodes, byId, player.transform, cam, sl, cond);
-            BuildScares(root, L.scares, ax, byId, player.transform, cam); var fogc = new Color(.40f, .43f, .42f); cam.backgroundColor = fogc;
+            BuildScares(root, L.scares, ax, byId, player.transform, cam); BuildBugs(root, L.bugs, ax, player.transform, cam); var fogc = new Color(.40f, .43f, .42f); cam.backgroundColor = fogc;
             RenderSettings.fog = true; RenderSettings.fogMode = FogMode.ExponentialSquared; RenderSettings.fogColor = fogc; RenderSettings.fogDensity = .06f;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight; RenderSettings.ambientSkyColor = new Color(.42f, .46f, .47f); RenderSettings.ambientEquatorColor = new Color(.24f, .26f, .25f); RenderSettings.ambientGroundColor = new Color(.10f, .10f, .09f);
             var fog = root.AddComponent<VillageFog>(); fog.player = player.transform; var zs = new List<VillageFog.Zone>();
@@ -143,6 +143,18 @@ namespace WuCun.EditorTools
                 l.Add(new VillageScare.Spot { id = s.id, name = s.name, at = ax.To(s.at.x, s.at.y, s.at.z), face = ax.To(s.face.x, s.face.y, s.face.z), radius = s.radius, arm = s.arm, dwell = s.dwell, delay = s.delay, needs = s.needs, door = d, sound = au });
             }
             sc.spots = l.ToArray();
+        }
+
+        static void BuildBugs(GameObject root, VillageLayout.Bugs q, VillageAxes ax, Transform player, Camera cam)
+        {
+            if (q == null || q.spots == null) return; var go = Child(root, "虫子"); var vb = go.AddComponent<VillageBugs>(); vb.player = player; vb.eye = cam; vb.story = root.GetComponent<VillageStory>(); vb.near = q.near; vb.fade = q.fade; var l = new List<VillageBugs.Spot>();
+            System.Func<VillageLayout.Pt, Vector3> to = p => ax.To(p.x, p.y, p.z); System.Func<VillageLayout.Pt[], Vector3[]> all = a => { if (a == null) return new Vector3[0]; var r = new Vector3[a.Length]; for (int i = 0; i < r.Length; i++) r[i] = to(a[i]); return r; };
+            foreach (var s in q.spots) l.Add(new VillageBugs.Spot { id = s.id, name = s.name, kind = s.kind, phase = s.phase, count = s.count, flushMin = s.flushMin, flushMax = s.flushMax, size = s.size, far = s.far, trigger = s.trigger, everyMin = s.everyMin, everyMax = s.everyMax, sound = s.sound, center = to(s.center), box = new Vector3(s.box.x, s.box.y, s.box.z), land = all(s.land), through = all(s.through) });
+            vb.spots = l.ToArray(); var cs = new List<VillageBugs.Cricket>();
+            if (q.crickets != null) foreach (var c in q.crickets) { var o = Child(go, "蟋蟀_" + cs.Count); o.transform.localPosition = to(c.at); var au = o.AddComponent<AudioSource>(); au.playOnAwake = false; au.loop = true; au.spatialBlend = 1f; au.minDistance = 9f; cs.Add(new VillageBugs.Cricket { source = au, stop = ax.To(0f, 0f, c.stopZ) }); }
+            vb.crickets = cs.ToArray(); vb.inward = ax.To(0f, 0f, -1f);
+            // 臭渍只放空节点，尺寸在缩放里，贴花由本机做
+            if (q.stains != null) foreach (var s in q.stains) { var o = Child(go, "臭渍_" + s.spot); o.transform.localPosition = to(s.center); o.transform.localScale = new Vector3(s.size.x, Mathf.Max(.02f, s.size.y), s.size.z); }
         }
 
         static VillageStory.Area ToArea(VillageLayout.Area q, VillageAxes ax) { if (q == null) return new VillageStory.Area(); return new VillageStory.Area { center = ax.To(q.x, 0f, q.z), side = ax.To(q.fz, 0f, -q.fx) * (q.width * .5f), fwd = ax.To(q.fx, 0f, q.fz) * (q.depth * .5f), y0 = q.y0, y1 = q.y1 }; }

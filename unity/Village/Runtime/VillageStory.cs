@@ -108,7 +108,10 @@ namespace WuCun
             return true;
         }
 
-        bool IsDone(string id) { foreach (var g in groups) if (g.id == id) return g.done; return false; }
+        /// 绳全松了没有；一个点眼下看不看得见。虫子换场要用
+        public bool Slack { get { bool any = false; foreach (var g in groups) if (g.id == "rope" || g.id.StartsWith("rope:")) { if (!g.done) return false; any = true; } return any; } }
+        public bool Unseen(Vector3 local) { return Hidden(transform.TransformPoint(local), false); }
+        public bool IsDone(string id) { foreach (var g in groups) if (g.id == id) return g.done; return false; }
 
         /// 七米以内一律算看得见；三十米以外（雾里）、视野之外、隔着墙，算看不见。
         bool Hidden(Vector3 t, bool behind)

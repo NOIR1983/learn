@@ -30,7 +30,7 @@
         for (const o of ops) {
           const l = o.c - o.w / 2, r = o.c + o.w / 2; if (o.kind !== 'home') { bar(s, o.c, o.y1 + .08, o.w + .36, .17, .04); if (o.kind !== 'win') for (const t of [l - .05, r + .05]) bar(s, t, (o.y0 + o.y1) / 2, .1, o.y1 - o.y0, .04); }
           if (o.link || o.kind === 'home') { if (o.kind === 'home') { light.push([...(p => [p[0], o.y0 + 1.2, p[2]])(xf(...pt(s, o.c, 0))), .2]); } continue; }
-          const dr = o.kind === 'door', D = dr ? .38 + .24 : .6, yo = dr ? R.b.y + R.dw[1] : o.y0, c = [.46, .4, .35], P = (t, y, k) => pt(s, t, y, k * D), m = dr ? R.mat : 'wood', q = [[l, o.y0, l, o.y1], [r, o.y1, r, o.y0], [l, o.y1, r, o.y1], [r, o.y0, l, o.y0]];
+          const dr = o.kind === 'door', D = dr ? .38 + .24 : .6, yo = dr ? R.b.y + R.dw[1] : o.y0, c = [.46, .4, .35], P = (t, y, k) => pt(s, t + (o.skew || 0) * k, y, k * D), m = dr ? R.mat : 'wood', q = [[l, o.y0, l, o.y1], [r, o.y1, r, o.y0], [l, o.y1, r, o.y1], [r, o.y0, l, o.y0]];
           for (const [t0, a0, t1, a1] of q) { const oy = y => y === o.y0 ? yo : y; two(t0 !== t1 && a0 === o.y0 ? dr ? 'pave' : 'wood' : m, P(t0, a0, 0), P(t0, oy(a0), 1), P(t1, oy(a1), 1), P(t1, a1, 0), c, xf, (u, v) => [u * .3, v * .4]); }
           const w = xf(...pt(s, o.c, 0)); light.push([w[0], (o.y0 + o.y1) / 2, w[2], dr ? .28 : .42]);
           if (o.bars) { const n = Math.round(o.w / .13); for (let i = 1; i < n; i++) bar(s, l + i * o.w / n, (o.y0 + o.y1) / 2, .04, o.y1 - o.y0, .3, WD, .04); }

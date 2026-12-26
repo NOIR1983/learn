@@ -6,12 +6,16 @@ namespace WuCun
     /// layout.json 的数据结构。坐标是右手系，换算到 Unity 用 VillageAxes。
     [Serializable] public class VillageLayout
     {
-        public int version; public Spawn spawn; public LanePoint[] approach, ford; public Scares scares; public Lane[] lanes; public Yard[] yards; public House[] houses;
+        public int version; public Spawn spawn; public LanePoint[] approach, ford; public Scares scares; public Bugs bugs; public Lane[] lanes; public Yard[] yards; public House[] houses;
         public House[] overpasses; public View[] views; public Lamp[] lights; public Zone[] fogZones; public Pt[] redSpots; public Floor[] floors; public Door[] doors; public Link[] links; public Slab slab; public Story story; public Node[] nodes; public Interior[] interiors;
         [Serializable] public class Spawn { public float x, y, z, fx, fz; }
         /// 含义见 VillageScare.Spot
         [Serializable] public class ScareSpot { public string id, name, door; public Pt at, face, source; public float radius, arm, dwell, delay; public int needs; }
         [Serializable] public class Scares { public string[] sets; public ScareSpot[] spots; }
+        [Serializable] public class BugSpot { public string id, name, kind, phase; public int count, flushMin, flushMax; public float size, far, trigger, everyMin, everyMax; public bool sound; public Pt center, box; public Pt[] land, through; }
+        [Serializable] public class Stain { public string spot; public Pt center, size; }
+        [Serializable] public class Cricket { public Pt at; public float stopZ, freq, gap; public int pulses; }
+        [Serializable] public class Bugs { public int max; public float fade, near; public BugSpot[] spots; public Stain[] stains; public Cricket[] crickets; }
         [Serializable] public class Pt { public float x, y, z; }
         [Serializable] public class LanePoint { public float x, y, z, width; public string surface; }
         [Serializable] public class Lane { public string id, name, tier; public float length; public LanePoint[] points; }

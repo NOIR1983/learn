@@ -5,7 +5,7 @@ const { chromium } = require('playwright'), fs = require('fs'), path = require('
   const root = path.join(__dirname, '..'), b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: 64, height: 64 } });
   p.on('pageerror', e => { console.error(e); process.exitCode = 1; });
   await p.addInitScript(() => { window.__LOW = 1; });
-  await p.goto('file://' + path.join(root, 'village/index.html')); await p.waitForFunction(() => window.__ready, null, { timeout: 60000 });
+  await p.goto('file://' + path.join(root, 'village/index.html')); await p.waitForFunction(() => window.__ready, null, { timeout: 400000 });
   const out = await p.evaluate(() => {
     window.__freeze = 1; V.story.set(0); const G = __dbg.G, R = (v, n = 3) => +v.toFixed(n), skip = new Set(['bamboo', 'grass', 'vine', 'paper']);
     const parts = {}, chunks = []; let bytes = 0; const g = { asset: { version: '2.0', generator: 'village export' }, scene: 0, scenes: [{ nodes: [] }], nodes: [], meshes: [], materials: [], accessors: [], bufferViews: [], buffers: [] };
@@ -105,6 +105,8 @@ const { chromium } = require('playwright'), fs = require('fs'), path = require('
           { id: 'c', name: '丧路野雉', at: p([h.x, h.y, h.z]), radius: .9, arm: 1.6, dwell: 0, needs: 0, door: '', face: p(S.at.base), source: p(S.at.base), delay: 0 },
           { id: 'd', name: '顶门穿堂风', at: p([d[0], C.L2, d[1]]), radius: 3, arm: 0, dwell: 0, needs: 0, door: '大屋顶门', face: p([d[0], C.L2, d[1]]), source: p([s[0], C.L0 + 1.4, s[1]]), delay: .95 },
           { id: 'e', name: '松绳落瓦', at: p([m.x, m.y, m.z]), radius: 1.5, arm: 2.4, dwell: 0, needs: 3, door: '', face: p([m.x, m.y, m.z]), source: p(S.at.land), delay: .95 }] }; })(),
+      // 虫子：phase climb 上山、after 松绳后看不见时才出、always 一直在、lamp 跟着岔路口亮着的灯；land 落点，through 进出栅缝的两点，trigger 米内惊起 flush 只再落回。怎么飞照 village/bugs.js
+      bugs: (B => { const p = q => ({ x: q[0], y: q[1], z: q[2] }), s = B.spec(); return { max: s.max, fade: s.fade, near: s.near, spots: s.spots.map(g => ({ ...g, center: p(g.center), box: p(g.box), flushMin: g.flush[0], flushMax: g.flush[1], flush: undefined, land: g.land.map(p), through: g.through.map(p), everyMin: g.every[0], everyMax: g.every[1], every: undefined })), stains: s.stains.map(q => ({ spot: q.spot, center: p(q.center), size: p(q.size) })), crickets: s.crickets.map(c => ({ ...c, at: p(c.at) })) }; })(__dbg.bugs),
       redSpots: __dbg.SPOTS.map(q => ({ x: R(q.x), y: R(q.y), z: R(q.z) })) };
     return { glb: btoa(s), layout: L, note: { 没有几何也没有灯的标签: rules.tags.filter(t => !parts['ST_' + t] && !G.glow.some(q => q.tag === t)), 认不出规则_从不露面: rules.tags.filter(t => { const r = rules.of(t); return !r.groups.length && !r.table[0]; }), 牵扯太多组: rules.wide, 规则对不上: rules.off, 只在网页里有的贴纸花草: [...new Set(Object.keys(G.geo).filter(k => k.includes('@') && skip.has(k.split('@')[0])))] }, names: g.nodes.map(n => n.name), stats: { nodes: g.nodes.length, tris: g.accessors.filter(a => a.type === 'SCALAR').reduce((s, a) => s + a.count / 3, 0), mb: tot / 1e6 } };
   });
