@@ -73,7 +73,15 @@
   };
   const straw = () => {
     // 泥路：茅草压墙头，墙后和坪边一垛垛稻草
-    const st = (u, v) => { const g = .7 + .5 * noise(u * 40, v * 6); return [1.35 * g, 1.1 * g, .62 * g]; }, stack = (x, z, y, R, hh) => { const p = [[.82, 0], [.95, .22], [1, .5], [.86, .68], [.5, .86], [.1, 1]]; surf('bark', 18, 5, (u, v) => { const q = p[Math.round(v * 5)], a = -u * 6.28318, r = R * q[0] * (1 + .07 * noise(u * 14 + x, v * 5)); return [x + Math.cos(a) * r, y + q[1] * hh, z + Math.sin(a) * r]; }, (u, v) => [u * 11, v * 1.3], st); tube('bark', v3(x, y + hh * .9, z), v3(x + .06, y + hh + .5, z), .035, .03, [.7, .62, .5], 5); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; card('grass', x + Math.cos(a) * R * .93, y + hh * .42, z + Math.sin(a) * R * .93, .5, -.4, a + 1.57, [2.05, 1.5, .95]); } };
+    // 一垛 = 芯子 + 五层往下搭的草裙，每层边缘参差、垛身歪一点；淋久了发灰发黑，只有顶上还黄
+    const stack = (x, z, y, R, hh) => {
+      const lx = .16 * noise(x * 3, z), lz = .16 * noise(z * 3, x), tint = (g, k) => [1.0 * g * k, .86 * g * k, .56 * g * k], T = [[.0, .98, .9], [.2, 1.04, .97], [.4, 1.0, .88], [.58, .84, .66], [.75, .6, .3]];
+      surf('bark', 14, 3, (u, v) => { const a = -u * 6.28318, r = R * [.9, .92, .6, .06][Math.round(v * 3)]; return [x + lx * v + Math.cos(a) * r, y + v * hh * .97, z + lz * v + Math.sin(a) * r]; }, (u, v) => [u * 14, v * 2], [.3, .26, .18]);
+      T.forEach(([h0, r0, r1], i) => { const k = .62 + .11 * i, y0 = h0 * hh, y1 = Math.min(1, h0 + .3) * hh, off = noise(i * 7 + x, z) * .5;
+        surf('bark', 40, 2, (u, v) => { const a = -u * 6.28318 + off, j = noise(Math.cos(a) * 9 + i * 5 + x, Math.sin(a) * 9 + z), r = R * mix(r0, r1, v) * (1 + (1 - v) * .16 * j), yy = mix(y0 - .1 - .2 * Math.abs(j), y1, v), t = yy / hh; return [x + lx * t + Math.cos(a) * r, y + Math.max(0, yy), z + lz * t + Math.sin(a) * r]; }, (u, v) => [u * 26, v * .5 + i * .37], (u, v) => tint(.55 + .75 * Math.abs(noise(u * 70 + i, v * 2)) + .2 * v, k));
+        for (let n = 0; n < 13; n++) { const a = n / 13 * 6.283 + i, t = (h0 + .12); card('grass', x + lx * t + Math.cos(a) * R * r0 * .97, y + y0 + .24, z + lz * t + Math.sin(a) * R * r0 * .97, .42, -.42, a + 1.57, tint(1.5, k)); } });
+      tube('bark', v3(x + lx * .5, y + hh * .8, z + lz * .5), v3(x + lx * 1.6, y + hh + .45, z + lz * 1.6), .03, .025, [.5, .44, .36], 5);
+    };
     const Y = YARDS[1]; for (const [a, r] of [[2.4, 2.35], [3.25, 2.3], [-.5, 2.5]]) { const x = Y.x + Math.cos(a) * r, z = Y.z + Math.sin(a) * r; if (S.some(q => !q.yard && Math.hypot(q.x - x, q.z - z) < q.r + .75)) continue; stack(x, z, Y.h - .05, .72, 2.1); V.obst.push({ x, z, r: .62 }); }
     for (const [s, side] of [[6, 1], [12.5, 1], [19.5, 1], [25, -1], [29, 1], [38, -1], [39.5, 1]]) { const q = laneAt('high', s), f = face('high', s, side); if (f.b) continue; const d = f.d + 1.15, x = q.x + f.ux * d, z = q.z + f.uz * d; if (laneSd(x, z) < 1.35 || B.some(b => rectSd(b, x, z) < .5)) continue; stack(x, z, H(x, z) - .1, .85, Math.max(2.3, q.y + 3.0 - H(x, z))); }
     // 墙头茅草
@@ -168,13 +176,13 @@
     // 红囍门前那盏：始终亮着
     const rd = B.find(b => b.dw && b.dw.red); if (rd) { const p = rd.xf(rd.dw.dx - .72, rd.dw.dy + rd.dw.dh + .12, rd.dw.z + .3), w = rd.xf(rd.dw.dx - .72, rd.dw.dy + rd.dw.dh + .42, rd.d / 2); tube('bark', T(w), v3(p[0], p[1] + .3, p[2]), .03, .025, [.6, .52, .42], 6); lantern(p, 'lampLast', [.95, 1.35, 2.2], 0xe0b880, 1.5); }
   };
-  // ---------- 亮瓦：进过的屋，朝北坡上几块明瓦透出黄光；光从瓦缝里漏上去，在雾里立起一小柱 ----------
+  // ---------- 亮瓦：进过的屋，朝北坡上几块明瓦透出黄光；光从瓦缝里漏上去，只在瓦面上晕开一小片 ----------
   const bright = () => {
     G.shaft = [];
     for (const [n, q] of [['冷饭屋', CX.R.at(0, 0)], ['酒坊', CX.A.at(2.75, -3)], ['叠院', CX.C.at(0, -5)], ['祠堂', CX.G.at(0, 0)]]) {
       const r = G.roofs.filter(r => r.at).reduce((a, o) => Math.hypot(o.b.x - q[0], o.b.z - q[1]) < Math.hypot(a.b.x - q[0], a.b.z - q[1]) ? o : a), ds = z => { const a = r.at(0, z); return Math.hypot(a[0] - CX.S.x, a[2] - CX.S.z); }, f = ds(r.d * .4) < ds(-r.d * .4) ? 1 : -1, zc = r.d * .2 * f, xc = r.w * .08; G.tag = 'roof' + n;
       for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) { if (h(i * 3 + j, 61) < .28) continue; const x0 = xc + (i - 2.5) * .24, z0 = zc + (j - 1.5) * .32, k = .6 + .7 * h(i + j * 5, 62); surf('lit', 1, 1, (u, v) => r.at(x0 + (f > 0 ? v : 1 - v) * .2, z0 + (u - .5) * .27), (u, v) => [u, v], [2.6 * k, 1.25 * k, .34 * k]); }
-      G.tag = 0; const p = r.at(xc, zc); G.shaft.push({ tag: 'roof' + n, p: [p[0], p[1] + 2.4, p[2]], w: 3, h: 10 });
+      G.tag = 0; const p = r.at(xc, zc); G.shaft.push({ tag: 'roof' + n, p: [p[0], p[1] + .35, p[2]], w: 3.4, h: 2 });
     }
   };
   const lantern = (p, tg, c, gc, k = .8) => { const pr = [[.055, .16], [.095, .1], [.105, 0], [.095, -.1], [.06, -.16]], sh = (mat, g, tint) => surf(mat, 10, 4, (u, v) => { const q = pr[4 - Math.round(v * 4)], a = -u * 6.28318; return [p[0] + Math.cos(a) * q[0] * g, p[1] + q[1] * g, p[2] + Math.sin(a) * q[0] * g]; }, (u, v) => [u, v], tint); sh('prop', .97, [.2, .2, .18]); for (const e of [-1, 1]) box('prop', p[0], p[1] + e * .165, p[2], .13, .02, .13, [.09, .07, .05]); tube('prop', v3(p[0], p[1] + .16, p[2]), v3(p[0], p[1] + .31, p[2]), .006, .006, [.12, .1, .08], 3); G.tag = tg; sh('lit', 1, (u, v) => { const g = .55 + .75 * Math.sin(v * 3.1); return c.map(m => m * g); }); G.tag = 0; G.glow.push({ p, c: gc, i: k, r: 4.5, s: .42, pr: 1.7, tag: tg }); };
