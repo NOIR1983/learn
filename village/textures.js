@@ -44,6 +44,23 @@ const TEX = {};
     return [h, ...c];
   };
   TEX.build = [
+    ['canopy', 512, 0, (u, v) => {                    // 远山的树冠：中灰为准，只给起伏
+      const [w, id] = worley(u, v, 26, 401), [w2, id2] = worley(u, v, 9, 407), f = fbm(u, v, 24, 411, 4), g = fbm(u, v, 4, 415, 3), c = 128 + 60 * (smooth(0, .5, w) - .5) + 46 * (id - .5) + 26 * (id2 - .5) + 50 * (f - .5) + 60 * (g - .5);
+      return [f, c, c, c];
+    }],
+    ['crag', 1024, 6, (u, v) => {                     // 削出来的山崖：斜层理、断续的竖裂、雨水黑痕、苔
+      const wv = fbm(u, v, 4, 421, 5) - .5, y = v * 14 + u * 3 + wv * 3.2, l = Math.floor(y), fy = y - l, id = h2(md(l, 14), 0, 423), x = u * 10 + id * 7 + wv * 2.4, xi = Math.floor(x), fx = x - xi, jd = h2(md(xi, 10), md(l, 14), 424), f = fbm(u, v, 16, 429, 6), g = fbm(u, v, 5, 431, 4), run = fbm(u, v * .125, 24, 433, 4), mo = smooth(.5, .66, fbm(u, v, 6, 435, 5));
+      const led = smooth(0, .16, fy) * smooth(1, .55, fy), ck = jd > .35 ? smooth(.0, .07 + .1 * f, Math.min(fx, 1 - fx)) : 1, brk = smooth(.36, .6, g); let c = col([92, 80, 64], [158, 140, 114], .25 + .45 * jd + .7 * (f - .4) + .5 * (g - .5), (mix(1, .5 + .5 * ck, brk)) * mix(.92, .55 + .45 * led, brk) * (.45 + 1.0 * f)); c = col(c, [48, 47, 43], smooth(.46, .66, run) * .6); c = col(c, [66, 74, 44], mo * .5);
+      return [.7 * ck * brk + 1.1 * led * (.4 + id) * brk + 3.2 * f + 1.2 * g, ...c];
+    }],
+    ['gravel', 512, 5, (u, v) => {                    // 机耕路：踩实的黄土嵌着碎石子
+      const [w, id] = worley(u, v, 34, 461), f = fbm(u, v, 20, 463, 5), g = fbm(u, v, 5, 465, 3), pb = id > .62 ? smooth(.12, .4, w) : 0; let c = col([92, 80, 62], [140, 124, 98], g * .8 + .4 * (f - .4), .62 + .7 * f); c = col(c, col([112, 108, 100], [158, 152, 140], h2(id * 999 | 0, 3, 467)), pb * .8); return [.9 * pb + f, ...c];
+    }],
+    ['field', 512, 4, (u, v) => {                     // 收过的田：灰褐干泥，龟裂，一行一行稻茬印
+      const [w] = worley(u + (fbm(u, v, 9, 441, 3) - .5) * .06, v, 12, 443), f = fbm(u, v, 24, 445, 5), g = fbm(u, v, 5, 447, 3), row = Math.abs(((v * 14) % 1) - .5) * 2, st = smooth(.55, .95, 1 - row) * smooth(.35, .6, fbm(u, v, 40, 449, 2)), cr = smooth(0, .07, w);
+      let c = col([86, 74, 56], [132, 116, 90], g * .9 + .5 * (f - .5), (.84 + .16 * cr) * (.62 + .7 * f)); c = col(c, [168, 150, 104], st * .7);
+      return [.3 * cr + f + .7 * st, ...c];
+    }],
     ['earth', 512, 6, earthAt],
     ['plaster', 512, 6, (u, v) => {                   // 白灰脱落，露出黄泥
       const e = earthAt(u, v), m = fbm(u, v, 5, 71, 6), k = smooth(.47, .5, m), dirt = fbm(u * 1, v * .15, 16, 75, 4), f = fbm(u, v, 40, 77, 3);
@@ -83,11 +100,13 @@ const TEX = {};
   // 透明贴片
   const card = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
   const R = V.rr;
+  TEX.build.push(() => { let n = 0; const r = (a, b) => a + (b - a) * h2(++n, 7, 471);      // 樟叶：不用全村那条随机序列
+    TEX.leaf = card(512, 512, (g, w, h) => { for (let i = 0; i < 40; i++) { const a = r(0, 6.28), d = Math.sqrt(r(0, 1)) * w * .34, x = w / 2 + Math.cos(a) * d, y = h / 2 + Math.sin(a) * d; g.strokeStyle = '#2b261a'; g.lineWidth = 2; g.beginPath(); g.moveTo(w / 2, h / 2); g.lineTo(x, y); g.stroke(); for (let k = 0; k < 26; k++) { const c = r(.4, 1), t = r(0, 6.28), e = r(0, 46), old = r(0, 1) < .07; g.fillStyle = old ? `rgb(${130 * c},${84 * c},${44 * c})` : `rgb(${72 * c},${86 * c},${46 * c})`; g.beginPath(); g.ellipse(x + Math.cos(t) * e, y + Math.sin(t) * e, r(7, 13), r(3, 5.5), r(0, 3.1), 0, 7); g.fill(); } } }); });
   TEX.build.push(() => {
     TEX.grass = card(256, 256, (g, w, h) => { for (let i = 0; i < 120; i++) { const x = R(w * .22, w * .78), L = R(.35, .95) * h, b = R(-60, 60), c = R(.5, 1); g.strokeStyle = `rgb(${88 * c},${92 * c},${52 * c})`; g.lineWidth = R(1.6, 4); g.beginPath(); g.moveTo(x, h); g.quadraticCurveTo(x + b * .3, h - L * .7, x + b, h - L); g.stroke(); } });
     TEX.vine = card(256, 512, (g, w, h) => { for (let i = 0; i < 26; i++) { let x = R(10, w - 10), y = 0; const L = R(.3, 1) * h; g.strokeStyle = '#2c2a1c'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x, 0); const P = []; while (y < L) { y += 9; x += R(-4, 4); g.lineTo(x, y); P.push([x, y]); } g.stroke(); for (const [a, b] of P) if (V.rnd() < .75) { const c = R(.45, 1); g.fillStyle = `rgb(${62 * c},${74 * c},${40 * c})`; g.beginPath(); g.ellipse(a + R(-7, 7), b, R(3, 7), R(2, 4), R(0, 3), 0, 7); g.fill(); } } });
     TEX.bamboo = card(512, 1024, (g, w, h) => {
-      for (let i = 0; i < 11; i++) { const x = R(60, w - 60), l = R(-50, 50), c = R(.5, 1), top = R(0, 180); g.strokeStyle = `rgb(${70 * c},${80 * c},${54 * c})`; g.lineWidth = R(5, 9); g.beginPath(); g.moveTo(x, h); g.quadraticCurveTo(x, h * .5, x + l, top); g.stroke();
+      for (let i = 0; i < 11; i++) { const x = R(60, w - 60), l = R(-50, 50) + (x - w / 2) * .16, c = R(.5, 1), top = R(0, 180) + 560 * Math.abs((x - w / 2) / (w / 2)) ** 1.7;   // 中间高两边矮，成丛 g.strokeStyle = `rgb(${70 * c},${80 * c},${54 * c})`; g.lineWidth = R(5, 9); g.beginPath(); g.moveTo(x, h); g.quadraticCurveTo(x, h * .5, x + l, top); g.stroke();
         for (let k = 0; k < 90; k++) { const t = R(0, .8), y = mix(top, h, t), cx = x + l * (1 - t) ** 2 + R(-60, 60) * (1 - t * .7), q = R(.35, .9); g.fillStyle = `rgb(${58 * q},${74 * q},${46 * q})`; g.beginPath(); g.ellipse(cx, y, R(10, 24), R(2, 4), R(.2, 1.2) * (V.rnd() < .5 ? -1 : 1), 0, 7); g.fill(); } }
     });
     // 字：白对联、红对联、标语、奖状、门额
