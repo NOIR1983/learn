@@ -27,7 +27,7 @@
       for (int i = 0; i < 2; i++) { vec3 o = vec3(i == 0 ? -.52 : .52, .3, 0.), d = q - o; float l = length(d); vec3 e = d / l; float c = smoothstep(.42, 1., dot(e, normalize(vec3(0., -.05, 1.)))); c *= c; float  nl = dot(n, -(rt * e.x + vec3(0., e.y, 0.) + uCarN * e.z)); if (nl < -.02) continue; float s = 1.;
         for (int j = 0; j < 2; j++) { float z = j == 0 ? ${carZ(0)} : ${carZ(1)}, dz = q.z - z; if (dz < .1) continue; vec3 h = o + d * (z / q.z); float w = .012 + .035 * dz / z;      // 条凳的影子：投到凳子那一面上看挡没挡住，离凳越远边越虚
           float seat = smoothstep(${(V.story.feast.bl / 2).toFixed(3)} + w, ${(V.story.feast.bl / 2).toFixed(3)} - w, abs(h.x)) * smoothstep(.055 + w, .055 - w, abs(h.y + .278)), leg = smoothstep(.045 + w, .045 - w, abs(abs(h.x) - ${(V.story.feast.bl / 2 - .135).toFixed(3)})) * step(h.y, -.28); s *= 1. - .92 * max(seat, leg); } carSh -= .5 * (1. - s);
-        I += c * (.22 + .78 * nl) * mix(.0, 1., s) * 4.4 / (l * l * .16 + l * .5 + 3.2) * smoothstep(34., 9., l); }
+        I += c * (.22 + .78 * nl) * mix(.0, 1., s) * 5.1 / (l * l * .16 + l * .5 + 3.2) * smoothstep(34., 9., l); }
       return vec3(.92, .97, 1.08) * I; }
     float fh(vec3 p){ return fract(sin(dot(p, vec3(17.1,113.5,71.7)))*43758.5); }
     float fn(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(fh(i),fh(i+vec3(1,0,0)),f.x),mix(fh(i+vec3(0,1,0)),fh(i+vec3(1,1,0)),f.x),f.y),mix(mix(fh(i+vec3(0,0,1)),fh(i+vec3(1,0,1)),f.x),mix(fh(i+vec3(0,1,1)),fh(i+vec3(1,1,1)),f.x),f.y),f.z); }`;
