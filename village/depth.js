@@ -49,7 +49,7 @@
     // 寿材：以长向为 z，y=0 是底面
     const coffin = X => {
       // 大头高、小头低；帮板外鼓，盖是一整块弧木，两头挑出来
-      const hd = z => .06 * (z / 1.2 + 1) ** 2, wd = z => .39 + .05 * z / 1.2, put = (k, nu, nv, fn, uv, c) => surf(k, nu, nv, fn, uv, c, X), b = [.022, .017, .013], S = [[-1, 0], [-1.06, .22], [-.98, .5], [-.96, .6]];
+      const hd = z => .03 * (z / 1.2 + 1), wd = z => .39 + .05 * z / 1.2, put = (k, nu, nv, fn, uv, c) => surf(k, nu, nv, fn, uv, c, X), b = [.022, .017, .013], S = [[-1, 0], [-1.06, .22], [-.98, .5], [-.96, .6]];
       for (const s of [-1, 1]) put('prop', 8, 3, (u, v) => { const z = (s > 0 ? .5 - u : u - .5) * 2.25, q = S[Math.round(v * 3)]; return [-s * q[0] * wd(z), q[1] * (1 + hd(z)), z]; }, (u, v) => [u, v], b);
       for (const s of [-1, 1]) put('prop', 4, 2, (u, v) => { const z = s * 1.1; return [(u - .5) * 2 * s * wd(z) * .97, v * .6 * (1 + hd(z)), z]; }, (u, v) => [u, v], b); put('prop', 1, 1, (u, v) => [(u - .5) * .74, 0, (v - .5) * 2.2], (u, v) => [u, v], b);
       const top = (u, z) => { const a = u * Math.PI, w = wd(z) + .07; return [Math.cos(a) * w, .6 * (1 + hd(z)) + .02 + .25 * Math.sin(a) ** .8 * (1 + hd(z) * .8), z]; }; put('prop', 12, 8, (u, v) => top(1 - u, (.5 - v) * 2.46), (u, v) => [u, v], [.042, .031, .024]);
@@ -153,8 +153,11 @@
     // ===== 会挪动的东西：巷里的寿材、踏板、条凳上的门板 =====
     {
       G.owner = 'STORY'; const at = (x, z, tx, tz) => (a, y, b) => [x - tz * a + tx * b, y, z + tx * a + tz * b], S = V.story.spot;
-      { const [x, z] = S.coffin, q = LANES.main.S.reduce((a, b) => Math.hypot(b.x - x, b.z - z) < Math.hypot(a.x - x, a.z - z) ? b : a), X = at(x, z, q.tx, q.tz), top = q.y + .52; G.tag = 'cofB'; coffin((a, y, b) => { const p = X(a, 0, b); return [p[0], top + y, p[2]]; });
-        for (const b of [-.75, .75]) { const p = X(0, 0, b), y = laneY(p[0], p[2]); box('wood', 0, 0, 0, 1.0, .06, .2, [.7, .58, .47], (a, h, c) => { const r = X(a, 0, b + c); return [r[0], top - .035 + h, r[2]]; }); for (const s of [-.4, .4]) box('wood', s, 0, 0, .07, top - y, .16, [.55, .45, .38], (a, h, c) => { const r = X(a, 0, b + c); return [r[0], (top + y) / 2 - .05 + h, r[2]]; }); }
+      { const [x, z] = S.coffin, q = LANES.main.S.reduce((a, b) => Math.hypot(b.x - x, b.z - z) < Math.hypot(a.x - x, a.z - z) ? b : a), X = at(x, z, q.tx, q.tz), top = q.y + .36; G.tag = 'cofB'; { const Z = (a, y, b) => { const p = X(a, 0, b); return [p[0], top + y, p[2]]; }; coffin(Z);
+          // 已经捆好、抬杠也上了：看得出是要抬走的
+          for (const b of [-.62, .62]) for (const o of [-.05, .05]) { const R = [[-.47, .02], [-.5, .3], [-.5, .64], [-.38, .82], [-.16, .93], [.16, .93], [.38, .82], [.5, .64], [.5, .3], [.47, .02]].map(q => Z(q[0], q[1], b + o)); for (let i = 1; i < R.length; i++) tube('prop', v3(...R[i - 1]), v3(...R[i]), .018, .018, [.2, .16, .1], 5); }
+          tube('bark', v3(...Z(0, 1.0, -1.95)), v3(...Z(0, 1.02, 1.95)), .055, .065, [.4, .33, .26], 7); }
+        for (const b of [-.75, .75]) { const p = X(0, 0, b), y = laneY(p[0], p[2]); box('wood', 0, 0, 0, 1.0, .06, .2, [.7, .58, .47], (a, h, c) => { const r = X(a, 0, b + c); return [r[0], top - .035 + h, r[2]]; }); for (const s of [-.4, .4]) box('wood', s, 0, 0, .13, top - y, .2, [.55, .45, .38], (a, h, c) => { const r = X(a, 0, b + c); return [r[0], (top + y) / 2 - .05 + h, r[2]]; }); }
         G.tag = 0; for (const b of [-.95, -.32, .32, .95]) { const p = X(0, 0, b); obst.push({ x: p[0], z: p[2], y: q.y, r: .46, tag: 'cofB' }); } }
       // 踏板：顺着水圳路的沟，横搭在院门巷口
       { const [x, z] = S.plank, q = LANES.ditch.S.reduce((a, b) => Math.hypot(b.x - x, b.z - z) < Math.hypot(a.x - x, a.z - z) ? b : a), X = at(x, z, q.tx, q.tz), yc = laneY(x, z), k = [-.25, .25].map(a => { const p = X(a, 0, 0); return laneY(p[0], p[2]); }), Y = a => yc + .16 + (k[1] - k[0]) * 2 * a; G.tag = 'plank';
