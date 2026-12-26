@@ -35,7 +35,7 @@
   const hemi = new THREE.HemisphereLight(0xc4d0d0, 0x5a574c, 2.6), key = new THREE.DirectionalLight(0xe4e6dd, .9); key.position.set(-70, 60, 38); scene.add(hemi, key);
   const flash = new THREE.SpotLight(0xffeccb, 0, 26, .5, .75, 1.25); flash.position.set(.22, -.2, .1); const ft = new THREE.Object3D(); ft.position.set(0, -.12, -6); cam.add(flash, ft); flash.target = ft;
   const pts = []; for (let i = 0; i < 3; i++) { const p = new THREE.PointLight(0, 0, 8, 1.6); scene.add(p); pts.push(p); }
-  const halos = [];
+  const halos = [], shafts = [];
 
   // ---------- 后期 ----------
   const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
@@ -230,6 +230,7 @@
     const gl = G.glow, tvf = .6 + .4 * Math.sin(now * .013) * Math.sin(now * .0071) + .25 * (Math.sin(now * .037) > .7);
     gl.forEach(g => { g.d = Math.hypot(g.p[0] - cam.position.x, g.p[1] - cam.position.y, g.p[2] - cam.position.z); g.o = g.d * (g.pr || 1) + (g.tag && !V.story.vis(g.tag) ? 99 : 0); }); const so = gl.slice().sort((a, b) => a.o - b.o), gm = MODES[air ? 'air' : mode].glow;
     pts.forEach((p, i) => { const g = so[i]; if (!g) return; p.position.set(...g.p); p.color.set(g.c); p.distance = g.r; p.intensity = g.i * gm * 1.6 * (g.tv ? tvf * 2.4 : 1) * smooth(24, 14, g.d); });
+    shafts.forEach(m => { m.quaternion.copy(cam.quaternion); m.visible = V.story.vis(m.name); });
     halos.forEach((h, i) => { h.quaternion.copy(cam.quaternion); h.material.opacity = (air ? .25 : mode === 'night' ? .32 : .16) * smooth(26, 9, gl[i].d) * (gl[i].tv ? tvf * .8 : 1) * (gl[i].tag && !V.story.vis(gl[i].tag) ? 0 : 1); });
     if (M.tv) M.tv.color.setRGB(.55 * tvf, .75 * tvf, 1.1 * tvf);
     renderer.setRenderTarget(rt); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.render(ps, pc);
@@ -264,6 +265,7 @@
   const finish = () => {
     mats(); for (const k in G.geo) { const [kk, tag] = k.split('@'); if (!M[kk]) { console.warn('no material', k); continue; } const m = new THREE.Mesh(G.geo[k], M[kk]); m.matrixAutoUpdate = false; scene.add(m); if (tag) tagged.push([m, tag]); }
     const hc = document.createElement('canvas'); hc.width = hc.height = 128; const hg = hc.getContext('2d'), gr = hg.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, '#fff'); gr.addColorStop(.25, '#777'); gr.addColorStop(1, '#000'); hg.fillStyle = gr; hg.fillRect(0, 0, 128, 128); const ht = new THREE.CanvasTexture(hc);
+    (G.shaft || []).forEach(g => { const m = new THREE.Mesh(new THREE.PlaneGeometry(g.w, g.h), new THREE.MeshBasicMaterial({ map: ht, color: 0xd8b468, transparent: true, opacity: .4, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); m.position.set(...g.p); m.name = g.tag; scene.add(m); shafts.push(m); });
     G.glow.forEach(g => { const m = new THREE.Mesh(new THREE.PlaneGeometry(g.s * 2, g.s * 2), new THREE.MeshBasicMaterial({ map: ht, color: g.c, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); m.position.set(...g.p); scene.add(m); halos.push(m); });
     // 井口天光：地下唯一能看见天的地方
     wellSky = new THREE.Mesh(new THREE.CircleGeometry(.5, 32), new THREE.MeshBasicMaterial({ fog: false })); wellSky.rotation.x = Math.PI / 2; wellSky.position.set(13.25, 2.62, -16.15); scene.add(wellSky);

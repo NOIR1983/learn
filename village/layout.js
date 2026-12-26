@@ -357,7 +357,7 @@ const V = {};
   });
   homes.forEach((q, i) => { const F = { ...frame(q.x, -q.z, Math.atan2(q.nx, q.nz) * 180 / Math.PI) }; q.at = F.at; q.v = vol(F, -.6, .6, -.95, .75, q.y, q.y - .06, { ease: .6, tag: 'niche' }); });
   // 条凳四排两列，前后两条一对，门板顺着人躺的方向搁上去。三对有板，离进场口最近那对空着
-  const Yd = YARDS[2], benches = [0, 1, 2, 3].flatMap(r => [-1, 1].map(s => [Yd.x + s * 2.1, Yd.z - 2.6 + r * 1.35])), boards = [[-1, 0], [1, 0], [-1, 1]].map(([s, k]) => ({ x: Yd.x + s * 2.1, z: Yd.z - 1.925 + k * 2.7, y: Yd.h + .5, a: 0 })), bare = { x: Yd.x + 2.1, z: Yd.z + .775, y: Yd.h + .5 };
+  const Yd = YARDS[2], benches = [0, 1, 2, 3].flatMap(r => [-1, 1].map(s => [Yd.x + s * 2.1, Yd.z - 2.6 + r * 1.35])).map(([x, z], i) => i === 1 || i === 3 ? [x + 1.1, z - .47] : [x, z]), boards = [[-1, 0], [1, 0], [-1, 1]].map(([s, k]) => ({ x: Yd.x + s * 2.1, z: Yd.z - 1.925 + k * 2.7, y: Yd.h + .5, a: 0 })).map((q, i) => i === 1 ? { ...q, x: q.x + 1.1, z: q.z - .47 } : q), bare = { x: Yd.x + 2.1, z: Yd.z + .775, y: Yd.h + .5 };
   boards.forEach((q, i) => { for (const o of [-.5, 0, .5]) obst.push({ x: q.x + o, z: q.z, y: Yd.h, r: .3, tag: 'doorBench' + (i + 1) }); });
 
   // 塌方：半边巷子被塌下来的土石占掉。墙还按原宽度砌（所以排在围墙后面），能走的一条压到最窄。side 为塌的那边，+1 是行进方向右手

@@ -86,7 +86,7 @@ const G = {};
     // 正脊：立瓦压脊，两头微翘
     const rs = Math.ceil(L / .5);
     for (let i = 0; i < rs; i++) { if (rnd() < .05) continue; const x = -L / 2 + (i + .5) * L / rs; if (cv && Math.abs(x - cv[0]) < 1 || inn(x, wallH + rh + dip(x) + .15, 0)) continue; const e = Math.abs(x) / (L / 2); box('tile', x, wallH + rh + dip(x) + cave(x, 0) + .17 + .16 * e ** 6, 0, L / rs * .98, .2, .24, [tn[0] * .85, tn[1] * .85, tn[2] * .85], xf); }
-    G.roofs.push({ b, w: L, zf: d / 2 + zf, zb: d / 2 + zb, top: wallH + rh * .5, bot: wallH - .3 });
+    G.roofs.push({ b, w: L, zf: d / 2 + zf, zb: d / 2 + zb, top: wallH + rh * .5, bot: wallH - .3, at: (x, z) => xf(x, wallH + prof(z) + dip(x) + .21, z), d });
     return prof;
   };
 
@@ -326,7 +326,7 @@ const G = {};
           if (cap) { const e = bat - .16, uv = (u, v) => [(b.L - u * s) * .27, v * .1]; quad('tile', pt(b, b.h - .03, e), pt(a, a.h - .03, e), pt(a, a.h + .06, e), pt(b, b.h + .06, e), [.7, .7, .7], ID, uv); quad('tile', pt(a, a.h - .03, e), pt(b, b.h - .03, e), pt(b, b.h - .03, bat + .02), pt(a, a.h - .03, bat + .02), [.5, .5, .5], ID, uv); }
           if (cap) for (const [o0, o1, y0, y1] of [[bat - .16, bat + .2, .06, .24], [bat + .2, bat + T + .16, .24, .06]]) quad('tile', pt(b, b.h + y0, o0), pt(a, a.h + y0, o0), pt(a, a.h + y1, o1), pt(b, b.h + y1, o1), [.8, .8, .8], ID, (u, v) => [(b.L - u * s) * .27, v * .22]);
           else if (rnd() < .3 && !a.lid) card('grass', a.x + a.nx * .3, a.h - .06, a.z + a.nz * .3, .8, rr(.35, .8), rr(0, 3), [.8, .8, .7]);
-          if (rnd() < .05 && !B.some(o => o.door && Math.hypot(o.x + o.nx * o.d / 2 + o.nz * o.door[0] - a.x, o.z + o.nz * o.d / 2 - o.nx * o.door[0] - a.z) < 1.9)) { const g = Math.atan2(b.z - a.z, b.x - a.x), hh = rr(1, 2.1); surf('vine', 1, 1, (u, v) => [a.x - a.nx * .07 + Math.cos(g) * (u - .5) * 1.5, a.h + .15 - (1 - v) * hh, a.z - a.nz * .07 + Math.sin(g) * (u - .5) * 1.5], (u, v) => [u, v], [.8, .85, .75]); }
+          if (rnd() < .05 && !(V.CX.G && Math.hypot(a.x - V.CX.G.at(-V.CX.G.W - 1, .9)[0], a.z - V.CX.G.at(-V.CX.G.W - 1, .9)[1]) < 3.2) && !B.some(o => o.door && Math.hypot(o.x + o.nx * o.d / 2 + o.nz * o.door[0] - a.x, o.z + o.nz * o.d / 2 - o.nx * o.door[0] - a.z) < 1.9)) { const g = Math.atan2(b.z - a.z, b.x - a.x), hh = rr(1, 2.1); surf('vine', 1, 1, (u, v) => [a.x - a.nx * .07 + Math.cos(g) * (u - .5) * 1.5, a.h + .15 - (1 - v) * hh, a.z - a.nz * .07 + Math.sin(g) * (u - .5) * 1.5], (u, v) => [u, v], [.8, .85, .75]); }
         }
       }
     }],
@@ -346,7 +346,7 @@ const G = {};
       for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28 + rr(-.2, .2), c = Math.cos(a), e = Math.sin(a), l = rr(1, 1.5); tube('bark', v3(tx + c * .5, t.h + .08, tz + e * .5), v3(tx + c * .2, t.h + 1.1, tz + e * .2), .19, .26, [.6, .57, .5], 7); tube('bark', v3(tx + c * l, t.h - .06, tz + e * l + .1), v3(tx + c * .45, t.h + .16, tz + e * .45), .05, .2, [.6, .57, .5], 7); }
       branch(v3(tx, t.h - .3, tz), v3(.05, 1, .04), 4.4, .55, 5, [.62, .58, .52]);
       for (let i = 0; i < 26; i++) { const x = rr(-40, 38), z = rr(-92, 3), s = laneSd(x, z); if (s < 2 || B.some(b => rectSd(b, x, z) < .6)) continue; branch(v3(x, H(x, z) - .2, z), v3(rr(-.2, .2), 1, rr(-.2, .2)), rr(2.2, 3.4), rr(.12, .24), 4, [.5, .47, .42]); }
-      for (let i = 0; i < 1700; i++) { const x = rr(-84, 82), z = rr(-126, 40), s = laneSd(x, z); if (s < 3.4 || B.some(b => rectSd(b, x, z) < 1)) continue; const h = rr(5.5, 9.5), a = rr(0, 3.14), y = H(x, z) - .3; if (z > .4 && z < 9.5) continue; card('bamboo', x, y, z, h * .55, h, a, [.8, .8, .8]); card('bamboo', x, y, z, h * .55, h, a + 1.57, [.7, .7, .7]); }   // 水塘里不长竹子
+      for (let i = 0; i < 1700; i++) { const x = rr(-84, 82), z = rr(-126, 40), s = laneSd(x, z); if (s < 3.4 || B.some(b => rectSd(b, x, z) < 1)) continue; const h = rr(5.5, 9.5), a = rr(0, 3.14), y = H(x, z) - .3; if (z > .4 && z < 9.5 || V.shrine && Math.hypot(x - V.shrine.x, z - V.shrine.z) < (z > V.shrine.z - 1.2 ? 13 : 4.2)) continue; card('bamboo', x, y, z, h * .55, h, a, [.8, .8, .8]); card('bamboo', x, y, z, h * .55, h, a + 1.57, [.7, .7, .7]); }   // 水塘里不长竹子
       let n = 0; while (n < 1500) { const q = S[Math.floor(rnd() * S.length)], a = rr(0, 6.28), d = q.r + rr(-.06, .16), x = q.x + Math.cos(a) * d, z = q.z + Math.sin(a) * d; n++; if (G.dit.sd(x, z) < .32 || laneSd(x, z) < -.09 || B.some(b => b.open && rectSd(b, x, z) < .5) || V.vols.some(v => v.pass && rectSd(v, x, z) < .1) || V.inSlide(x, z, .3) && rnd() < .75) continue; const h = rr(.14, .42), y = laneY(x, z) - .03, r = rr(0, 3); card('grass', x, y, z, h * 1.5, h, r, [.75, .85, .65]); card('grass', x, y, z, h * 1.5, h, r + 1.5, [.7, .8, .6]); }
       for (let i = 0; i < 2600; i++) { const x = rr(-50, 48), z = rr(-100, 12), s = laneSd(x, z); if (s < (z > -5 ? .15 : .7) || B.some(b => rectSd(b, x, z) < .1)) continue; const h = rr(.4, 1.3); card('grass', x, G.hy(x, z) - .05, z, h * 1.2, h, rr(0, 3), [.8, .8, .65]); }
       // 井
