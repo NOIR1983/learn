@@ -343,6 +343,6 @@
       // 车头前那对条凳
       G.owner = 'STORY'; G.tag = 'benchCar'; for (const q of A.benches) { const f = (x, Y, z) => [q.x + q.nz * x + q.nx * z, q.y + Y, q.z - q.nx * x + q.nz * z]; G.benchMesh(f, V.story.feast.bl, .5, 1); } G.tag = 0;
       // 车灯：两团光晕由 main.js 画，这里只登记照到条凳上的光
-      const c = A.car.look; G.glow.push({ p: [c.x + c.nx * 2.7, c.y + .8, c.z + c.nz * 2.7], c: 0xffe2b0, i: 5, r: 9, s: .01, pr: .5, tag: 'carLit' }, { p: [c.x + c.nx * 5.6, c.y + .7, c.z + c.nz * 5.6], c: 0xffe2b0, i: 3, r: 8, s: .01, pr: .6, tag: 'carLit' });
+      const c = A.car.look; G.glow.push({ p: [c.x + c.nx * 2.7, c.y + .8, c.z + c.nz * 2.7], c: 0xffe2b0, i: 1.2, r: 9, s: .01, pr: .5, tag: 'carLit' }, { p: [c.x + c.nx * 5.6, c.y + .7, c.z + c.nz * 5.6], c: 0xffe2b0, i: .9, r: 8, s: .01, pr: .6, tag: 'carLit' });
     }; }
 }
