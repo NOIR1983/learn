@@ -196,8 +196,8 @@
         const at = [[...A.slice(0, 1), A[2], A[1]], [B1[0], B1[2], B1[1]], [(A[0] + B1[0]) / 2, (A[2] + B1[2]) / 2, (A[1] + B1[1]) / 2]]; story.addRope(n, ...at);
       } else story.addRope(n, [a.x, a.z, a.y]);
       // 小天灯：糊纸的筒，冷白里带一点黄。灯灭了筒还在
-      if (!a.post && !a.end && !(b && a.s && !a.keep && Math.hypot(b.x - a.x, b.z - a.z) < 1.6)) { const lp = a.lamp = [a.x, a.y - .3 + (a.top ? .72 : 0), a.z]; if (a.top) tube('bark', v3(a.x, a.y - .15, a.z), v3(a.x, a.y + .5, a.z), .025, .02, [.6, .52, .42], 5); lantern(lp, 'lampUp' + n, [.85, 1.38, 2.7], 0xd9b478); }
-    });
+      if (!a.post && !a.end && !(b && a.s && !a.keep && Math.hypot(b.x - a.x, b.z - a.z) < 1.6)) { const lp = a.lamp = [a.x, a.y - .3 + (a.top ? .72 : 0), a.z]; if (a.top) tube('bark', v3(a.x, a.y - .15, a.z), v3(a.x, a.y + .5, a.z), .025, .02, [.6, .52, .42], 5); lantern(lp, 'lampUp' + n, [.85, 1.38, 2.7], 0xd9b478); story.segs.get(String(n)).lamp = lp; }
+    }); story.lampSet(0); story.order = Object.entries(story.lampPlan().off).sort((a, b) => a[1][0] - b[1][0]).map(q => q[0]);
     // 红囍门前那盏：始终亮着
     const rd = B.find(b => b.dw && b.dw.red); if (rd) { const p = rd.xf(rd.dw.dx - .72, rd.dw.dy + rd.dw.dh + .12, rd.dw.z + .3), w = rd.xf(rd.dw.dx - .72, rd.dw.dy + rd.dw.dh + .42, rd.d / 2); tube('bark', T(w), v3(p[0], p[1] + .3, p[2]), .03, .025, [.6, .52, .42], 6); lantern(p, 'lampLast', [.95, 1.35, 2.2], 0xe0b880, 1.5); }
   };

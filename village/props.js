@@ -4,7 +4,7 @@
   const { mix, clamp, smooth, noise, hash, rooms } = V, { surf, quad, box, tube, pot, card, v3 } = G.kit, PI2 = 6.283185;
   const h = (i, k = 0) => hash(i * 3.17 + k * 11.3, k * 5.1 + i * .73), hr = (i, k, a, b) => a + (b - a) * h(i, k), mul = (c, k) => c.map(q => q * k);
   // 红要旧、湿、暗：底色压得很低，靠起皱和水痕分出层次
-  const RED = [.058, .007, .006], REDW = [.075, .009, .007], PAPR = [.074, .008, .006], CLOTH = [.23, .225, .195], PAPW = [.27, .265, .235], BAM = [.27, .205, .105], WD = [.5, .42, .35], WD2 = [.36, .29, .24], IRON = [.045, .045, .05], CHINA = [.12, .117, .1], HEMP = [.3, .24, .145];
+  const RED = [.058, .007, .006], REDW = [.075, .009, .007], PAPR = [.074, .008, .006], CLOTH = [.23, .225, .195], PAPW = [.27, .265, .235], BAM = [.27, .205, .105], WD = [.5, .42, .35], WD2 = [.36, .29, .24], IRON = [.045, .045, .05], CHINA = [.8, .7866, .6725], HEMP = [.3, .24, .145];
   const uv0 = (u, v) => [u, v], as = (tag, f) => { const o = G.tag; G.tag = tag; f(); G.tag = o; };
   G.steam = [];
   // X：以占位中心、占位底面为原点的局部坐标
@@ -128,7 +128,7 @@
 
   // 屋里的东西按屋分组（room编号），离得远就整组不画，见 main.js 的 far
   for (const R of Object.values(rooms)) V.story.tags['room' + R.id] = () => true;
-  for (const k in P) { const f = P[k]; P[k] = (R, p, kit) => as('room' + R.id, () => { if (!['方桌', '供桌', '布案', '裁布案', '家具印', '晾布的竹竿', '床架'].includes(k)) shade(at(p, kit.xf), 0, 0, p.w + .28, p.d + .28, .55); f(R, p, kit); }); }
+  for (const k in P) { const f = P[k]; P[k] = (R, p, kit) => as('room' + R.id, () => { if (!['方桌', '布案', '裁布案', '家具印', '晾布的竹竿', '床架'].includes(k)) shade(at(p, kit.xf), 0, 0, p.w + .28, p.d + .28, .55); f(R, p, kit); }); }
 
   // ---------- 喜宴成品 ----------
   // f 是 V.story.feast。两桌十六个位子齐得过分，只有一个动过
@@ -155,7 +155,7 @@
         }
       }
       // 当中的整鱼。动过的那桌，朝那个位子的一侧缺一口，露出鱼骨
-      const c0 = [.126, .124, .108]; surf('prop', 26, 4, (u, v) => { const g = -u * PI2, q = Math.round(v * 4), r = [1, .97, .74, .7, 0][q]; return X(Math.cos(g) * .2 * r, H + [.026, .03, .013, .012, .012][q], Math.sin(g) * .118 * r); }, uv0, (u, v) => v < .3 ? [.12, .16, .3] : c0); disc('prop', X, 0, H + .016, 0, .15, [.13, .05, .018], 20, .6);
+      const c0 = [.53, .521, .453]; surf('prop', 26, 4, (u, v) => { const g = -u * PI2, q = Math.round(v * 4), r = [1, .97, .74, .7, 0][q]; return X(Math.cos(g) * .2 * r, H + [.026, .03, .013, .012, .012][q], Math.sin(g) * .118 * r); }, uv0, (u, v) => v < .3 ? [.12, .16, .3] : c0); disc('prop', X, 0, H + .016, 0, .15, [.13, .05, .018], 20, .6);
       const dir = s ? Math.sign(f.moved.side[1]) || 1 : 1, bx = s ? clamp(f.moved.k * f.moved.side[1] * .22, -.03, .03) : 0, prof = l => .047 * Math.max(0, 1 - Math.abs((l + .12) / 1.12) ** 2.3) ** .62 * (l > .55 ? mix(1, .45, (l - .55) / .45) : 1) + .004; surf('prop', 30, 14, (u, v) => { const l = u * 2 - 1, g = -v * PI2, r = prof(l), S = Math.sin(g), b = s && S * dir > .05 ? smooth(.36, .24, Math.abs(l - bx * 6)) : 0; return X(l * .15, H + .03 + Math.cos(g) * r * .78 * (1 - .25 * b), S * r * (1 - .72 * b)); }, uv0, (u, v) => { const l = u * 2 - 1, S = Math.sin(-v * PI2), b = s && S * dir > .02 ? smooth(.36, .24, Math.abs(l - bx * 6)) : 0, sc = .8 + .35 * Math.abs(Math.sin(u * 70) * Math.sin(v * 40)), slash = Math.abs(((u * 7) % 1) - .5) < .07 && Math.cos(v * PI2) > .2 ? .45 : 1, k = [.23, .115, .045]; return k.map((q, i) => mix(q * sc * slash, [.62, .54, .42][i], b)); });
       if (s) for (let i = -3; i < 4; i++) rod('prop', X, [bx * 3 + i * .011, H + .038, dir * .008], [bx * 3 + i * .011 + .003, H + .028, dir * .037], .0016, [.7, .66, .56], 3); for (const e of [-1, 1]) surf('prop', 3, 2, (u, v) => X(.142 + u * .055, H + .034 + e * (v * u) * .036, .004 * e), uv0, [.17, .08, .035]); disc('prop', X, -.112, H + .064, 0, .006, [.7, .68, .6], 8); for (let i = 0; i < 16; i++) box('prop', hr(i, 61 + ti, -.1, .1), H + .066 + .003 * h(i, 5), hr(i, 62 + ti, -.022, .022), .022, .003, .004, i % 4 ? [.1, .22, .05] : [.42, .04, .02], X);
       // 四个热菜、一碗汤
@@ -181,9 +181,12 @@
     if (l.k === '灶火') { const p = R.props.find(p => p.k === '灶台'); if (p) { put(R, l, p.x - .3, p.z - Math.sign(p.z) * (p.d / 2 - .05), R.L + .27); l.s = .01; l.tag = 'red' + R.id; } }
     else if (l.k === '窗光') { const w = R.ops.filter(o => o.kind === 'win' && o.s === '前')[0] || R.ops.find(o => o.kind === 'win' || o.s === '前'); if (w) put(R, l, w.s === '左' ? R.x0 + .3 : w.s === '右' ? R.x1 - .3 : w.c, w.s === '前' ? R.z1 - .3 : w.s === '后' ? R.z0 + .3 : w.c, (w.y0 + w.y1) / 2); }
     else if (l.k === '油灯') { const q = R.props.find(p => Math.abs(l.x - p.x) < p.w / 2 && Math.abs(l.z - p.z) < p.d / 2 && p.y + p.h < l.y); if (q) put(R, l, l.x, l.z, q.y + q.h + .25); } }
+  // 哪几盏真的点着：上山只有 17、43 的灶火和 44 的红烛；到过戏台后旅店柜上亮一盏；其余煤油灯都没点，屋里靠窗洞天光
+  for (const R of Object.values(rooms)) for (const l of R.lamps) if (l.k === '油灯') l.tag = R.id === 44 ? 'red44' : V.story.house(R.id === 10 ? '旅店' : '从未', R.id === 10 ? [l.p[0], l.p[2], l.p[1]] : 0);
+  add(6, '窗光', 0, .9, 1.5); add(10, '窗光', 1.66, .9, 1.5);
   // 煤油灯：搁在桌上柜上，底下没有东西的就吊着
   const oil = (R, l) => { const F = R.F, X = (a, b, c) => { const p = F.at(l.x + a, l.z + c); return [p[0], l.y + b, p[1]]; }, q = R.props.find(p => Math.abs(l.x - p.x) < p.w / 2 && Math.abs(l.z - p.z) < p.d / 2 && p.y + p.h < l.y && l.y - p.y - p.h < .6), y0 = q ? q.y + q.h - l.y : -.24, y = Math.max(y0, -.3), m = -.1; if (y0 < y) box('wood', ...X(0, (y0 + y) / 2, 0), .09, y - y0, .09, WD2);
-    lathe('prop', X, 0, y, 0, [[.055, 0], [.06, .012], [.05, .02], [.054, .035], [.05, m - y - .03], [.02, m - y], [.026, m - y + .012], [0, m - y + .012]], [.07, .085, .075], 14); surf('lit', 6, 4, (u, v) => { const a = -u * PI2, r = [.004, .013, .012, .006, 0][Math.round(v * 4)]; return X(Math.cos(a) * r, m + .015 + v * .062, Math.sin(a) * r); }, uv0, (u, v) => mix(0, 1, 1) && [1.5 - .2 * v, 1.0 - .25 * v, .45 - .2 * v]);
+    lathe('prop', X, 0, y, 0, [[.055, 0], [.06, .012], [.05, .02], [.054, .035], [.05, m - y - .03], [.02, m - y], [.026, m - y + .012], [0, m - y + .012]], [.07, .085, .075], 14); G.tag = l.tag || 0; surf('lit', 6, 4, (u, v) => { const a = -u * PI2, r = [.004, .013, .012, .006, 0][Math.round(v * 4)]; return X(Math.cos(a) * r, m + .015 + v * .062, Math.sin(a) * r); }, uv0, (u, v) => mix(0, 1, 1) && [1.5 - .2 * v, 1.0 - .25 * v, .45 - .2 * v]); G.tag = 0;
     if (!q) { path('prop', X, [[-.055, y + .03, 0], [-.07, .1, 0], [0, .19, 0], [.07, .1, 0], [.055, y + .03, 0]], .003, IRON, 3); const w = Math.abs(l.z - R.z0) < .3; w ? box('wood', ...X(0, .2, l.z > R.z0 ? (R.z0 - l.z) / 2 : 0), .025, .025, Math.abs(l.z - R.z0) + .02, WD2) : rod('prop', X, [0, .19, 0], [0, R.L + R.H - l.y, 0], .003, IRON, 3); } };
   for (const R of Object.values(rooms)) for (const l of R.lamps) if (l.k === '油灯') { l.k = '煤油灯'; l.s = .2; }
   // 瓦缝、板缝：一条看得见的亮线

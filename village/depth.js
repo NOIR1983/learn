@@ -58,7 +58,7 @@
     };
     // 一块屏门板：0.5 × 2.25，上半是格子，下半是实板
     const leafBoard = (X, full) => { const c = [.66, .55, .45]; for (const x of [-.215, .215]) box('wood', x, 1.125, 0, .065, 2.25, .045, c, X); for (const y of [.04, .95, 1.1, 2.21]) box('wood', 0, y, 0, .4, .075, .045, c, X); box('wood', 0, .5, 0, .37, .86, .02, [.5, .42, .35], X); for (let i = 1; i < 4; i++) box('wood', -.19 + i * .095, 1.65, 0, .018, 1.06, .02, c, X); for (let i = 1; i < 6; i++) box('wood', 0, 1.13 + i * .18, 0, .37, .018, .02, c, X); };
-    const lamp = (F, x, y, z, c = 0xc98a4a, i = 3) => { const p = F.at(x, z); G.glow.push({ p: [p[0], y, p[1]], c, i, r: 6, s: .5 }); box('lit', x, y, z, .07, .1, .07, [1, .8, .5], XF(F)); box('prop', x, y + .4, z, .015, .7, .015, [.05, .05, .05], XF(F)); };
+    const lamp = (F, x, y, z, c = 0xc98a4a, i = 3, hs = '从未') => { const p = F.at(x, z), T = V.story.house(hs, [p[0], p[1], y]); G.glow.push({ p: [p[0], y, p[1]], c, i: i > 4 ? 4.5 : i, r: 6, s: .5, tag: T }); G.tag = T; box('lit', x, y, z, .07, .1, .07, [1, .8, .5], XF(F)); G.tag = 0; box('prop', x, y, z, .066, .096, .066, [.2, .19, .16], XF(F)); box('prop', x, y + .4, z, .015, .7, .015, [.05, .05, .05], XF(F)); };
 
     // ===== 酒坊 A =====
     {
@@ -278,7 +278,7 @@
       const A = CX.A; stairs(A, 3.3, 4.5, .55, 5.05, A.C, A.L0, 0, 'pave');
       // 酒窖：半人高的酒坛排成弯路
       for (const [z, a, b] of [[-3.9, -4.4, 1.6], [-1.9, -2.6, 4.2]]) for (let x = a; x <= b; x += .98) jar(A, x + rr(-.06, .06), z + rr(-.08, .08), A.C, rr(.42, .5));
-      for (const x of [-2.2, 1.8]) box('wood', x, A.C + 1.4, -2.8, .24, 2.8, .24, [.6, .5, .42], XF(A)); { const dx = 0 - A.x, dz = -21.7 - A.z; lamp(A, dx * A.nz - dz * A.nx, 2.7, dx * A.nx + dz * A.nz, 0xc07a35, 6.5); light.push([0, 2.4, -21.7, .7]); }   // 灯挂在通蓄水池的洞口
+      for (const x of [-2.2, 1.8]) box('wood', x, A.C + 1.4, -2.8, .24, 2.8, .24, [.6, .5, .42], XF(A)); { const dx = 0 - A.x, dz = -21.7 - A.z; lamp(A, dx * A.nz - dz * A.nx, 2.7, dx * A.nx + dz * A.nz, 0xc07a35, 6.5, '酒窖'); light.push([0, 2.4, -21.7, .7]); }   // 灯挂在通蓄水池的洞口
       // 蓄水池：四根石柱，水面贴着脚背
       const T = CX.T; for (const x of [-1.6, 1.6]) for (const z of [-1.1, 1.1]) { box('stone', x, 1.6, z, .5, 3.6, .5, [.8, .85, .78], XF(T), .5); const p = T.at(x, z); obst.push({ x: p[0], z: p[1], y: -.1, r: .34 }); }
       surf('water', 8, 8, (u, v) => [T.x - 3.6 + u * 7.2, 0, T.z + 3.2 - v * 6.4], (u, v) => [u, v], [1, 1, 1]);
