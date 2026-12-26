@@ -6,39 +6,52 @@
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(72, 1, .03, 900); cam.rotation.order = 'YXZ'; scene.add(cam);
 
   // ---------- 雾：贴地更浓、会流动 ----------
-  const U = { uT: { value: 0 }, uFogK: { value: 1 }, uCam: { value: new THREE.Vector3() }, uMt: { value: 1 }, uRidge: { value: null } };
+  const U = { uT: { value: 0 }, uFogK: { value: 1 }, uCam: { value: new THREE.Vector3() }, uMt: { value: 1 }, uDk: { value: 0 }, uAt: { value: 0 }, uGr: { value: 1 }, uCar: { value: 0 }, uCarP: { value: new THREE.Vector3() }, uCarN: { value: new THREE.Vector3(0, 0, -1) }, uRidge: { value: null } };
   // 背后是什么颜色：三层山立在三个同心圆柱上（见 land.js），视线打到哪层就取哪层；都没打到就是天。
   // 雾也取这个颜色，所以房子化进雾里时化成身后的山，不会在山前留一个白洞
-  const BACK = `uniform sampler2D uRidge; uniform float uMt;
-    vec4 behind(vec3 cp, vec3 d, vec3 fc){ float up = clamp(d.y, -1., 1.); vec3 c = fc * (.92 + .36*up); float cover = 0.; float hl = max(length(d.xz), 1e-3); vec2 h = d.xz / hl, o = cp.xz - vec2(${V.RING[0].toFixed(1)}, ${V.RING[1].toFixed(1)}); float b = dot(o, h), oo = dot(o, o);
-      for (int i = 2; i >= 0; i--) { float R = i == 0 ? ${V.RING[2].toFixed(1)} : i == 1 ? ${V.RING[3].toFixed(1)} : ${V.RING[4].toFixed(1)}, D = b*b - oo + R*R; if (D < 0.) continue; float t = -b + sqrt(D); if (t < 0.) continue; vec2 p = o + h*t; float y = cp.y + d.y / hl * t; vec4 q = texture2D(uRidge, vec2(atan(p.x, p.y) / 6.2831853 + .5, .5)); float top = i == 0 ? q.x : i == 1 ? q.y : q.z, sp = i == 0 ? 22. : i == 1 ? 46. : 120., y0 = i == 0 ? q.w : i == 1 ? 8. : 24., ed = i == 0 ? .5 : i == 1 ? 1. : 2.2;
-        float e = smoothstep(top + ed, top - ed, y), f = smoothstep(y0, y0 + sp, y) * e, k = i == 0 ? .42 : i == 1 ? .56 : .72; k = mix(1., k, uMt); vec3 lc = fc * k * mix(vec3(1.), i == 0 ? vec3(.95, 1.02, .97) : vec3(.97, 1.0, 1.03), uMt); c = mix(c, lc, f); cover = max(cover * (1. - e), f); }
+  // 天是雨前傍晚：铅灰的云压着，越往头顶越沉，云底吃掉远岭上半截；只有南缺口那头天边漏一条病黄发青的亮缝。近、中两层山腰缠一道慢慢爬的雾
+  const BACK = `uniform sampler2D uRidge; uniform float uMt; uniform float uDk; uniform float uAt; uniform float uGr;
+    vec4 behind(vec3 cp, vec3 d, vec3 fc){ float up = clamp(d.y, -1., 1.); float cover = 0.; float hl = max(length(d.xz), 1e-3); float gd = smoothstep(.45, .96, dot(d.xz / hl, vec2(.352, .936))) * uGr; vec3 c = fc * mix(.92 + .36*up, mix(mix(1.12, .5, smoothstep(.0, .5, up)), mix(1.05, 1.3, smoothstep(.02, .4, up)), uDk), uGr); { float wb = .02 * sin(d.x / hl * 9. + uAt * .01) + .012 * sin(d.x / hl * 23. - uAt * .017); c = mix(c, fc * vec3(2.5, 2.42, 1.62) * mix(1., .8, uDk), gd * smoothstep(.42, .27, up + wb) * smoothstep(.08, .2, up)); } vec2 h = d.xz / hl, o = cp.xz - vec2(${V.RING[0].toFixed(1)}, ${V.RING[1].toFixed(1)}); float b = dot(o, h), oo = dot(o, o);
+      for (int i = 2; i >= 0; i--) { float R = i == 0 ? ${V.RING[2].toFixed(1)} : i == 1 ? ${V.RING[3].toFixed(1)} : ${V.RING[4].toFixed(1)}, D = b*b - oo + R*R; if (D < 0.) continue; float t = -b + sqrt(D); if (t < 0.) continue; vec2 p = o + h*t; float y = cp.y + d.y / hl * t; float az = atan(p.x, p.y); vec4 q = texture2D(uRidge, vec2(az / 6.2831853 + .5, .5)); float top = i == 0 ? q.x : i == 1 ? q.y : q.z, sp = i == 0 ? 22. : i == 1 ? 46. : mix(120., 60., gd), y0 = i == 0 ? q.w : i == 1 ? 8. : 24., ed = i == 0 ? .5 : i == 1 ? 1. : 2.2;
+        float e = smoothstep(top + ed, top - ed, y), f = smoothstep(y0, y0 + sp, y) * e, k = i == 0 ? mix(.42, .2, uGr) : i == 1 ? mix(.56, .3, uGr) : mix(.72, .46, uGr); if (i == 2) f *= 1. - uGr * (1. - gd) * smoothstep(88., 142., y + 13. * sin(az * 5. + uAt * .012) + 7. * sin(az * 14. - uAt * .02)); k = mix(1., k, uMt); vec3 lc = fc * k * mix(vec3(1.), i == 0 ? vec3(.95, 1.02, .97) : vec3(.97, 1.0, 1.03), uMt); if (i < 2) { float m = (y - y0 - sp * (i == 0 ? .75 : .95) - 5. * sin(az * 3. + uAt * .02)) / (i == 0 ? 5. : 8.); lc = mix(lc, fc * .8, uGr * .55 * exp(-m * m) * smoothstep(.1, 1., .5 + .5 * sin(az * 5. + uAt * .02 + 1.3 * sin(az * 3.3 - uAt * .013)))); } c = mix(c, lc, f); cover = max(cover * (1. - e), f); }
       return vec4(c, cover); }`;
+  const carZ = i => { const c = V.approach.car, b = V.approach.benches[i]; return ((b.x - c.look.x) * c.look.nx + (b.z - c.look.z) * c.look.nz - c.l / 2 - .12).toFixed(3); };
   THREE.ShaderChunk.fog_pars_vertex = 'attribute vec2 aE; varying vec2 vE; varying vec3 vFW;';
   THREE.ShaderChunk.fog_vertex = 'vE = aE; vFW = (inverse(viewMatrix) * mvPosition).xyz;';
   THREE.ShaderChunk.fog_pars_fragment = `#ifndef MTK
     #define MTK 1.
     #endif
 ` + BACK + `uniform vec3 fogColor; uniform float fogDensity; uniform float uT; uniform float uFogK; varying vec3 vFW; varying vec2 vE;
+    uniform float uCar; uniform vec3 uCarP, uCarN;
+    float bx(vec3 o, vec3 d, vec3 c, vec3 h){ vec3 m = 1. / d, a = (c - h - o) * m, b = (c + h - o) * m, t0 = min(a, b), t1 = max(a, b); float n = max(max(t0.x, t0.y), t0.z), f = min(min(t1.x, t1.y), t1.z); return (n < f && f > 0. && n < .985) ? 0. : 1.; }
+    vec3 carLight(vec3 w, vec3 n){ vec3 rt = vec3(-uCarN.z, 0., uCarN.x), r = w - uCarP, q = vec3(dot(r, rt), r.y, dot(r, uCarN)); if (q.z < -.05 || q.z > 34.) return vec3(0.); float I = 0.;
+      for (int i = 0; i < 2; i++) { vec3 o = vec3(i == 0 ? -.52 : .52, .3, 0.), d = q - o; float l = length(d); vec3 e = d / l; float c = smoothstep(.74, .97, dot(e, normalize(vec3(0., -.05, 1.)))), nl = dot(n, -(rt * e.x + vec3(0., e.y, 0.) + uCarN * e.z)); if (nl < -.02) continue; float s = 1.;
+        for (int j = 0; j < 2; j++) { float z = j == 0 ? ${carZ(0)} : ${carZ(1)}; vec3 o1 = vec3(0., .12, 0.), k = q - o1 + vec3(1e-4); s *= bx(o1, k, vec3(0., -.25, z), vec3(.85, .035, .135)) * bx(o1, k, vec3(-.7, -.5, z), vec3(.04, .23, .11)) * bx(o1, k, vec3(.7, -.5, z), vec3(.04, .23, .11)); }
+        I += c * (.22 + .78 * nl) * mix(.0, 1., s) * 9. / (l * l * .16 + l * .5 + 1.6) * smoothstep(34., 9., l); }
+      return vec3(.92, .97, 1.08) * I; }
     float fh(vec3 p){ return fract(sin(dot(p, vec3(17.1,113.5,71.7)))*43758.5); }
     float fn(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(fh(i),fh(i+vec3(1,0,0)),f.x),mix(fh(i+vec3(0,1,0)),fh(i+vec3(1,1,0)),f.x),f.y),mix(mix(fh(i+vec3(0,0,1)),fh(i+vec3(1,0,1)),f.x),mix(fh(i+vec3(0,1,1)),fh(i+vec3(1,1,1)),f.x),f.y),f.z); }`;
-  THREE.ShaderChunk.fog_fragment = `vec3 fr = vFW - cameraPosition; float fd = length(fr); vec3 fm = cameraPosition + fr * .62;
+  THREE.ShaderChunk.fog_fragment = `if (uCar > .001 && dot(vFW - uCarP, vFW - uCarP) < 1200.) gl_FragColor.rgb += diffuseColor.rgb * uCar * carLight(vFW, normalize(cross(dFdx(vFW), dFdy(vFW))));
+    vec3 fr = vFW - cameraPosition; float fd = length(fr); vec3 fm = cameraPosition + fr * .62;
     float fnz = fn(fm*.28 + vec3(uT*.05, -uT*.015, uT*.035))*.65 + fn(fm*.75 - vec3(uT*.08,0.,uT*.04))*.35;
     float ring = (1. - uFogK) * smoothstep(74., 98., length(vFW.xz - vec2(${V.RING[0].toFixed(1)}, ${V.RING[1].toFixed(1)})));   // 鸟瞰时地面到山脚那一圈化进雾里，不露硬边
     float inn = clamp(vE.x, 0., 1.), far = smoothstep(9., 24., fd), k = mix(1., mix(.25, 1., far), inn);   // 屋里的东西 9 米内只吃四分之一雾，24 米外照常吃，免得铁栅、屋影浮在白雾里
-    vec4 bd = behind(cameraPosition, fr / max(fd, .01), fogColor);
     float fa = 1. - exp(-pow(fd * fd / (fd + 4.) * fogDensity * k, 1.35) * mix(1., .45 + 1.15*fnz, uFogK));
     fa = max(fa, ring);
+    #ifdef NEARC
+    if (fd < .35 + .4 * fract(sin(dot(gl_FragCoord.xy, vec2(12.99, 78.23))) * 43758.5)) discard;      // 贴到脸上的布隐去，不糊住眼睛
+    #endif
     if (vE.x > 1.5) fa *= vE.x > 3.5 ? 1. : vE.x > 2.5 ? 0. : mix(1., 0., 1. - smoothstep(16., 42., fd));   // 灯点比别的晚一点没进雾里，亮瓦不吃雾
-    if (vE.x > 3.5) gl_FragColor.rgb = bd.rgb * mix(vec3(1.), gl_FragColor.rgb * MTK, bd.a * uMt * .6);   // 山不吃距离雾，只在自己那层的颜色上压一点起伏
+    vec4 bd = vec4(fogColor, 0.); if (fa > .006 || vE.x > 3.5) bd = behind(cameraPosition, fr / max(fd, .01), fogColor);   // 近处几乎不吃雾，省掉求山影
+    if (vE.x > 3.5) { gl_FragColor = vec4(bd.rgb * mix(vec3(1.), gl_FragColor.rgb * MTK, bd.a * uMt * .6), mix(1., smoothstep(.1, .85, bd.a), uGr)); }   // 山不吃距离雾，只在自己那层的颜色上压一点起伏
     else gl_FragColor.rgb = mix(gl_FragColor.rgb, bd.rgb * mix(1., .5, inn * (1. - far)), fa);`;
   THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= 1. - clamp(vE.y, 0., 1.);').replace('getPointLightInfo( pointLight, geometryPosition, directLight );', 'getPointLightInfo( pointLight, geometryPosition, directLight ); directLight.color *= 1. + 3. * clamp(vE.x, 0., 1.);');
   scene.fog = new THREE.FogExp2(0x8b9592, .06);
   const M = {}, std = (k, o) => { const m = new THREE[o.basic ? 'MeshBasicMaterial' : o.matte ? 'MeshLambertMaterial' : 'MeshStandardMaterial']({ vertexColors: true, ...(o.basic || o.matte ? {} : { roughness: .93, metalness: 0 }), ...Object.fromEntries(Object.entries(o).filter(e => e[0] !== 'basic' && e[0] !== 'matte')) }); m.onBeforeCompile = s => { Object.assign(s.uniforms, U); }; return M[k] = m; };
   const mats = () => {
     const t = (k, o = {}) => std(k, { map: TEX[k].map, normalMap: TEX[k].normalMap, ...o });
-    const soft = { matte: 1, normalScale: new THREE.Vector2(.55, .55) }; t('earth', soft); t('plaster', soft); t('brick', soft); t('stone', { roughness: .8 }); t('cobble', { roughness: .6 }); t('pave', { roughness: .5, normalScale: new THREE.Vector2(.8, .8) }); t('wood', { matte: 1 }); t('tile', { roughness: .72 }); t('ground', { matte: 1 }); t('crag', { matte: 1, normalScale: new THREE.Vector2(.8, .8) }); t('field', { matte: 1 }); t('gravel', { matte: 1 }); TEX.canopy.map.colorSpace = THREE.NoColorSpace; std('mount', { basic: 1, map: TEX.canopy.map }); { const d = TEX.canopy.map.image.getContext('2d').getImageData(0, 0, 512, 512).data; let a = 0; for (let i = 0; i < d.length; i += 4) a += d[i]; M.mount.defines = { MTK: (2 / (a / 262144 / 255)).toFixed(3) }; } U.uRidge.value = V.ridgeTex(); M.mirror = M.mirror || mirrorMat();
-    std('bark', { map: TEX.wood.map, normalMap: TEX.wood.normalMap, matte: 1 }); std('prop', { roughness: .55 }); std('cloth', { matte: 1, side: THREE.DoubleSide }); std('dark', { color: 0x040504, roughness: 1 });
+    const soft = { matte: 1, normalScale: new THREE.Vector2(.55, .55) }; t('earth', soft); t('plaster', soft); t('brick', soft); t('stone', { roughness: .8 }); t('cobble', { roughness: .6 }); t('pave', { roughness: .5, normalScale: new THREE.Vector2(.8, .8) }); t('wood', { matte: 1 }); t('tile', { roughness: .72 }); t('ground', { matte: 1 }); t('crag', { matte: 1, normalScale: new THREE.Vector2(.8, .8) }); t('field', { matte: 1 }); t('gravel', { matte: 1 }); TEX.canopy.map.colorSpace = THREE.NoColorSpace; std('mount', { basic: 1, map: TEX.canopy.map, transparent: true }); { const d = TEX.canopy.map.image.getContext('2d').getImageData(0, 0, 512, 512).data; let a = 0; for (let i = 0; i < d.length; i += 4) a += d[i]; M.mount.defines = { MTK: (2 / (a / 262144 / 255)).toFixed(3) }; } U.uRidge.value = V.ridgeTex(); M.mirror = M.mirror || mirrorMat();
+    std('bark', { map: TEX.wood.map, normalMap: TEX.wood.normalMap, matte: 1 }); std('prop', { roughness: .55 }); std('cloth', { matte: 1, side: THREE.DoubleSide }); M.cloth.defines = { NEARC: 1 }; std('dark', { color: 0x040504, roughness: 1 });
     for (const k of ['grass', 'vine', 'bamboo', 'leaf']) std(k, { matte: 1, map: TEX[k], alphaTest: .4, side: THREE.DoubleSide });
     std('paper', { map: TEX.text, transparent: true, alphaTest: .05, polygonOffset: true, polygonOffsetFactor: -2 });
     t('stone'); M.rock = M.stone; std('scum', {}); std('gap', { basic: 1, color: 0xa9c4bf }); std('lit', { basic: 1, color: 0xffb060 }); std('tv', { basic: 1, color: 0x88aadd }); std('water', { color: 0x33403c, roughness: .12 });
@@ -48,7 +61,7 @@
   // 罩在人身上的大球，颜色和雾同一条公式；薄云只在天上，不进雾
   const dome = new THREE.Mesh(new THREE.SphereGeometry(800, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: { ...U, fc: { value: scene.fog.color }, uAir: { value: 0 } }, vertexShader: 'varying vec3 w; void main(){ w = (modelMatrix * vec4(position,1.)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(w,1.); }',
     fragmentShader: BACK + `varying vec3 w; uniform vec3 fc; uniform float uT; float hh(vec2 p){ return fract(sin(dot(p, vec2(17.1,113.5)))*43758.5); } float nn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y); }
-      void main(){ vec3 d = normalize(w - cameraPosition); vec4 b = behind(cameraPosition, d, fc); vec2 q = d.xz / max(d.y + .22, .08) * 1.6 + uT * .004; float n = nn(q) * .55 + nn(q * 2.7) * .3 + nn(q * 6.1) * .15; gl_FragColor = vec4(b.rgb * (1. + (1. - b.a) * uMt * (.26 * (n - .5) + .10 * smoothstep(.5, .05, d.y))), 1.); }` }));
+      void main(){ vec3 d = normalize(w - cameraPosition); vec4 b = behind(cameraPosition, d, fc); vec2 q = d.xz / max(d.y + .22, .08) * 1.6 + uAt * vec2(.006, .0035); float n = nn(q) * .55 + nn(q * 2.7) * .3 + nn(q * 6.1) * .15; gl_FragColor = vec4(b.rgb * (1. + (1. - b.a) * uMt * mix(.26 * (n - .5) + .10 * smoothstep(.5, .05, d.y), (smoothstep(.28, .72, n) - .5) * 1.05 * smoothstep(.03, .2, d.y), uGr)), 1.); }` }));
   dome.frustumCulled = false; dome.renderOrder = -10; dome.onBeforeRender = (r, sc, c) => { }; scene.add(dome);
 
   // ---------- 水田照村 ----------
@@ -92,17 +105,25 @@
 
   let bright = 1, scale = 1;
   const MODES = {
-    dawn: { fog: 0x838e8b, den: .072, hemi: 2.55, key: 2.7, ex: 1.5, flash: 0, sat: .80, glow: .5 },
+    dawn: { fog: 0x667173, den: .072, hemi: 2.5, key: 1.5, ex: 1.56, flash: 0, sat: .72, glow: .5 },
     night: { fog: 0x0b1012, den: .072, hemi: .32, key: .07, ex: 1.25, flash: 34, sat: .72, glow: 1.5 },
     air: { fog: 0x98a29e, den: .0045, hemi: 3.0, key: 4.2, ex: 1.45, flash: 0, sat: .82, glow: 0 },
   };
   let mode = 'dawn', air = false, flashOn = true;
   // 来路有多“开”：老樟以外是 1，桥头是 0。雾、天色、饱和都跟着它走
-  const landK = (x, z) => smooth(9, 23, z), WARM = new THREE.Color(0x9c9684), FOG = new THREE.Color();
-  const air2 = (ap, k) => { const m = MODES[mode], thin = 1 - smooth(.18, .9, k); scene.fog.color.copy(FOG.set(m.fog)); if (mode === 'dawn') scene.fog.color.lerp(WARM, ap * .8); U.uMt.value = mix(.42, 1, thin); post.uniforms.sat.value = m.sat + (.95 - m.sat) * ap; };
+  // 回程越走越黑：松绳以后按“从社坛往山嘴走了多少”算，只增不减，而且每秒最多变一点点，人站着看不出它在变
+  const DUSK = { fog: 0x3a4652, hemi: .44, key: .1, ex: 1.34, sat: .66, glow: 1.25, sky: new THREE.Color(0x8ea2bc) }, HEMI0 = new THREE.Color(0xb8c6ca), LK = { hemi: 0, key: 0, ex: 0, glow: 0 }; let dusk = 0, duskTo = 0;
+  const back = (x, z) => {                                            // 0 社坛，.3 井坪，.6 过桥，.9 山嘴
+    const M = LANES.main.S, A = V.approach, end = M[M.length - 1].s, wl = V.YARDS[0], ws = M.reduce((a, q) => Math.hypot(q.x - wl.x, q.z - wl.z) < Math.hypot(a.x - wl.x, a.z - wl.z) ? q : a).s;
+    if (z > 9) { let m = 1e9, u = 0, us = 1e9, um = 1e9; for (const q of A.S) { const d = Math.hypot(q.x - x, q.z - z); if (d < m) { m = d; u = q.s; } const e = Math.hypot(q.x - A.look.x, q.z - A.look.z); if (e < um) { um = e; us = q.s; } } return mix(.62, .92, clamp((A.len - u) / (A.len - us), 0, 1)); }
+    if (z < V.stage.z + 1) return .03; let m = 1e9, u = end; for (const q of M) { const d = Math.hypot(q.x - x, q.z - z); if (d < m) { m = d; u = q.s; } } return u > ws ? mix(.05, .3, (end - u) / (end - ws)) : mix(.3, .62, (ws - u) / ws); };
+  const duskTick = dt => { if (!V.story.shrine) dusk = duskTo = 0; else { duskTo = Math.max(duskTo, back(P.x, P.z)); dusk = window.__snap ? duskTo : Math.min(duskTo, dusk + Math.max(0, dt) * .02); } };
+  const landK = (x, z) => smooth(9, 23, z), WARM = new THREE.Color(0x716f66), FOG = new THREE.Color();
+  const air2 = (ap, k) => { const m = MODES[mode], q = mode === 'dawn' ? smooth(0, .95, dusk) : 0, thin = 1 - smooth(.18, .9, k), c = scene.fog.color; c.copy(FOG.set(m.fog)); if (mode === 'dawn') c.lerp(WARM, ap * .8 * (1 - q)).lerp(FOG.set(DUSK.fog), q); U.uMt.value = mix(.6, 1, thin) * (1 - .15 * q); U.uDk.value = q; post.uniforms.sat.value = mix(m.sat + (.80 - m.sat) * ap, DUSK.sat, q);
+    LK.hemi = mix(m.hemi, DUSK.hemi, q); LK.key = mix(m.key, DUSK.key, q); LK.ex = mix(m.ex, DUSK.ex, q); LK.glow = mix(m.glow, DUSK.glow, q); LK.torch = q ? 26 * smooth(.1, .7, q) : 0; hemi.intensity = LK.hemi; hemi.color.copy(HEMI0).lerp(DUSK.sky, q); key.intensity = LK.key; post.uniforms.ex.value = LK.ex * bright; scene.background.copy(c).multiplyScalar(1.1); };
 
   let wellSky = null;
-  const apply = () => { const m = MODES[air ? 'air' : mode]; scene.fog.color.set(m.fog); scene.fog.density = m.den; scene.background = scene.fog.color.clone().multiplyScalar(air ? 1 : 1.1); if (wellSky) wellSky.material.color.copy(scene.background).multiplyScalar(.8); hemi.intensity = m.hemi; key.intensity = m.key; post.uniforms.ex.value = m.ex * bright; post.uniforms.sat.value = m.sat; post.uniforms.vig.value = air ? .25 : 1; flash.intensity = flashOn ? m.flash : 0; U.uFogK.value = air ? 0 : 1; U.uMt.value = air ? 1 : .42; };
+  const apply = () => { const m = MODES[air ? 'air' : mode]; scene.fog.color.set(m.fog); scene.fog.density = m.den; scene.background = scene.fog.color.clone().multiplyScalar(air ? 1 : 1.1); if (wellSky) wellSky.material.color.copy(scene.background).multiplyScalar(.8); hemi.intensity = m.hemi; key.intensity = m.key; post.uniforms.ex.value = m.ex * bright; post.uniforms.sat.value = m.sat; post.uniforms.vig.value = air ? .25 : 1; flash.intensity = flashOn ? m.flash : 0; hemi.color.copy(HEMI0); U.uDk.value = 0; LK.glow = m.glow; U.uFogK.value = U.uGr.value = air ? 0 : 1; U.uMt.value = air ? 1 : .42; };
   const size = () => { const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, 1.75) * scale; renderer.setPixelRatio(d); renderer.setSize(w, h, false); rt.setSize(w * d | 0, h * d | 0); cam.aspect = w / h; cam.fov = w < h ? 84 : 72; cam.updateProjectionMatrix(); };
 
   // ---------- 人 ----------
@@ -120,7 +141,7 @@
     { n: '过街楼', f: () => at('main', 24.6, 0, .08), t: '房子骑在巷子上，净高 2.2 米。从亮处钻进暗处，再从暗处钻出来，这是最便宜的惊吓节拍。' },
     { n: '夹墙巷', f: () => at('clamp', 9, 0, .16), t: '只容一个人，不到 1.2 米宽，遇上什么都没法错身。两侧墙高 5 米以上，檐口几乎碰在一起。压迫感来自高宽比，不是来自黑。' },
     { n: '老树', f: () => { const q = at('high', 21.6, 0, .26), t = V.YARDS[1]; return { ...q, yaw: Math.atan2(q.x - t.x + .6, q.z - t.z - 1) }; }, t: '挤了一路，第一次能站开。人刚松一口气，就会发现四面全是朝着这里的门。' },
-    { n: '冷饭屋', f: () => at('dead', 6.6, 0, -.05), t: '死巷尽头唯一开着的门。四碗饭，筷子是竖着插的。' },
+    { n: '冷饭屋', f: () => at('dead', 6.6, 0, -.05), t: '死巷尽头唯一开着的门。四碗饭，筷子齐齐搁在碗上。' },
     { n: '宽街', f: () => at('main', 27.4, 0, .06), t: '供销社门口，全村最宽的一段街。宽了反而不安：你不知道该盯着哪扇门。' },
     { n: '水圳坡路', f: () => at('ditch', 3, 0, .08), t: '两个人能并肩走的卵石坡，没有台阶，跑得起来。家家的门都关着，只有一家贴着红。' },
     { n: '泥路', f: () => at('high', 34, 0, .05), t: '高台后面是踩出来的泥路，脚下时有时无几块石头。' },
@@ -138,7 +159,7 @@
     { n: '过街楼上', f: inn(V.CX.E, .7, -1.1, V.CX.E.L, -.3, 1.2, -.35), t: '从酒坊二楼下三级，人已经在主巷头顶上。南头那块活板掀开落回村口一侧，上不来；闸板落下时，北头的梯子也落到井台边。' },
     { n: '台后', f: inn(V.CX.S, 1.5, -.2, V.CX.S.L, 3.1, -2.4, 0), t: '“出将”是画上去的，“入相”是真的门。台后的夹道一路往下，不回戏台坪。' },
     { n: '祠堂', f: inn(V.CX.G, -2.9, -1.7, V.CX.G.L, -3.6, .9, .02), t: '从后墙的小门进来，牌位在手边。大门闩在里头，一推开正对着戏台坪的条凳。' },
-    { n: '社坛', f: () => ({ x: V.shrine.x - .3, z: V.shrine.z + .9, y: V.shrine.y, yaw: Math.PI + .25, pitch: -.2 }), t: '全村最高处。绳的另一头拴在坛前木桩上，回头能看见一路走上来的屋顶。' },
+    { n: '社坛', f: () => ({ x: V.shrine.x - .3, z: V.shrine.z + 1.45, y: V.shrine.y, yaw: Math.PI + .24, pitch: -.12 }), t: '全村最高处。绳的另一头拴在坛前木桩上，回头能看见一路走上来的屋顶。' },
     { n: '墙眼', f: () => { const e = V.CX.eye, k = .33 / .31, a = C.at(e.a[0] + .33, e.a[2] + (e.a[2] - e.b[2]) * k), b = C.at(e.b[0], e.b[2]); return { x: a[0], z: a[1], y: V.floorAt(a[0], a[1], 11.7, .1) ?? 11.7, yaw: Math.atan2(a[0] - b[0], a[1] - b[1]), pitch: -.58 }; }, t: '大屋上顶层的楼梯边，墙上有个斜凿的眼，正对隔壁那张饭桌。' },
     { n: '三级屋', f: inn(V.rooms[43].F, -.9, -1.5, V.rooms[43].L, .6, 1.3, -.12), t: '一户人家依着坡分三级：堂屋、灶间、牛栏。灶间另有一扇门，闩在屋里，推开就是大屋的回廊。' },
     { n: '三连屋', f: inn(V.rooms[16].F, -1.9, -.4, V.rooms[17].L, .2, 1.6, -.4), t: '三栋房子屋里是通的。从上头的窄巷进来，一路走到底，抽掉顶门杠，外面是村口。' },
@@ -160,8 +181,13 @@
   const move = (dx, dz) => {
     const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / .12)); dx /= n; dz /= n;
     for (let i = 0; i < n; i++) {
+      if (P.turn) { const t = P.turn, l = Math.hypot(dx, dz) || 1, ex = t.x - P.x, ez = t.z - P.z, d = Math.hypot(ex, ez); if (d > .02 && t.n-- > 0 && (dx * t.ux + dz * t.uz) / l > .8 && d < 1) { const k = Math.min(1, l * .85 / d); if (tryTo(P.x + ex * k, P.z + ez * k)) continue; } P.turn = null; }
       if (tryTo(P.x + dx, P.z + dz)) continue;
-      let done = false; for (const a of [.35, -.35, .7, -.7, 1.05, -1.05, 1.35, -1.35]) { const c = Math.cos(a), s = Math.sin(a), k = Math.max(.25, c), x = P.x + (dx * c - dz * s) * k, z = P.z + (dx * s + dz * c) * k; if (tryTo(x, z)) { done = true; break; } } if (!done) break;
+      let done = false; for (const a of [.35, -.35, .7, -.7, 1.05, -1.05, 1.35, -1.35]) { const c = Math.cos(a), s = Math.sin(a), k = Math.max(.25, c), x = P.x + (dx * c - dz * s) * k, z = P.z + (dx * s + dz * c) * k; if (tryTo(x, z)) { done = true; break; } }
+      // 被门边、墙角挂住：旁边半米内有缝就自动侧身绕过去（先退一点也行），记住绕行点免得来回抖；真是墙就停
+      if (!done) { const l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l, clear = (x, z) => { const d = Math.hypot(x - P.x, z - P.z), k = Math.ceil(d / .08); for (let j = 1; j <= k; j++) if (footAt(P.x + (x - P.x) * j / k, P.z + (z - P.z) * j / k, P.fy) === null) return false; return true; };
+        find: for (let o = .1; o < .7; o += .1) for (const b of [0, .12, .24, .36]) for (const s of [1, -1]) { const x = P.x - uz * s * o - ux * b, z = P.z + ux * s * o - uz * b; if (footAt(x + ux * (b + .15), z + uz * (b + .15), P.fy) === null || footAt(x + ux * (b + .35), z + uz * (b + .35), P.fy) === null || !clear(x, z)) continue; P.turn = { x, z, ux, uz, n: 40 }; done = true; break find; } }
+      if (!done) break;
     }
   };
 
@@ -193,6 +219,10 @@
     for (let i = 0; i < 4; i++) add(lad.tilt, l, .03, w / 4 - .008, l / 2, -.015, -w / 2 + (i + .5) * w / 4, .36 + .04 * (i * 3 % 4)); for (const g of [lad.tilt, lad.low]) { const lo = g === lad.low; for (const s of [-1, 1]) add(g, l, .1, .05, l / 2, lo ? -.14 : -.08, s * (w / 2 - (lo ? .09 : .03)), .3); for (let i = 0; i < 7; i++) add(g, .15, .03, w - (lo ? .2 : .1), (i + .5) * l / 7, lo ? -.1 : .02, 0, lo ? .42 : .3); }
     scene.add(ladder); };
   // 山顶那一下：绷着的绳整条砸下来，木桩一响；雾里漏上来的灯晕从近到远灭掉
+  // 天黑以后各排屋子之间压着一层低雾：从山嘴望，屋脊一排压一排，只剩黑影
+  const veil = [], mkVeil = () => { const g = document.createElement('canvas'); g.width = 128; g.height = 64; const x = g.getContext('2d'), I = x.createImageData(128, 64); for (let i = 0; i < 128; i++) for (let j = 0; j < 64; j++) { const e = smooth(0, .3, i / 127) * smooth(1, .7, i / 127), h = 1 - j / 63, a = e * smooth(0, .12, h) * smooth(1, .15, h) ** 1.5; I.data.set([255, 255, 255, 255 * a], (j * 128 + i) * 4); } x.putImageData(I, 0, 0); const t = new THREE.CanvasTexture(g);
+    for (const z of [-9, -20, -31, -43, -56, -70, -86]) { const q = LANES.main.S.reduce((a, b) => Math.abs(b.z - z) < Math.abs(a.z - z) ? b : a), o = new THREE.Mesh(new THREE.PlaneGeometry(110, 15), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, fog: false })); o.position.set(q.x + 4, q.y + 6.2, z); o.visible = false; scene.add(o); veil.push(o); } };
+  const veilTick = () => { if (!veil.length) mkVeil(); const k = air ? 0 : smooth(20, 32, P.z) * smooth(.55, .85, U.uDk.value); for (const o of veil) if (o.visible = k > .01) { o.material.opacity = k * .5; o.material.color.copy(scene.fog.color).multiplyScalar(1.75); } };
   const mist = []; let fell = 0; const topTick = dt => {
     const st = V.story, e = st.let && st.now.rope === 'taut' ? st.ev : 0; if (e > 0 && !fell) { const p = V.shrine.post; ghost.knock([p[0], p[1], p[2]], 1); }
     if (e > 0 || fell) { const y = e > 0 ? -1.9 * (e / .45) ** 2 : 0; for (const [m, t] of tagged) if (/^ropeTaut\d/.test(t)) { m.position.y = y; m.updateMatrix(); } } fell = e;
@@ -204,8 +234,20 @@
     if (ac) { const f = P.z > 9 ? 1 : mix(.0, 1, smooth(-16, 9, P.z)); bug.gain.value += ((f * (mode === 'night' ? 1.2 : .8) * (1 - .8 * smooth(0, 3, over))) - bug.gain.value) * Math.min(1, dt * .8); if ((birdT -= dt) < 0) { birdT = 2.5 + Math.random() * 6; if (P.z > 4 && !over && mode !== 'night') chirp(f); } } };
   let bug = null, birdT = 2; const bugs = () => { bug = ac.createGain(); bug.gain.value = 0; bug.connect(audio.m); for (const [f, r, g] of [[4300, 13, .5], [5200, 19, .35], [3600, 7.3, .3]]) { const s = ac.createBufferSource(), b = ac.createBiquadFilter(), a = ac.createGain(), l = ac.createOscillator(), k = ac.createGain(); s.buffer = audio.b; s.loop = true; b.type = 'bandpass'; b.frequency.value = f; b.Q.value = 18; a.gain.value = g; l.frequency.value = r; k.gain.value = g; l.connect(k).connect(a.gain); s.connect(b).connect(a).connect(bug); s.start(0, r % 3); l.start(); } };
   const chirp = f => { if (mute) return; const w = ac.currentTime, n = 2 + Math.random() * 4 | 0, f0 = 2300 + Math.random() * 1500, pn = ac.createStereoPanner(); pn.pan.value = Math.random() * 1.6 - .8; pn.connect(audio.m); for (let i = 0; i < n; i++) { const o = ac.createOscillator(), g = ac.createGain(), t = w + i * .17; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f0 * 1.35, t + .05); o.frequency.exponentialRampToValueAtTime(f0 * .85, t + .11); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.028 * f, t + .02); g.gain.linearRampToValueAtTime(0, t + .12); o.connect(g).connect(pn); o.start(t); o.stop(t + .14); } };
-  const mkBeams = tex => { const c = AP.car.look; for (const s of [-.52, .52]) { const o = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(0xdcebff).multiplyScalar(3.2), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); o.position.set(c.x + c.nx * (AP.car.l / 2 + .12) + c.nz * s, c.y + .72, c.z + c.nz * (AP.car.l / 2 + .12) - c.nx * s); o.visible = false; o.userData = { p: o.position.clone(), s }; scene.add(o); beams.push(o); } };
-  const beamTick = () => { const lit = V.story.now.lit && !air, c = AP.car.look; for (const o of beams) { o.visible = lit; if (!lit) continue; const D = o.position.distanceTo(cam.position), f = ((cam.position.x - o.position.x) * c.nx + (cam.position.z - o.position.z) * c.nz) / D; o.quaternion.copy(cam.quaternion); const w = o.userData.s * 2.2 * smooth(25, 120, D); o.position.set(o.userData.p.x + c.nz * w, o.userData.p.y, o.userData.p.z - c.nx * w); o.scale.setScalar(.2 + D * .0062); /* 远看把两盏灯略拉开，一百多米外才还是两点 */ o.material.opacity = smooth(-.1, .5, f); } };
+  // 车灯：两盏灯芯、一圈刺眼的大晕、雾里斜着往上打的两道光柱。刚亮时闪两下才稳
+  let litT = -1, litK = 0; const glare = [], shaftsC = [];
+  const mkBeams = tex => { const c = AP.car.look, bas = (o) => new THREE.MeshBasicMaterial({ map: tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, ...o });
+    U.uCarP.value.set(c.x + c.nx * (AP.car.l / 2 + .12), c.y + .74, c.z + c.nz * (AP.car.l / 2 + .12)); U.uCarN.value.set(c.nx, 0, c.nz);
+    const g = document.createElement('canvas'); g.width = 256; g.height = 64; { const x = g.getContext('2d'), I = x.createImageData(256, 64); for (let i = 0; i < 256; i++) for (let j = 0; j < 64; j++) { const v = Math.max(0, 1 - Math.abs(j - 31.5) / 32), a = 255 * v * v * (1 - i / 255) ** 1.6; I.data.set([a, a, a, 255], (j * 256 + i) * 4); } x.putImageData(I, 0, 0); } const bt = new THREE.CanvasTexture(g);
+    for (const s of [-.52, .52]) { const p = new THREE.Vector3(c.x + c.nx * (AP.car.l / 2 + .12) + c.nz * s, c.y + .72, c.z + c.nz * (AP.car.l / 2 + .12) - c.nx * s), mk = (list, mat) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat); o.position.copy(p); o.visible = false; o.userData = { p: p.clone(), s }; scene.add(o); list.push(o); return o; };
+      mk(beams, bas({ color: new THREE.Color(0xdcebff).multiplyScalar(6) })); mk(glare, bas({ color: new THREE.Color(0xb8ccec) }));
+      const o = new THREE.Mesh(new THREE.BufferGeometry(), bas({ map: bt, color: new THREE.Color(0xc2d4f0).multiplyScalar(1.3), side: THREE.DoubleSide })); o.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(12), 3)); o.geometry.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0, 0, 0, 1, 1, 1, 1, 0]), 2)); o.geometry.setIndex([0, 1, 2, 0, 2, 3]); o.frustumCulled = false; o.visible = false; o.userData = { p: p.clone(), s, d: new THREE.Vector3(c.nx + c.nz * s * .12, .36, c.nz - c.nx * s * .12).normalize() }; scene.add(o); shaftsC.push(o); } };
+  const flick = t => t < 0 ? 0 : t < .09 ? .8 : t < .3 ? .03 : t < .37 ? .5 : t < .62 ? .02 : mix(.55, 1, smooth(.62, 1.5, t));
+  const beamTick = dt => { const lit = V.story.now.lit && !air, c = AP.car.look, W = beamTick.w || (beamTick.w = new THREE.Vector3()), B = beamTick.b || (beamTick.b = new THREE.Vector3()); litT = !V.story.now.lit ? -1 : window.__snap ? 9 : litT < 0 ? 0 : litT + dt; litK = lit ? flick(litT) : 0; U.uCar.value = litK * mix(.75, 2.1, U.uDk.value);
+    for (let i = 0; i < beams.length; i++) { const o = beams[i], h = glare[i], q = shaftsC[i], u = o.userData; o.visible = h.visible = q.visible = litK > .01; if (!o.visible) continue; const D = u.p.distanceTo(cam.position), f = ((cam.position.x - u.p.x) * c.nx + (cam.position.z - u.p.z) * c.nz) / D, w = u.s * 2.6 * smooth(25, 120, D);
+      o.position.set(u.p.x + c.nz * w, u.p.y, u.p.z - c.nx * w); h.position.copy(o.position); o.quaternion.copy(cam.quaternion); h.quaternion.copy(cam.quaternion); o.scale.setScalar(.2 + D * .0068);   /* 远看把两盏灯略拉开，一百多米外才还是两点 */
+      h.scale.setScalar(.7 + D * .034); const k = smooth(-.1, .5, f) * litK; o.material.opacity = k; h.material.opacity = k * mix(.3, .95, smooth(30, 100, D));
+      const P4 = q.geometry.attributes.position, L = mix(30, 95, smooth(40, 100, D)); W.copy(cam.position).sub(o.position).cross(q.userData.d).normalize(); B.copy(o.position).addScaledVector(q.userData.d, L); [[o.position, -.3], [o.position, .3], [B, .075 * L], [B, -.075 * L]].forEach(([a, r], j) => P4.setXYZ(j, a.x + W.x * r, a.y + W.y * r, a.z + W.z * r)); P4.needsUpdate = true; q.material.opacity = litK * mix(.1, .8, smooth(12, 90, D)) * smooth(3, 14, D) * mix(1, .8, U.uDk.value); } };
   const mkMist = tex => {                                          // 巷子里的灯被屋顶挡着，把晕抬到从山顶刚好看得见的高度
     const e = [V.shrine.x - .3, V.shrine.y + 1.6, V.shrine.z + .9], roof = (x, z) => { let h = V.H(x, z); for (const b of V.B) { const dx = x - b.x, dz = z - b.z, lz = Math.abs(dx * b.nx + dz * b.nz), lx = Math.abs(dx * b.nz - dz * b.nx); if (lx < b.w / 2 + .5 && lz < b.d / 2 + .6) h = Math.max(h, b.y + b.wall + (b.pitch || .6) * b.d / 2 * Math.max(0, 1 - lz / (b.d / 2)) + .35); } return h; };
     const near = [];   // 就在脚边的几盏本来就看得见，不用另加晕
@@ -215,7 +257,7 @@
   };
   // 从来路看过去的一串绳灯：同样抬到从山嘴刚好越过屋顶的高度，灭了就灭，水田里照的也是它们
   const strand = [], mkStrand = tex => { if (!V.approach) return; const l = V.approach.look, e = [l.x, l.y + 1.6, l.z], top = (x, z) => { let h = V.H(x, z); for (const b of V.B) { const dx = x - b.x, dz = z - b.z, lz = Math.abs(dx * b.nx + dz * b.nz), lx = Math.abs(dx * b.nz - dz * b.nx); if (lx < b.w / 2 + .5 && lz < b.d / 2 + .6) h = Math.max(h, b.y + b.wall + (b.pitch || .6) * b.d / 2 * Math.max(0, 1 - lz / (b.d / 2)) + .35); } return h; };
-    G.glow.filter(g => /^lamp(Up|Last)/.test(g.tag || '')).forEach(g => { const [x, y, z] = g.p, D = Math.hypot(x - e[0], z - e[2]); let up = .1; for (let t = D * .4; t < D - .4; t += .4) { const k = t / D; up = Math.max(up, (top(mix(e[0], x, k), mix(e[2], z, k)) - e[1]) / k + e[1] - y + .5); } const last = g.tag === 'lampLast', s = (last ? 1.0 : .7) + D * .010, o = new THREE.Mesh(new THREE.PlaneGeometry(s * 2, s * 2), new THREE.MeshBasicMaterial({ map: tex, color: last ? 0xffb070 : 0xf0dca8, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); o.position.set(x, y + Math.min(up, 10), z); o.visible = false; scene.add(o); strand.push({ o, tag: g.tag, lit: 1, a: last ? .8 : .62, up }); }); };
+    G.glow.filter(g => /^lamp(Up|Last)/.test(g.tag || '')).forEach(g => { const [x, y, z] = g.p, D = Math.hypot(x - e[0], z - e[2]); let up = .1; for (let t = D * .4; t < D - .4; t += .4) { const k = t / D; up = Math.max(up, (top(mix(e[0], x, k), mix(e[2], z, k)) - e[1]) / k + e[1] - y + .5); } const last = g.tag === 'lampLast', s = (last ? .55 : .4) + D * (last ? .0062 : .0052), o = new THREE.Mesh(new THREE.PlaneGeometry(s * 2, s * 2), new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(last ? 0xffb070 : 0xf0dca8).multiplyScalar(1.7), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); o.position.set(x, y + Math.min(up, 10), z); o.visible = false; scene.add(o); strand.push({ o, tag: g.tag, lit: 1, a: last ? .8 : .62, up }); }); };
   const strandTick = dt => { const k = air ? 0 : landK(P.x, P.z); for (const m of strand) { m.lit += clamp((V.story.vis(m.tag) ? 1 : 0) - m.lit, -Math.max(0, dt) * 3.5, 1); if (m.o.visible = k * m.lit > .01) { m.o.quaternion.copy(cam.quaternion); m.o.material.opacity = k * m.lit * m.a; } } };
   // 坛前最后一截：绳是从桩上放掉的，松了以后落在石板上，搭过矮墙垂到坡下。lane.js 里那截只松了一点，这里换掉
   const rope0 = G.rope; G.rope = () => {
@@ -232,7 +274,7 @@
     const o = V.leave.out(P.x, P.z); if (o > V.leave.turn) { if (V.leave.out(P.px, P.pz) < o) { P.yaw += Math.PI; keys.turn = 0; } }   // 浓雾里原地掉个头：一直往前走，出来还是停车处
     P.px = P.x; P.pz = P.z;
   };
-  const restart = () => { V.story.set(0); V.doors.forEach(d => d.open = false); leaves.forEach(h => h.rotation.y = 0); storyTick(99); mist.forEach(m => m.lit = 1); fell = 0; ghost.reset(); red.visible = false; ri = 0; seen = 0; redPlace(); over = 0; end.style.opacity = 0; end.style.pointerEvents = 'none'; endT.style.opacity = 0; endB.hidden = true; for (const k in keys) keys[k] = 0; joy.x = joy.y = 0; flashOn = true; setAuto(false); setAir(false); setPlan(false); setMode('dawn'); scare.reset(); wasOpen.clear(); go(HOME.f()); atCar = 0; P.crouch = P.dark = P.bob = P.speed = stepAcc = 0; P.eye = 1.6; P.px = P.x; P.pz = P.z; hot = null; clearTimeout(say.t); $('say').classList.remove('on'); endB.blur(); };
+  const restart = () => { dusk = duskTo = 0; litT = -1; V.story.set(0); V.doors.forEach(d => d.open = false); leaves.forEach(h => h.rotation.y = 0); storyTick(99); mist.forEach(m => m.lit = 1); fell = 0; ghost.reset(); red.visible = false; ri = 0; seen = 0; redPlace(); over = 0; end.style.opacity = 0; end.style.pointerEvents = 'none'; endT.style.opacity = 0; endB.hidden = true; for (const k in keys) keys[k] = 0; joy.x = joy.y = 0; flashOn = true; setAuto(false); setAir(false); setPlan(false); setMode('dawn'); scare.reset(); wasOpen.clear(); go(HOME.f()); atCar = 0; P.crouch = P.dark = P.bob = P.speed = stepAcc = 0; P.eye = 1.6; P.px = P.x; P.pz = P.z; hot = null; clearTimeout(say.t); $('say').classList.remove('on'); endB.blur(); };
   endB.onclick = restart;
   const storyTick = dt => { if (dt >= 0 && !air && started) V.story.tick({ x: P.x, y: P.y + P.eye, z: P.z, yaw: P.yaw, dt: Math.min(dt, .1), speed: P.speed || 0 }); topTick(dt); tagged.forEach(([m, t]) => m.visible = V.story.vis(t) && (t !== 'eyeL' || (P.x - C.x) * C.nz - (P.z - C.z) * C.nx < V.CX.eye.a[0])); const g = V.CX.E.gate, y = V.story.gate === 'up' ? g.hi : g.lo; slab.position.y += clamp(y - slab.position.y, -dt * 2.4, dt * 2.2); const L1 = V.story.gate === 'up' ? 0 : 1; lad.t += clamp(L1 - lad.t, -dt, dt); const e = smooth(0, 1, lad.t); lad.tilt.rotation.z = -lad.a * e; lad.low.position.x = lad.s * e; };
   // 朝着它、中间没墙，才算“够得着”。(x, z) 是要碰的点，far 是最后留给墙厚的距离
@@ -243,7 +285,8 @@
   const findHot = () => {
     const gh = gateHot(); if (gh) return gh;
     for (const l of V.links) for (const [m, n, t] of l.oneway ? [[l.a, l.b, l.down]] : [[l.a, l.b, l.down], [l.b, l.a, l.up]]) if (Math.hypot(P.x - m[0], P.z - m[2]) < 1.2 && Math.abs(P.fy - m[1]) < .9 && facing(m[0], m[2], .1) && reach(m[0], m[2])) return { t, go: () => { P.x = n[0]; P.z = n[2]; P.y = P.fy = n[1]; } };
-    for (const d of V.doors) { if (d.open || Math.hypot(P.x - d.px, P.z - d.pz) > 1.7 || Math.abs(P.fy - d.y) > 1.2 || !facing(d.px, d.pz) || !reach(d.px, d.pz, .5)) continue; const ok = !d.side || doorLocal(d) * d.side > 0; return ok ? { t: '打开' + d.name + (d.to ? '，' + d.to : ''), go: () => { d.open = true; say(d.name + '开了，以后两边都能走。'); } } : { t: d.name + '从里面闩着，这边打不开', no: 1 }; }
+    for (const d of V.doors) { if (d.open || Math.hypot(P.x - d.px, P.z - d.pz) > 1.7 || Math.abs(P.fy - d.y) > 1.2 || !facing(d.px, d.pz, Math.hypot(P.x - d.px, P.z - d.pz) < 1.1 ? -.1 : .4) || !reach(d.px, d.pz, .5)) continue; const ok = !d.side || doorLocal(d) * d.side > 0; return ok ? { t: '打开' + d.name + (d.to ? '，' + d.to : ''), go: () => { d.open = true; say(d.name + '开了，以后两边都能走。'); } } : { t: d.name + '从里面闩着，这边打不开', no: 1 }; }
+    { const T = V.B.find(b => b.kind === 'stage'), x = T.x - 2.4, z = T.z - T.d / 2 + 1.6; if (Math.hypot(P.x - x, P.z - z) < 1.7 && Math.abs(P.fy - 19) < .6 && facing(x, z, .5)) return { t: '“出将”钉死了', no: 1 }; }
     return null;
   };
   const use = () => { if (hot?.go) { step(); hot.go(); hot = null; } };
@@ -314,7 +357,7 @@
   // ---------- 循环 ----------
   let orb = .5, orbEl = .85, orbR = 78, perf = 0, pn = 0;
   const frame = now => {
-    requestAnimationFrame(frame); if (document.hidden) return; const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; if (window.__freeze) return; U.uT.value = now / 1000;
+    requestAnimationFrame(frame); if (document.hidden) return; const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; if (window.__freeze) return; U.uT.value = U.uAt.value = now / 1000;
     if (air) { cam.position.set(Math.sin(orb) * Math.cos(orbEl) * orbR, 10 + Math.sin(orbEl) * orbR, -18 + Math.cos(orb) * Math.cos(orbEl) * orbR); cam.lookAt(6, 2, -10); }
     else if (started) {
       let f = (keys.w ? 1 : 0) - (keys.s ? 1 : 0) - joy.y, r = (keys.d ? 1 : 0) - (keys.a ? 1 : 0) + joy.x; const l = Math.hypot(f, r); if (l > 1) { f /= l; r /= l; }
@@ -323,19 +366,19 @@
       if (auto) { autoS += dt * 1.25; if (autoS > endS + 7) { setAuto(false); say(VIEWS.find(v => v.n === '台上回望').t); } const q = lerpAt(autoS), a = lerpAt(autoS + 2.6); P.x = q.x; P.z = q.z; P.fy = V.walkY(P.x, P.z); for (const d of V.bars) if (Math.hypot(d.x - P.x, d.z - P.z) < 3 && d.big) d.open = true; const ty = autoS > endS - .4 ? Math.PI : Math.atan2(-(a.x - q.x), -(a.z - q.z)); let dy = ty - P.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); P.yaw += dy * Math.min(1, dt * 2.1); P.pitch += (.06 + .05 * Math.sin(now / 2600) - P.pitch) * dt; }
       else if (l > .05) { const s = Math.sin(P.yaw), c = Math.cos(P.yaw); move((-s * f + c * r) * v * dt, (-c * f - s * r) * v * dt); }
       const moved = Math.hypot(P.x - ox, P.z - oz); P.speed = moved / Math.max(dt, .001); P.bob += moved * 4.3; stepAcc += moved; if (stepAcc > .74) { stepAcc = 0; step(); ghost.step(); } ghost.tick(dt);
-      P.y += (P.fy - P.y) * Math.min(1, dt * 9); doorTick(dt); storyTick(dt); strandTick(dt); leaveTick(dt); scareTick(dt);
-      const hr = G.headroom(P.x, P.z, P.fy), dk = G.indoor(P.x, P.y + 1.4, P.z), eye = Math.min(mix(1.6, .95, P.crouch), hr === null ? 9 : hr - .2); P.eye += (eye - P.eye) * Math.min(1, dt * 8); P.dark += ((hr !== null ? 1 : dk === null ? 0 : clamp(1.1 - dk * 1.8, 0, .6)) - P.dark) * Math.min(1, dt * (window.__snap ? 60 : 2.5)); flash.intensity = flashOn ? Math.max(MODES[mode].flash, P.dark * 15) : 0;
+      P.y += (P.fy - P.y) * Math.min(1, dt * 9); doorTick(dt); storyTick(dt); duskTick(dt); strandTick(dt); leaveTick(dt); scareTick(dt);
+      const hr = G.headroom(P.x, P.z, P.fy), dk = G.indoor(P.x, P.y + 1.4, P.z), eye = Math.min(mix(1.6, .95, P.crouch), hr === null ? 9 : hr - .2); P.eye += (eye - P.eye) * Math.min(1, dt * 8); P.dark += ((hr !== null ? 1 : dk === null ? 0 : clamp(1.1 - dk * 1.8, 0, .6)) - P.dark) * Math.min(1, dt * (window.__snap ? 60 : 2.5)); flash.intensity = flashOn ? Math.max(MODES[mode].flash, P.dark * 15, (LK.torch || 0) * (1 - .75 * U.uCar.value / 2.1 * smooth(13, 7, Math.hypot(P.x - U.uCarP.value.x - U.uCarN.value.x * 5, P.z - U.uCarP.value.z - U.uCarN.value.z * 5)))) : 0;
       cam.position.set(P.x + Math.cos(P.yaw) * Math.sin(P.bob / 2) * .012, P.y + P.eye + Math.sin(P.bob) * .022, P.z); cam.rotation.set(P.pitch + .003 * Math.sin(now / 1700), P.yaw, .004 * Math.sin(P.bob / 2) + .003 * Math.sin(now / 2300));
       // 雾是关卡工具：两处远眺变薄，屋里几乎没有，巷子里封死
-      const se = Math.hypot(P.x - V.stage.x, P.z - V.stage.z), base = MODES[mode].den, ap = landK(P.x, P.z); let want = base * Math.min(mix(.42, 1, smooth(3.4, 7, se)), mix(.21, 1, smooth(2, 9, Math.hypot(P.x - V.shrine.x, P.z - V.shrine.z)) ** .8), mix(mix(.62, 1, smooth(-4, -14, P.z)), .14, ap)), thick = V.story.shrine ? 0 : smooth(0, V.leave.full, V.leave.out(P.x, P.z)); want += (1.7 - want) * thick ** 2;
+      const se = Math.hypot(P.x - V.stage.x, P.z - V.stage.z), base = MODES[mode].den, ap = landK(P.x, P.z); let want = base * Math.min(mix(.42, 1, smooth(3.4, 7, se)), mix(.21, 1, smooth(2, 9, Math.hypot(P.x - V.shrine.x, P.z - V.shrine.z)) ** .8), mix(mix(.62, 1, smooth(-4, -14, P.z)), mix(.14, .21, U.uDk.value), ap)), thick = V.story.shrine ? 0 : smooth(0, V.leave.full, V.leave.out(P.x, P.z)); want += (1.7 - want) * thick ** 2;
       scene.fog.density += (want - scene.fog.density) * Math.min(1, dt * (window.__snap ? 60 : thick ? 4 : 1.4)); air2(ap, scene.fog.density / base);
       redTick(dt); if (ac) { wind.gain.value = (1 - .6 * ghost.hush) * (.17 + .1 * Math.sin(now / 3100) + .05 * Math.sin(now / 1130)); audio.f.frequency.value = 230 + 90 * Math.sin(now / 4700); }
     }
-    beamTick(); const gl = G.glow, tvf = (scare ? scare.tv : 1) * ( .6 + .4 * Math.sin(now * .013) * Math.sin(now * .0071) + .25 * (Math.sin(now * .037) > .7));
-    gl.forEach(g => { g.d = Math.hypot(g.p[0] - cam.position.x, g.p[1] - cam.position.y, g.p[2] - cam.position.z); g.o = g.d * (g.pr || 1) + (g.tag && !V.story.vis(g.tag) ? 99 : 0); }); const so = gl.slice().sort((a, b) => a.o - b.o), gm = MODES[air ? 'air' : mode].glow;
+    beamTick(dt); veilTick(); const gl = G.glow, tvf = (scare ? scare.tv : 1) * ( .6 + .4 * Math.sin(now * .013) * Math.sin(now * .0071) + .25 * (Math.sin(now * .037) > .7));
+    gl.forEach(g => { g.d = Math.hypot(g.p[0] - cam.position.x, g.p[1] - cam.position.y, g.p[2] - cam.position.z); g.o = g.d * (g.pr || 1) + (g.tag && !V.story.vis(g.tag) ? 99 : 0); }); const so = gl.slice().sort((a, b) => a.o - b.o), gm = air ? 0 : LK.glow;
     pts.forEach((p, i) => { const g = so[i]; if (!g) return; p.position.set(...g.p); p.color.set(g.c); p.distance = g.r; p.intensity = g.i * gm * 1.6 * (g.tv ? tvf * 2.4 : 1) * (g.well && scare ? scare.well : 1) * smooth(24, 14, g.d); });
     shafts.forEach(m => { m.quaternion.copy(cam.quaternion); m.visible = V.story.vis(m.name); });
-    halos.forEach((h, i) => { h.quaternion.copy(cam.quaternion); h.material.opacity = (air ? .25 : mode === 'night' ? .32 : .16) * smooth(26, 9, gl[i].d) * (gl[i].tv ? tvf * .8 : 1) * (gl[i].well && scare ? scare.well : 1) * (gl[i].tag && !V.story.vis(gl[i].tag) ? 0 : 1); });
+    halos.forEach((h, i) => { h.quaternion.copy(cam.quaternion); h.material.opacity = (air ? .25 : mode === 'night' ? .32 : mix(.16, .3, U.uDk.value)) * smooth(26, 9, gl[i].d) * (gl[i].tv ? tvf * .8 : 1) * (gl[i].well && scare ? scare.well : 1) * (gl[i].tag && !V.story.vis(gl[i].tag) ? 0 : 1); });
     if (M.tv) M.tv.color.setRGB(.55 * tvf, .75 * tvf, 1.1 * tvf);
     dome.position.copy(cam.position); mirror(); renderer.setRenderTarget(rt); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.render(ps, pc);
     if (started && !document.hidden) { perf += dt; pn++; if (perf > 3) { const ms = perf / pn; if (ms > .034 && scale > .55) { scale *= .8; size(); } perf = pn = 0; } }
@@ -367,7 +410,7 @@
   // ---------- 启动 ----------
   const tasks = [...TEX.build.map(f => ['和泥、烧瓦、劈木板', f]), ...G.steps];
   const finish = () => {
-    mats(); for (const k in G.geo) { const [kk, tag] = k.split('@'); if (!M[kk]) { console.warn('no material', k); continue; } const m = new THREE.Mesh(G.geo[k], M[kk]); m.matrixAutoUpdate = false; scene.add(m); if (tag) tagged.push([m, tag]); }
+    mats(); for (const k in G.geo) { const [kk, tag] = k.split('@'); if (!M[kk]) { console.warn('no material', k); continue; } const m = new THREE.Mesh(G.geo[k], M[kk]); m.matrixAutoUpdate = false; if (kk === 'mount') m.renderOrder = -5; scene.add(m); if (tag) tagged.push([m, tag]); }
     const hc = document.createElement('canvas'); hc.width = hc.height = 128; const hg = hc.getContext('2d'), gr = hg.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, '#fff'); gr.addColorStop(.25, '#777'); gr.addColorStop(1, '#000'); hg.fillStyle = gr; hg.fillRect(0, 0, 128, 128); const ht = new THREE.CanvasTexture(hc);
     (G.shaft || []).forEach(g => { const m = new THREE.Mesh(new THREE.PlaneGeometry(g.w, g.h), new THREE.MeshBasicMaterial({ map: ht, color: 0xd8b468, transparent: true, opacity: .3, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); m.position.set(...g.p); m.name = g.tag; scene.add(m); shafts.push(m); });
     G.glow.forEach(g => { const m = new THREE.Mesh(new THREE.PlaneGeometry(g.s * 2, g.s * 2), new THREE.MeshBasicMaterial({ map: ht, color: g.c, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); m.position.set(...g.p); scene.add(m); halos.push(m); }); mkMist(ht); mkStrand(ht); mkBeams(ht);
@@ -382,5 +425,5 @@
   const start = a => { if (started) return; started = true; document.body.classList.add('in'); audio(); if (ac && !bug) bugs(); if (a) setAuto(true); say(HOME.t); };
   $('walk').onclick = () => start(false); $('tour').onclick = () => start(true);
   let i = 0; const next = () => { if (i >= tasks.length) return finish(); $('msg').textContent = tasks[i][0] + '……'; $('fill').style.width = i / tasks.length * 100 + '%'; setTimeout(() => { tasks[i++][1](); next(); }, 16); }; next();
-  window.__dbg = { get scare() { return scare; }, scareTick, beams, beamTick, HOME, slab, restart, mist, strand, leaveTick, storyTick, get over() { return over; }, end, story: (k, g) => { V.story.set(k, g); storyTick(99); }, SPOTS, P, go, VIEWS, setMode, setAir, start, cam, at, setAuto, G, footAt, use, findHot, move, renderer, setPlan, red, scene, M, hemi, key, ghost };
+  window.__dbg = { get dusk() { return dusk; }, U, duskTick, get scare() { return scare; }, scareTick, beams, beamTick, HOME, slab, restart, mist, strand, leaveTick, storyTick, get over() { return over; }, end, story: (k, g) => { V.story.set(k, g); storyTick(99); }, SPOTS, P, go, VIEWS, setMode, setAir, start, cam, at, setAuto, G, footAt, use, findHot, move, renderer, setPlan, red, scene, M, hemi, key, ghost };
 }

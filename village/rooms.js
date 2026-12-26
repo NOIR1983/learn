@@ -7,7 +7,7 @@
   const loc = (F, x, z) => { const dx = x - F.x, dz = z - F.z; return [dx * F.nz - dz * F.nx, dx * F.nx + dz * F.nz]; }, inR = (c, x, z, m = 0) => { const [a, b] = loc(c.F, x, z); return a > c.x0 - m && a < c.x1 + m && b > c.z0 - m && b < c.z1 + m; };
   // 地形：屋底压低，门口那一小段也压到门槛以下
   const HR = Object.values(rooms).map(R => { const p = passes.filter(q => (q.a === R.id || q.b === R.id) && q.kind === 'pass'); return { b: R.b, y: Math.min(R.L, ...p.map(q => q.a === R.id ? q.y0 : q.y1)) - .45 }; });
-  G.digRoom = (x, z, y) => { for (const h of HR) if (rectSd(h.b, x, z) < .7) y = Math.min(y, h.y); { const inLane = V.laneSd(x, z) < -.12, y0 = y; for (const c of carve) if (inR(c, x, z, .75)) y = Math.min(y, inLane ? y0 - .16 : c.y - .4); } for (const p of passes) { const c = [0, 1].map(i => (p.A[0][i] + p.A[1][i] + p.B[0][i] + p.B[1][i]) / 4); if (p.kind === 'pass' && Math.hypot(x - c[0], z - c[1]) < 1.6) y = Math.min(y, Math.min(p.y0, p.y1) - .4); } return y; };
+  G.digRoom = (x, z, y) => { for (const h of HR) if (rectSd(h.b, x, z) < .7) y = Math.min(y, h.y); { const inLane = V.laneSd(x, z) < -.12, y0 = y; for (const c of carve) if (inR(c, x, z, .75)) y = Math.min(y, inLane ? y0 - .16 : c.y - .4); if (inLane && inR(carve[carve.length - 1], x, z, 2.4)) y = Math.min(y, y0 - .5); } for (const p of passes) { const c = [0, 1].map(i => (p.A[0][i] + p.A[1][i] + p.B[0][i] + p.B[1][i]) / 4); if (p.kind === 'pass' && Math.hypot(x - c[0], z - c[1]) < 1.6) y = Math.min(y, Math.min(p.y0, p.y1) - .4); } return y; };
   const cells = (a, s) => { a = [...new Set(a.map(v => +v.toFixed(3)))].sort((p, q) => p - q); const r = [a[0]]; for (let i = 1; i < a.length; i++) { const n = Math.max(1, Math.ceil((a[i] - a[i - 1]) / s - .01)); for (let k = 1; k <= n; k++) r.push(mix(a[i - 1], a[i], k / n)); } return r; };
   const two = (m, a, b, c, d, t, xf, uv) => { quad(m, a, b, c, d, t, xf, uv); quad(m, d, c, b, a, t, xf, uv && ((u, v) => uv(u, 1 - v))); };
 
@@ -92,7 +92,7 @@
   // ---------- 戏台坪：上山是喜宴，下山是四副条凳 ----------
   const feast = () => {
     const f = V.story.feast, Y = f.y, h = V.hash, bench = (x, z, a, dy = 0) => { const X = (p, q, r) => [x + p * Math.cos(a) + r * Math.sin(a), Y + q, z - p * Math.sin(a) + r * Math.cos(a)]; box('wood', 0, .46, 0, f.bl, .06, .27, [.8, .66, .54], X); for (const q of [-.41, .41]) box('wood', q, .22, 0, .07, .46, .22, [.55, .45, .38], X); };
-    G.owner = 'STORY'; V.story.benches.forEach(([x, z], i) => { G.tag = i === 5 || i === 7 ? 'benchEmpty' : 'benchRow'; bench(x, z, .05 * (h(i, 3) - .5)); });
+    G.owner = 'STORY'; V.story.benches.forEach(([x, z, a], i) => { G.tag = i === 5 || i === 7 ? 'benchEmpty' : 'benchRow'; bench(x, z, a + .05 * (h(i, 3) - .5)); });
     G.tag = 'feast'; const red = [.15, .012, .009], W = f.w, H = f.h, disc = (x, y, z, r, c, m = 'prop') => surf(m, 14, 1, (u, v) => { const a = -u * 6.28318, k = mix(r, 0, v); return [x + Math.cos(a) * k, y, z + Math.sin(a) * k]; }, (u, v) => [u, v], c);
     f.tables.forEach((t, ti) => {
       const X = (p, q, r) => [t.x + p, Y + q, t.z + r]; box('wood', 0, H - .03, 0, W, .05, W, [.5, .36, .26], X); for (const i of [-1, 1]) for (const j of [-1, 1]) box('wood', i * (W / 2 - .07), H / 2 - .03, j * (W / 2 - .07), .08, H - .05, .08, [.45, .32, .24], X);
