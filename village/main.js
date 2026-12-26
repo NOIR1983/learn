@@ -3,33 +3,48 @@
   const cv = $('gl'), touch = matchMedia('(pointer:coarse)').matches;
   let renderer; try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance' }); } catch (e) { $('msg').textContent = '这台设备打不开 WebGL，换一个浏览器再试。'; throw e; }
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
-  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(72, 1, .03, 400); cam.rotation.order = 'YXZ'; scene.add(cam);
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(72, 1, .03, 900); cam.rotation.order = 'YXZ'; scene.add(cam);
 
   // ---------- 雾：贴地更浓、会流动 ----------
-  const U = { uT: { value: 0 }, uFogK: { value: 1 }, uCam: { value: new THREE.Vector3() } };
+  const U = { uT: { value: 0 }, uFogK: { value: 1 }, uCam: { value: new THREE.Vector3() }, uMt: { value: 1 }, uRidge: { value: null } };
+  // 背后是什么颜色：三层山立在三个同心圆柱上（见 land.js），视线打到哪层就取哪层；都没打到就是天。
+  // 雾也取这个颜色，所以房子化进雾里时化成身后的山，不会在山前留一个白洞
+  const BACK = `uniform sampler2D uRidge; uniform float uMt;
+    vec4 behind(vec3 cp, vec3 d, vec3 fc){ float up = clamp(d.y, -1., 1.); vec3 c = fc * (.92 + .36*up); float cover = 0.; float hl = max(length(d.xz), 1e-3); vec2 h = d.xz / hl, o = cp.xz - vec2(${V.RING[0].toFixed(1)}, ${V.RING[1].toFixed(1)}); float b = dot(o, h), oo = dot(o, o);
+      for (int i = 2; i >= 0; i--) { float R = i == 0 ? ${V.RING[2].toFixed(1)} : i == 1 ? ${V.RING[3].toFixed(1)} : ${V.RING[4].toFixed(1)}, D = b*b - oo + R*R; if (D < 0.) continue; float t = -b + sqrt(D); if (t < 0.) continue; vec2 p = o + h*t; float y = cp.y + d.y / hl * t; vec4 q = texture2D(uRidge, vec2(atan(p.x, p.y) / 6.2831853 + .5, .5)); float top = i == 0 ? q.x : i == 1 ? q.y : q.z, sp = i == 0 ? 22. : i == 1 ? 46. : 120., y0 = i == 0 ? q.w : i == 1 ? 8. : 24., ed = i == 0 ? .5 : i == 1 ? 1. : 2.2;
+        float e = smoothstep(top + ed, top - ed, y), f = smoothstep(y0, y0 + sp, y) * e, k = i == 0 ? .64 : i == 1 ? .80 : .92; k = mix(1., k, uMt); vec3 lc = fc * k * mix(vec3(1.), i == 0 ? vec3(.95, 1.02, .97) : vec3(.97, 1.0, 1.03), uMt); c = mix(c, lc, f); cover = max(cover * (1. - e), f); }
+      return vec4(c, cover); }`;
   THREE.ShaderChunk.fog_pars_vertex = 'attribute vec2 aE; varying vec2 vE; varying vec3 vFW;';
   THREE.ShaderChunk.fog_vertex = 'vE = aE; vFW = (inverse(viewMatrix) * mvPosition).xyz;';
-  THREE.ShaderChunk.fog_pars_fragment = `uniform vec3 fogColor; uniform float fogDensity; uniform float uT; uniform float uFogK; varying vec3 vFW; varying vec2 vE;
+  THREE.ShaderChunk.fog_pars_fragment = BACK + `uniform vec3 fogColor; uniform float fogDensity; uniform float uT; uniform float uFogK; varying vec3 vFW; varying vec2 vE;
     float fh(vec3 p){ return fract(sin(dot(p, vec3(17.1,113.5,71.7)))*43758.5); }
     float fn(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(fh(i),fh(i+vec3(1,0,0)),f.x),mix(fh(i+vec3(0,1,0)),fh(i+vec3(1,1,0)),f.x),f.y),mix(mix(fh(i+vec3(0,0,1)),fh(i+vec3(1,0,1)),f.x),mix(fh(i+vec3(0,1,1)),fh(i+vec3(1,1,1)),f.x),f.y),f.z); }`;
   THREE.ShaderChunk.fog_fragment = `vec3 fr = vFW - cameraPosition; float fd = length(fr); vec3 fm = cameraPosition + fr * .62;
     float fnz = fn(fm*.28 + vec3(uT*.05, -uT*.015, uT*.035))*.65 + fn(fm*.75 - vec3(uT*.08,0.,uT*.04))*.35;
-    float inn = clamp(vE.x, 0., 1.), k = mix(1., mix(.25, .72, smoothstep(9., 24., fd)), inn);   // 雾看被看的东西在哪：屋里的东西只吃四分之一
+    float inn = clamp(vE.x, 0., 1.), far = smoothstep(9., 24., fd), k = mix(1., mix(.25, 1., far), inn);   // 屋里的东西 9 米内只吃四分之一雾，24 米外照常吃，免得铁栅、屋影浮在白雾里
+    vec4 bd = behind(cameraPosition, fr / max(fd, .01), fogColor);
     float fa = 1. - exp(-pow(fd * fd / (fd + 4.) * fogDensity * k, 1.35) * mix(1., .45 + 1.15*fnz, uFogK));
-    if (vE.x > 1.5) fa *= vE.x > 2.5 ? 0. : smoothstep(16., 42., fd);   // 灯点比别的晚一点没进雾里，亮瓦不吃雾
-    float up = clamp(fr.y / max(fd,.01), -1., 1.);
-    gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor * (.92 + .36*up) * mix(1., .5, inn), fa);`;
+    if (vE.x > 1.5) fa *= vE.x > 3.5 ? 1. : vE.x > 2.5 ? 0. : mix(1., 0., 1. - smoothstep(16., 42., fd));   // 灯点比别的晚一点没进雾里，亮瓦不吃雾
+    if (vE.x > 3.5) gl_FragColor.rgb = bd.rgb * mix(vec3(1.), gl_FragColor.rgb * 2., bd.a * uMt);   // 山不吃距离雾，只在自己那层的颜色上压一点起伏
+    else gl_FragColor.rgb = mix(gl_FragColor.rgb, bd.rgb * mix(1., .5, inn * (1. - far)), fa);`;
   THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= 1. - clamp(vE.y, 0., 1.);').replace('getPointLightInfo( pointLight, geometryPosition, directLight );', 'getPointLightInfo( pointLight, geometryPosition, directLight ); directLight.color *= 1. + 3. * clamp(vE.x, 0., 1.);');
   scene.fog = new THREE.FogExp2(0x8b9592, .06);
   const M = {}, std = (k, o) => { const m = new THREE[o.basic ? 'MeshBasicMaterial' : o.matte ? 'MeshLambertMaterial' : 'MeshStandardMaterial']({ vertexColors: true, ...(o.basic || o.matte ? {} : { roughness: .93, metalness: 0 }), ...Object.fromEntries(Object.entries(o).filter(e => e[0] !== 'basic' && e[0] !== 'matte')) }); m.onBeforeCompile = s => { Object.assign(s.uniforms, U); }; return M[k] = m; };
   const mats = () => {
     const t = (k, o = {}) => std(k, { map: TEX[k].map, normalMap: TEX[k].normalMap, ...o });
-    const soft = { matte: 1, normalScale: new THREE.Vector2(.55, .55) }; t('earth', soft); t('plaster', soft); t('brick', soft); t('stone', { roughness: .8 }); t('cobble', { roughness: .6 }); t('pave', { roughness: .5, normalScale: new THREE.Vector2(.8, .8) }); t('wood', { matte: 1 }); t('tile', { roughness: .72 }); t('ground', { matte: 1 });
+    const soft = { matte: 1, normalScale: new THREE.Vector2(.55, .55) }; t('earth', soft); t('plaster', soft); t('brick', soft); t('stone', { roughness: .8 }); t('cobble', { roughness: .6 }); t('pave', { roughness: .5, normalScale: new THREE.Vector2(.8, .8) }); t('wood', { matte: 1 }); t('tile', { roughness: .72 }); t('ground', { matte: 1 }); t('crag', { matte: 1, normalScale: new THREE.Vector2(.8, .8) }); t('field', { matte: 1 }); t('gravel', { matte: 1 }); TEX.canopy.map.colorSpace = THREE.NoColorSpace; std('mount', { basic: 1, map: TEX.canopy.map }); U.uRidge.value = V.ridgeTex(); M.mirror = M.mirror || std('mirror', { color: 0x33403c, roughness: .12 });
     std('bark', { map: TEX.wood.map, normalMap: TEX.wood.normalMap, matte: 1 }); std('prop', { roughness: .55 }); std('cloth', { matte: 1, side: THREE.DoubleSide }); std('dark', { color: 0x040504, roughness: 1 });
-    for (const k of ['grass', 'vine', 'bamboo']) std(k, { matte: 1, map: TEX[k], alphaTest: .4, side: THREE.DoubleSide });
+    for (const k of ['grass', 'vine', 'bamboo', 'leaf']) std(k, { matte: 1, map: TEX[k], alphaTest: .4, side: THREE.DoubleSide });
     std('paper', { map: TEX.text, transparent: true, alphaTest: .05, polygonOffset: true, polygonOffsetFactor: -2 });
     t('stone'); M.rock = M.stone; std('scum', {}); std('gap', { basic: 1, color: 0xa9c4bf }); std('lit', { basic: 1, color: 0xffb060 }); std('tv', { basic: 1, color: 0x88aadd }); std('water', { color: 0x33403c, roughness: .12 });
   };
+
+  // ---------- 天 ----------
+  // 罩在人身上的大球，颜色和雾同一条公式；薄云只在天上，不进雾
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(800, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: { ...U, fc: { value: scene.fog.color }, uAir: { value: 0 } }, vertexShader: 'varying vec3 w; void main(){ w = (modelMatrix * vec4(position,1.)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(w,1.); }',
+    fragmentShader: BACK + `varying vec3 w; uniform vec3 fc; uniform float uT; float hh(vec2 p){ return fract(sin(dot(p, vec2(17.1,113.5)))*43758.5); } float nn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y); }
+      void main(){ vec3 d = normalize(w - cameraPosition); vec4 b = behind(cameraPosition, d, fc); vec2 q = d.xz / max(d.y + .22, .08) * 1.6 + uT * .004; float n = nn(q) * .55 + nn(q * 2.7) * .3 + nn(q * 6.1) * .15; gl_FragColor = vec4(b.rgb * (1. + (1. - b.a) * uMt * (.26 * (n - .5) + .10 * smoothstep(.5, .05, d.y))), 1.); }` }));
+  dome.frustumCulled = false; dome.renderOrder = -10; dome.onBeforeRender = (r, sc, c) => { }; scene.add(dome);
 
   // ---------- 灯 ----------
   const hemi = new THREE.HemisphereLight(0xc4d0d0, 0x5a574c, 2.6), key = new THREE.DirectionalLight(0xe4e6dd, .9); key.position.set(-70, 60, 38); scene.add(hemi, key);
@@ -49,13 +64,17 @@
 
   let bright = 1, scale = 1;
   const MODES = {
-    dawn: { fog: 0x838e8b, den: .072, hemi: 2.55, key: 2.7, ex: 1.5, flash: 0, sat: .84, glow: .5 },
+    dawn: { fog: 0x838e8b, den: .072, hemi: 2.55, key: 2.7, ex: 1.5, flash: 0, sat: .80, glow: .5 },
     night: { fog: 0x0b1012, den: .072, hemi: .32, key: .07, ex: 1.25, flash: 34, sat: .72, glow: 1.5 },
     air: { fog: 0x98a29e, den: .0045, hemi: 3.0, key: 4.2, ex: 1.45, flash: 0, sat: .82, glow: 0 },
   };
   let mode = 'dawn', air = false, flashOn = true;
+  // 来路有多“开”：老樟以外是 1，桥头是 0。雾、天色、饱和都跟着它走
+  const landK = (x, z) => smooth(9, 23, z), WARM = new THREE.Color(0x9c9684), FOG = new THREE.Color();
+  const air2 = (ap, k) => { const m = MODES[mode], thin = 1 - smooth(.18, .9, k); scene.fog.color.copy(FOG.set(m.fog)); if (mode === 'dawn') scene.fog.color.lerp(WARM, ap * .8); U.uMt.value = mix(.42, 1, thin); post.uniforms.sat.value = m.sat + (.95 - m.sat) * ap; };
+
   let wellSky = null;
-  const apply = () => { const m = MODES[air ? 'air' : mode]; scene.fog.color.set(m.fog); scene.fog.density = m.den; scene.background = scene.fog.color.clone().multiplyScalar(air ? 1 : 1.1); if (wellSky) wellSky.material.color.copy(scene.background).multiplyScalar(.8); hemi.intensity = m.hemi; key.intensity = m.key; post.uniforms.ex.value = m.ex * bright; post.uniforms.sat.value = m.sat; post.uniforms.vig.value = air ? .25 : 1; flash.intensity = flashOn ? m.flash : 0; U.uFogK.value = air ? 0 : 1; };
+  const apply = () => { const m = MODES[air ? 'air' : mode]; scene.fog.color.set(m.fog); scene.fog.density = m.den; scene.background = scene.fog.color.clone().multiplyScalar(air ? 1 : 1.1); if (wellSky) wellSky.material.color.copy(scene.background).multiplyScalar(.8); hemi.intensity = m.hemi; key.intensity = m.key; post.uniforms.ex.value = m.ex * bright; post.uniforms.sat.value = m.sat; post.uniforms.vig.value = air ? .25 : 1; flash.intensity = flashOn ? m.flash : 0; U.uFogK.value = air ? 0 : 1; U.uMt.value = air ? 1 : .42; };
   const size = () => { const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, 1.75) * scale; renderer.setPixelRatio(d); renderer.setSize(w, h, false); rt.setSize(w * d | 0, h * d | 0); cam.aspect = w / h; cam.fov = w < h ? 84 : 72; cam.updateProjectionMatrix(); };
 
   // ---------- 人 ----------
@@ -252,8 +271,8 @@
       const hr = G.headroom(P.x, P.z, P.fy), dk = G.indoor(P.x, P.y + 1.4, P.z), eye = Math.min(mix(1.6, .95, P.crouch), hr === null ? 9 : hr - .2); P.eye += (eye - P.eye) * Math.min(1, dt * 8); P.dark += ((hr !== null ? 1 : dk === null ? 0 : clamp(1.1 - dk * 1.8, 0, .6)) - P.dark) * Math.min(1, dt * (window.__snap ? 60 : 2.5)); flash.intensity = flashOn ? Math.max(MODES[mode].flash, P.dark * 15) : 0;
       cam.position.set(P.x + Math.cos(P.yaw) * Math.sin(P.bob / 2) * .012, P.y + P.eye + Math.sin(P.bob) * .022, P.z); cam.rotation.set(P.pitch + .003 * Math.sin(now / 1700), P.yaw, .004 * Math.sin(P.bob / 2) + .003 * Math.sin(now / 2300));
       // 雾是关卡工具：两处远眺变薄，屋里几乎没有，巷子里封死
-      const se = Math.hypot(P.x - V.stage.x, P.z - V.stage.z), base = MODES[mode].den; let want = base * Math.min(mix(.42, 1, smooth(3.4, 7, se)), mix(.36, 1, smooth(2.2, 5, Math.hypot(P.x - V.shrine.x, P.z - V.shrine.z))), mix(.62, 1, smooth(-4, -14, P.z))), thick = V.story.shrine ? 0 : smooth(0, V.leave.full, V.leave.out(P.x, P.z)); want += (1.7 - want) * thick ** 2;
-      scene.fog.density += (want - scene.fog.density) * Math.min(1, dt * (window.__snap ? 60 : thick ? 4 : 1.4));
+      const se = Math.hypot(P.x - V.stage.x, P.z - V.stage.z), base = MODES[mode].den, ap = landK(P.x, P.z); let want = base * Math.min(mix(.42, 1, smooth(3.4, 7, se)), mix(.21, 1, smooth(2, 9, Math.hypot(P.x - V.shrine.x, P.z - V.shrine.z)) ** .8), mix(mix(.62, 1, smooth(-4, -14, P.z)), .14, ap)), thick = V.story.shrine ? 0 : smooth(0, V.leave.full, V.leave.out(P.x, P.z)); want += (1.7 - want) * thick ** 2;
+      scene.fog.density += (want - scene.fog.density) * Math.min(1, dt * (window.__snap ? 60 : thick ? 4 : 1.4)); air2(ap, scene.fog.density / base);
       redTick(dt); if (ac) { wind.gain.value = (1 - .6 * ghost.hush) * (.17 + .1 * Math.sin(now / 3100) + .05 * Math.sin(now / 1130)); audio.f.frequency.value = 230 + 90 * Math.sin(now / 4700); }
     }
     const gl = G.glow, tvf = .6 + .4 * Math.sin(now * .013) * Math.sin(now * .0071) + .25 * (Math.sin(now * .037) > .7);
@@ -262,7 +281,7 @@
     shafts.forEach(m => { m.quaternion.copy(cam.quaternion); m.visible = V.story.vis(m.name); });
     halos.forEach((h, i) => { h.quaternion.copy(cam.quaternion); h.material.opacity = (air ? .25 : mode === 'night' ? .32 : .16) * smooth(26, 9, gl[i].d) * (gl[i].tv ? tvf * .8 : 1) * (gl[i].tag && !V.story.vis(gl[i].tag) ? 0 : 1); });
     if (M.tv) M.tv.color.setRGB(.55 * tvf, .75 * tvf, 1.1 * tvf);
-    renderer.setRenderTarget(rt); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.render(ps, pc);
+    dome.position.copy(cam.position); renderer.setRenderTarget(rt); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.render(ps, pc);
     if (started && !document.hidden) { perf += dt; pn++; if (perf > 3) { const ms = perf / pn; if (ms > .034 && scale > .55) { scale *= .8; size(); } perf = pn = 0; } }
   };
 

@@ -347,7 +347,7 @@ const G = {};
       for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28 + rr(-.2, .2), c = Math.cos(a), e = Math.sin(a), l = rr(1, 1.5); tube('bark', v3(tx + c * .5, t.h + .08, tz + e * .5), v3(tx + c * .2, t.h + 1.1, tz + e * .2), .19, .26, [.6, .57, .5], 7); tube('bark', v3(tx + c * l, t.h - .06, tz + e * l + .1), v3(tx + c * .45, t.h + .16, tz + e * .45), .05, .2, [.6, .57, .5], 7); }
       branch(v3(tx, t.h - .3, tz), v3(.05, 1, .04), 4.4, .55, 5, [.62, .58, .52]);
       for (let i = 0; i < 26; i++) { const x = rr(-40, 38), z = rr(-92, 3), s = laneSd(x, z); if (s < 2 || B.some(b => rectSd(b, x, z) < .6)) continue; branch(v3(x, H(x, z) - .2, z), v3(rr(-.2, .2), 1, rr(-.2, .2)), rr(2.2, 3.4), rr(.12, .24), 4, [.5, .47, .42]); }
-      for (let i = 0; i < 1700; i++) { const x = rr(-84, 82), z = rr(-126, 40), s = laneSd(x, z); if (s < 3.4 || B.some(b => rectSd(b, x, z) < 1)) continue; const h = rr(5.5, 9.5), a = rr(0, 3.14), y = H(x, z) - .3; if (z > .4 && z < 9.5 || V.shrine && Math.hypot(x - V.shrine.x, z - V.shrine.z) < (z > V.shrine.z - 1.2 ? 13 : 4.2)) continue; card('bamboo', x, y, z, h * .55, h, a, [.8, .8, .8]); card('bamboo', x, y, z, h * .55, h, a + 1.57, [.7, .7, .7]); }   // 水塘里不长竹子
+      for (let i = 0; i < 1700; i++) { const x = rr(-84, 82), z = rr(-126, 40), s = laneSd(x, z); if (s < 3.4 || B.some(b => rectSd(b, x, z) < 1)) continue; const h = rr(5.5, 9.5), a = rr(0, 3.14), y = H(x, z) - .3; if (z > .4 && z < 9.5 || V.shrine && Math.hypot(x - V.shrine.x, z - V.shrine.z) < (z > V.shrine.z - 1.2 ? 13 : 4.2)) continue;   // 只留着这串随机数，竹子改在 land.js 里成丛地长
       let n = 0; while (n < 1500) { const q = S[Math.floor(rnd() * S.length)], a = rr(0, 6.28), d = q.r + rr(-.06, .16), x = q.x + Math.cos(a) * d, z = q.z + Math.sin(a) * d; n++; if (G.dit.sd(x, z) < .32 || laneSd(x, z) < -.09 || B.some(b => b.open && rectSd(b, x, z) < .5) || V.vols.some(v => v.pass && rectSd(v, x, z) < .1) || V.inSlide(x, z, .3) && rnd() < .75) continue; const h = rr(.14, .42), y = laneY(x, z) - .03, r = rr(0, 3); card('grass', x, y, z, h * 1.5, h, r, [.75, .85, .65]); card('grass', x, y, z, h * 1.5, h, r + 1.5, [.7, .8, .6]); }
       for (let i = 0; i < 2600; i++) { const x = rr(-50, 48), z = rr(-100, 12), s = laneSd(x, z); if (s < (z > -5 ? .15 : .7) || B.some(b => rectSd(b, x, z) < .1)) continue; const h = rr(.4, 1.3); card('grass', x, G.hy(x, z) - .05, z, h * 1.2, h, rr(0, 3), [.8, .8, .65]); }
       // 井
@@ -400,8 +400,9 @@ const G = {};
         const b = K[k], N = b.n, geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2)); geo.setIndex(b.i); geo.computeVertexNormals();
         const kk = k.split('@')[0];
         const nn = geo.attributes.normal.array, c = b.c, e2 = new Float32Array(N * 2);
-        if (['dark', 'lit', 'water', 'paper'].includes(kk)) for (let i = 0; i < N; i++) { const x = b.p[i * 3], y = b.p[i * 3 + 1], z = b.p[i * 3 + 2]; e2[i * 2] = /@lamp/.test(k) ? 2 : /@roof/.test(k) ? 3 : G.inside(x, y + .1, z); e2[i * 2 + 1] = Math.max(e2[i * 2], kk === 'dark' ? 1 : G.sun(x, y + .3, z)); }
-        if (!['bamboo', 'lit', 'tv', 'dark', 'water', 'paper', 'gap'].includes(kk)) {
+        if (['dark', 'lit', 'water', 'mirror', 'paper'].includes(kk)) for (let i = 0; i < N; i++) { const x = b.p[i * 3], y = b.p[i * 3 + 1], z = b.p[i * 3 + 2]; e2[i * 2] = /@lamp/.test(k) ? 2 : /@roof/.test(k) ? 3 : G.inside(x, y + .1, z); e2[i * 2 + 1] = Math.max(e2[i * 2], kk === 'dark' ? 1 : G.sun(x, y + .3, z)); }
+        if (kk === 'mount') for (let i = 0; i < N; i++) e2[i * 2] = 4;   // 山：雾里另算
+        if (!['bamboo', 'leaf', 'lit', 'tv', 'dark', 'water', 'mirror', 'paper', 'gap', 'mount'].includes(kk)) {
           const memo = new Map(), ms = new Map();
           for (let i = 0; i < N; i++) {
             const x = b.p[i * 3], y = b.p[i * 3 + 1], z = b.p[i * 3 + 2]; let n = [nn[i * 3], nn[i * 3 + 1], nn[i * 3 + 2]], a;
