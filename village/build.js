@@ -34,6 +34,26 @@ const G = {};
   const pot = (x, y, z, r, h, tint) => { const p = [[.55, 0], [.85, .25], [1, .55], [.85, .85], [.62, .95], [.72, 1], [.55, 1], [.5, .8]]; surf('prop', 12, p.length - 1, (u, v) => { const q = p[Math.round(v * (p.length - 1))], a = -u * 6.28318; return [x + Math.cos(a) * r * q[0], y + q[1] * h, z + Math.sin(a) * r * q[0]]; }, (u, v) => [u, v], tint); };
   const card = (k, x, y, z, w, h, a, tint = [1, 1, 1]) => { const c = Math.cos(a) * w / 2, s = Math.sin(a) * w / 2; surf(k, 1, 1, (u, v) => [x + c * (u * 2 - 1), y + v * h, z + s * (u * 2 - 1)], (u, v) => [u, v], tint); };
   const label = (key, x, y, z, w, h, xf) => { const q = TEX.uv[key]; surf('paper', 1, 1, (u, v) => [x + (u - .5) * w, y + (v - .5) * h, z], (u, v) => [(q[0] + u * q[2]) / 1024, 1 - (q[1] + (1 - v) * q[3]) / 1024], [1, 1, 1], xf); };
+  // ---------- 每条巷一张自己的皮 ----------
+  // 土坯、毛石、卵石、板壁、青砖、白灰：看墙就知道在哪条巷。wall 墙身，low 墙脚，up 墙脚高，house 沿巷房子的墙
+  const SKIN = G.SKIN = {
+    lower: { wall: 'plaster', tint: [.86, .88, .86], low: 'stone', up: .1, house: 'plaster', ht: [.92, .93, .9] },
+    well: { wall: 'stone', tint: [.6, .72, .58], low: 'stone', up: .6, house: 'stone', ht: [.66, .76, .64] },
+    wide: { wall: 'wood', tint: [.98, .9, .8], low: 'stone', up: 0, house: 'wood', ht: [1.0, .92, .82], uv: 1.5 },
+    upper: { wall: 'earth', tint: [1.12, 1.02, .88], low: 'stone', up: .25, house: 'earth', ht: [1.12, 1.03, .9] },
+    top: { wall: 'plaster', tint: [.62, .66, .68], low: 'stone', up: .5, house: 'plaster', ht: [.66, .7, .72] },
+    clamp: { wall: 'brick', tint: [1.12, .95, .72], low: 'stone', up: -.25, house: 'brick', ht: [1.14, .97, .74] },
+    high: { wall: 'earth', tint: [1.2, .92, .62], low: 'earth', up: 0, house: 'earth', ht: [1.18, .92, .64], thatch: 1 },
+    link: { wall: 'stone', tint: [.92, .94, .92], low: 'stone', up: 3, house: 'stone', ht: [.95, .96, .94] },
+    ditch: { wall: 'cobble', tint: [1.25, 1.27, 1.2], low: 'cobble', up: 0, house: 'cobble', ht: [1.2, 1.22, 1.16], uv: 1.7, coarse: 1 },
+    gate: { wall: 'plaster', tint: [1.22, 1.22, 1.16], low: 'stone', up: -.1, house: 'plaster', ht: [1.2, 1.2, 1.14] },
+    dead: { wall: 'earth', tint: [.5, .47, .44], low: 'stone', up: -.2, house: 'earth', ht: [.52, .49, .46] },
+    back: { wall: 'brick', tint: [.62, .7, .74], low: 'stone', up: -.2, house: 'brick', ht: [.62, .7, .74], uv: 2.5 },
+    exit: { wall: 'wood', tint: [.6, .55, .5], low: 'stone', up: -.3, house: 'wood', ht: [.6, .55, .5], uv: 1.4 },
+  };
+  const zoneOf = q => { if (q.yard) return { well: 'well', tree: 'high', stage: 'top', grain: 'ditch' }[q.yard] || 'top'; if (q.lane !== 'main') return q.lane === 'hole' ? 'dead' : q.lane; const s = q.s; return s < 29 ? 'lower' : s < 45 ? 'well' : s < 72 ? 'wide' : s < 101 ? 'upper' : 'top'; };
+  G.zone = (x, z) => { let m = 1e9, r = null; for (const q of S) { const d = Math.hypot(q.x - x, q.z - z) - q.r; if (d < m) { m = d; r = q; } } return SKIN[zoneOf(r)] ? zoneOf(r) : 'upper'; };
+  const TOPS = []; G.wallTop = (x, z) => { let m = .6, r = 0; for (const t of TOPS) { const d = Math.hypot(t[0] - x, t[1] - z); if (d < m) { m = d; r = t[2]; } } return r; };
   G.glow = []; G.occ = []; G.own = {}; G.owner = 'MISC'; G.roofs = [];
 
   // ---------- 屋顶：举折凹曲 + 塌腰的脊 + 一垄一垄的瓦 ----------
@@ -42,16 +62,18 @@ const G = {};
     const prof = z => { const t = Math.abs(z) / (d / 2); return t < 1 ? rh * (1 - 1.28 * t + .28 * t * t) : -rh * .66 * (t - 1); };
     const dip = x => -sag * (1 - (2 * x / w) ** 2) + .05 * Math.sin(x * 1.7 + sd);
     const cave = (x, z) => cv ? -cv[1] * Math.exp(-(((x - cv[0]) / 1.05) ** 2)) * Math.max(0, 1 - Math.abs(z) / (d / 2)) ** .8 : 0;      // 塌脊：檩条断了，瓦面往里陷
+    // 瓦伸进别家屋里的部分不砌，免得从墙里穿出来
+    const near = B.filter(o => o !== b && o.kind !== 'stage' && b.w && Math.hypot(o.x - b.x, o.z - b.z) < 12), inn = (x, y, z) => { if (!near.length) return false; const p = xf(x, y, z); return near.some(o => rectSd(o, p[0], p[2]) < -.12 && p[1] < (o.kind === 'cx' ? 1e3 : o.y + o.wall - .05)); };
     const L = w + sx * 2, n = Math.round(L / .23), low = typeof window !== 'undefined' && window.__LOW;
     for (const f of [1, -1]) {
       const D = d / 2 + (f > 0 ? zf : zb), seg = low ? Math.ceil(L / .7) : n * 4, rows = low ? 5 : 7;
       const fn = (off) => (u, v) => { const x = (u - .5) * L * f, z = f * D * (1 - v), r = low ? .6 : Math.abs(Math.sin(u * n * Math.PI)); return [x, wallH + prof(z) + dip(x) + cave(x, z) + (off ? .06 * r + .1 : 0) + .035 * noise(x * 2 + sd, z * 2), z]; };
-      surf('tile', seg, rows, fn(1), (u, v, q) => [u * n / 16 + sd, (1 - v) * D / 2.1], (u, v, q) => { const k = (.55 + .5 * Math.abs(Math.sin(u * n * Math.PI))) * (.8 + .4 * noise(q[0] * .8 + sd, q[2] * .8)); return [tn[0] * k, tn[1] * k, tn[2] * k]; }, xf, cv && ((u, v) => { const x = (u - .5) * L * f, z = f * D * (1 - v); return Math.hypot((x - cv[0]) / .85, (z - .3) / 1.15) < 1 + .35 * noise(x * 6, z * 5) - .2; }));
+      surf('tile', seg, rows, fn(1), (u, v, q) => [u * n / 16 + sd, (1 - v) * D / 2.1], (u, v, q) => { const k = (.55 + .5 * Math.abs(Math.sin(u * n * Math.PI))) * (.8 + .4 * noise(q[0] * .8 + sd, q[2] * .8)); return [tn[0] * k, tn[1] * k, tn[2] * k]; }, xf, cv && ((u, v) => { const x = (u - .5) * L * f, z = f * D * (1 - v); return Math.hypot((x - cv[0]) / .85, (z - .3) / 1.15) < 1 + .35 * noise(x * 6, z * 5) - .2; }) || ((u, v) => { const x = (u - .5) * L * f, z = f * D * (1 - v); return inn(x, wallH + prof(z) + dip(x) + .1, z); }));
       if (cv) { const P = (x, z, o) => [x, wallH + prof(z) + dip(x) + cave(x, z) + o, z]; surf('dark', 6, 5, (u, v) => P(cv[0] + (u - .5) * 2.5 * f, f * 1.65 * (1 - v), .035), (u, v) => [u, v], [1, 1, 1], xf); for (let i = 0; i < 6; i++) { const x = cv[0] - 1.05 + i * .42, z0 = f * (.12 + .5 * V.hash(i, f + 3)), a = xf(...P(x, z0, .05)), c = xf(...P(x + .05, f * 1.7, .05)); tube('bark', v3(...a), v3(...c), .035, .035, [.7, .6, .5], 5); } }   // 破口里黑着，露出断椽
       // 望板与椽子：窄巷里抬头看见的全是这个
-      surf('wood', Math.ceil(L / 1.2), 5, (u, v) => { const x = (.5 - u) * L * f, z = f * D * (1 - v); return [x, wallH + prof(z) + dip(x) + cave(x, z) + .02, z]; }, (u, v) => [u * L * .5, v * D * .5], [.5, .46, .42], xf);
-      surf('tile', n, 1, (u, v) => { const x = (u - .5) * L * f, z = f * D; return [x, wallH + prof(z) + dip(x) + (v ? .13 : -.02), z + .012 * f]; }, (u, v) => [u * n / 16, v * .05], [.6, .6, .62], xf);
-      for (let i = 0; i <= L / .5; i++) { const x = -L / 2 + .1 + i * .5; if (x > L / 2) break; const z0 = d / 2 - .12, y0 = prof(z0) + dip(x), y1 = prof(D) + dip(x); const q = (z, y, h) => [x, wallH + y - h, f * z]; for (const s of [1, -1]) quad('wood', ...(s * f > 0 ? [[0, 0], [1, 0], [1, 1], [0, 1]] : [[1, 0], [0, 0], [0, 1], [1, 1]]).map(([a, c]) => { const p = a ? q(D - .04, y1, c ? 0 : .1) : q(z0, y0, c ? 0 : .1); p[0] += s * -.04; return p; }).reverse(), [.42, .37, .32], xf); quad('wood', ...[[x - .04, 0], [x + .04, 0], [x + .04, 1], [x - .04, 1]].map(([a, c]) => [a, wallH + (c ? y1 : y0) - .1, f * (c ? D - .04 : z0)])[f > 0 ? 'slice' : 'reverse'](), [.4, .36, .32], xf); }
+      surf('wood', Math.ceil(L / 1.2), 5, (u, v) => { const x = (.5 - u) * L * f, z = f * D * (1 - v); return [x, wallH + prof(z) + dip(x) + cave(x, z) + .02, z]; }, (u, v) => [u * L * .5, v * D * .5], [.5, .46, .42], xf, (u, v) => { const x = (.5 - u) * L * f, z = f * D * (1 - v); return inn(x, wallH + prof(z) + dip(x), z); });
+      surf('tile', n, 1, (u, v) => { const x = (u - .5) * L * f, z = f * D; return [x, wallH + prof(z) + dip(x) + (v ? .13 : -.02), z + .012 * f]; }, (u, v) => [u * n / 16, v * .05], [.6, .6, .62], xf, u => { const x = (u - .5) * L * f; return inn(x, wallH + prof(D) + dip(x), f * D); });
+      for (let i = 0; i <= L / .5; i++) { const x = -L / 2 + .1 + i * .5; if (x > L / 2) break; if (inn(x, wallH + prof(D) + dip(x), f * (D - .1))) continue; const z0 = d / 2 - .12, y0 = prof(z0) + dip(x), y1 = prof(D) + dip(x); const q = (z, y, h) => [x, wallH + y - h, f * z]; for (const s of [1, -1]) quad('wood', ...(s * f > 0 ? [[0, 0], [1, 0], [1, 1], [0, 1]] : [[1, 0], [0, 0], [0, 1], [1, 1]]).map(([a, c]) => { const p = a ? q(D - .04, y1, c ? 0 : .1) : q(z0, y0, c ? 0 : .1); p[0] += s * -.04; return p; }).reverse(), [.42, .37, .32], xf); quad('wood', ...[[x - .04, 0], [x + .04, 0], [x + .04, 1], [x - .04, 1]].map(([a, c]) => [a, wallH + (c ? y1 : y0) - .1, f * (c ? D - .04 : z0)])[f > 0 ? 'slice' : 'reverse'](), [.4, .36, .32], xf); }
     }
     // 山面博风 + 檩头
     for (const s of [1, -1]) {
@@ -61,7 +83,7 @@ const G = {};
     }
     // 正脊：立瓦压脊，两头微翘
     const rs = Math.ceil(L / .5);
-    for (let i = 0; i < rs; i++) { if (rnd() < .05) continue; const x = -L / 2 + (i + .5) * L / rs; if (cv && Math.abs(x - cv[0]) < 1) continue; const e = Math.abs(x) / (L / 2); box('tile', x, wallH + rh + dip(x) + cave(x, 0) + .17 + .16 * e ** 6, 0, L / rs * .98, .2, .24, [tn[0] * .85, tn[1] * .85, tn[2] * .85], xf); }
+    for (let i = 0; i < rs; i++) { if (rnd() < .05) continue; const x = -L / 2 + (i + .5) * L / rs; if (cv && Math.abs(x - cv[0]) < 1 || inn(x, wallH + rh + dip(x) + .15, 0)) continue; const e = Math.abs(x) / (L / 2); box('tile', x, wallH + rh + dip(x) + cave(x, 0) + .17 + .16 * e ** 6, 0, L / rs * .98, .2, .24, [tn[0] * .85, tn[1] * .85, tn[2] * .85], xf); }
     G.roofs.push({ b, w: L, zf: d / 2 + zf, zb: d / 2 + zb, top: wallH + rh * .5, bot: wallH - .3 });
     return prof;
   };
@@ -82,8 +104,9 @@ const G = {};
     };
     b.xf = xf;
     const D = d / 2, W = w / 2, T = rr(.86, 1.12), warm = rr(.94, 1.05), base = [T * warm, T, T / warm];
-    const mat = kind === 'shed' ? (rnd() < .5 ? 'stone' : 'wood') : kind === 'stage' ? 'wood' : kind === 'rice' ? 'earth' : kind;
-    const pl = kind === 'stone' || (kind === 'shed' && mat === 'stone') ? h : kind === 'stage' ? 1.25 : b.infill ? rr(.3, .8) : Math.min(h - 1.6, rr(.55, .95) + Math.max(0, b.uphill) * rr(.0, .2));
+    const zn = b.zone = b.infill || kind === 'stage' || kind === 'rice' ? null : G.zone(b.x + b.nx * (d / 2 + .6), b.z + b.nz * (d / 2 + .6)), sk = zn && SKIN[zn]; if (sk) { const k = mix(1, T, .5); base[0] = sk.ht[0] * k; base[1] = sk.ht[1] * k; base[2] = sk.ht[2] * k; }
+    const mat0 = kind === 'shed' ? (rnd() < .5 ? 'stone' : 'wood') : kind === 'stage' ? 'wood' : kind === 'rice' ? 'earth' : kind, mat = sk ? sk.house : mat0;
+    const pl = !sk && kind === 'stone' || (kind === 'shed' && mat === 'stone') ? h : kind === 'stage' ? 1.25 : b.infill ? rr(.3, .8) : Math.min(h - 1.6, rr(.55, .95) + Math.max(0, b.uphill) * rr(.0, .2)) + (sk ? 0 * kind.length : 0);
     // 潮气：墙脚发黑发绿，往上才露出黄泥
     const damp = (u, v, q) => { const k = smooth(-.1, 2.5, q[1] + 1.1 * noise(q[0] * 1.3 + sd, q[2] * 1.3)), m = mix(.3, 1, k); return [base[0] * m * mix(.84, 1, k), base[1] * m, base[2] * m * mix(.88, 1, k)]; };
     const st = (u, v, q) => { const m = T * mix(.5, .95, smooth(-.9, .7, q[1] + .7 * noise(q[0] * 1.1 + sd, q[2] * 1.1))); return [m * .97, m, m * .95]; }; b.pl = pl;
@@ -98,7 +121,7 @@ const G = {};
       let nu = Math.ceil(len / .8), us = null;
       if (dr && idx === 0) { us = [0, .25, (dr[0] + W) / w, .5, (dr[1] + W) / w, .8, 1]; nu = 6; }
       const nv = Math.max(1, Math.ceil((y1 - y0) / .7)), g = u => us ? us[Math.round(u * nu)] : u;
-      surf(k, nu, nv + (gable ? 2 : 0), (u, v) => { const [x, z] = pos(g(u)); const vv = v * (nv + (gable ? 2 : 0)); let y = vv <= nv ? mix(y0, y1, vv / nv) : y1 + (vv - nv) / 2 * prof(z); const bt = Math.max(0, .1 - y * .02); return [x * (1 + bt / W), y, z * (1 + bt / D)]; }, (u, v, q) => [((idx % 2) ? q[2] : q[0]) / (k === 'stone' ? 2.2 : 3) + sd, q[1] / (k === 'stone' ? 2.2 : 3)], tint, xf, dr && idx === 0 ? (u, v) => { const a = -W + mix(us[Math.floor(u * nu)], us[Math.ceil(u * nu)], .5) * w, y = mix(y0, y1, v); return a > dr[0] && a < dr[1] && y < dr[3]; } : b.east && idx === 1 ? (u, v) => -D * (u * 2 - 1) > -.75 && mix(y0, y1, v) < 3 : null);
+      surf(k, nu, nv + (gable ? 2 : 0), (u, v) => { const [x, z] = pos(g(u)); const vv = v * (nv + (gable ? 2 : 0)); let y = vv <= nv ? mix(y0, y1, vv / nv) : y1 + (vv - nv) / 2 * prof(z); const bt = Math.max(0, .1 - y * .02); return [x * (1 + bt / W), y, z * (1 + bt / D)]; }, (u, v, q) => [((idx % 2) ? q[2] : q[0]) / (k === 'stone' ? 2.2 : 3 / (sk && k === sk.house && sk.uv || 1)) + sd, q[1] / (k === 'stone' ? 2.2 : 3 / (sk && k === sk.house && sk.uv || 1))], tint, xf, dr && idx === 0 ? (u, v) => { const a = -W + mix(us[Math.floor(u * nu)], us[Math.ceil(u * nu)], .5) * w, y = mix(y0, y1, v); return a > dr[0] && a < dr[1] && y < dr[3]; } : b.east && idx === 1 ? (u, v) => -D * (u * 2 - 1) > -.75 && mix(y0, y1, v) < 3 : null);
     };
     if (kind === 'stage') {
       // 戏台：全村唯一正面朝你、门户大开的建筑
@@ -157,17 +180,19 @@ const G = {};
         quad('dark', [dx - a / 2, dy, z], [dx + a / 2, dy, z], [dx + a / 2, dy + dh, z], [dx - a / 2, dy + dh, z], [1, 1, 1], xf);
         const f = [.46, .39, .33]; for (const s of [-1, 1]) box('wood', dx + s * (a / 2 + .06), dy + dh / 2, z, .15, dh + .1, .16, f, xf);
         box('wood', dx, dy + dh + .07, z + .02, a + .42, .18, .2, f, xf); box('pave', dx, dy - .02, z + .05, a + .3, .2, .34, [.8, .8, .78], xf);
-        const ajar = rnd() < .38 ? rr(.12, .34) : .015, g = rr(.7, 1.05); for (const s of [-1, 1]) { const lw = a / 2 - (s > 0 ? ajar : .01); box('wood', dx + s * (a / 2 - lw / 2), dy + dh / 2, z + .02, lw, dh, .05, [g, g * .92, g * .85], xf); }
+        const ajar = (rnd() < .38 ? rr(.12, .34) : 0) * 0 + .015, g = rr(.7, 1.05); for (const s of [-1, 1]) { const lw = a / 2 - (s > 0 ? ajar : .01); box('wood', dx + s * (a / 2 - lw / 2), dy + dh / 2, z + .02, lw, dh, .05, [g, g * .92, g * .85], xf); }
         const red = b === B.find(o => o.lane === 'ditch' && o.w > 5), r = rnd();
-        if (red || r < .5) {  // 家家白对联，只有一家贴红
-          const m = red ? ['rl', 'rr', 'rh'] : ['wl', 'wr', 'wh']; label(m[1], dx + a / 2 + .27, dy + dh * .56, z + .04, .19, 1.3, xf); if (r < .4 || red) label(m[0], dx - a / 2 - .27, dy + dh * .56 - .05, z + .04, .19, 1.3, xf); if (dy + dh + .45 < h) label(m[2], dx, dy + dh + .3, z + .05, .95, .2, xf);
+        b.dw = { dx, dy, a, dh, z, red };
+        const mourn = [['high', 30.9], ['ditch', 31.6], ['clamp', 8.6]].some(([k, s]) => { const p = xf(dx, 0, z), t = LANES[k].S.reduce((m, q) => Math.hypot(q.x - p[0], q.z - p[2]) < Math.hypot(m.x - p[0], m.z - p[2]) ? q : m); return b.lane === k && Math.abs(t.s - s) < .45; }); if (mourn) b.dw.mourn = 1;
+        if (red || mourn) {   // 挽联只剩散在三条巷里的三户  // 家家白对联，只有一家贴红
+          const m = red ? ['rl', 'rr', 'rh'] : ['wl', 'wr', 'wh']; label(m[1], dx + a / 2 + .27, dy + dh * .56, z + .04, .19, 1.3, xf); if (1) label(m[0], dx - a / 2 - .27, dy + dh * .56 - .05, z + .04, .19, 1.3, xf); if (dy + dh + .45 < h) label(m[2], dx, dy + dh + .3, z + .05, .95, .2, xf);
           if (red) { label('xi', dx - .27, dy + 1.2, z + .06, .34, .34, xf); label('xi', dx + .27, dy + 1.2, z + .06, .34, .34, xf); G.glow.push({ p: xf(dx, dy + 1.2, z + .5), c: 0x8a1f14, i: 2.2, r: 2.6, s: .4 }); b.id = '婚房'; }
-          else if (r < .08) label('dian', dx, dy + 1.25, z + .06, .42, .42, xf);
+          else if (mourn && b.lane === 'high') label('dian', dx, dy + 1.25, z + .06, .42, .42, xf);
         }
       }
       for (let i = 0; i < 2; i++) { const x = (i ? 1 : -1) * W * .6, y = b.loft ? 1.75 : h - rr(.9, 1.4); if (y > (b.door ? b.door[1] + 1.3 : 1) && Math.abs(x - dx) > .95 && !(b.loft && y > 2) && rnd() < .7) win(x, y, D + .02, rr(.5, .8), rr(.55, .8)); }
       if (b.id === '旅店') { for (const x of [-W * .55, 0, W * .55]) win(x, h - 1.1, D + .03, .85, 1.0);  }
-      if (b.id !== '旅店' && b.kind === 'plaster' && w > 5.6 && !b.loft && h > 4 && !G.slog) { G.slog = 1; label('slogan', 0, h - .75, D + .06, w * .82, .8, xf); }
+      if (0) { G.slog = 1; label('slogan', 0, h - .75, D + .06, w * .82, .8, xf); }
     } else if (b.tower) { for (const x of [-.7, .7]) win(x, h - 3.7, D + .02, .6, .9); } else if (!b.open && b.wall > 3) win(rr(-.5, .5), h - 1, D + .02, .5, .5);
     // 随机披檐与墙上杂物
     if (!b.infill && !b.loft && b.door && h - b.door[1] > 3.4 && rnd() < .5) { const y = b.door[1] + 2.45, z = D + .48; surf('tile', Math.round(9 * 4), 2, (u, v) => { const x = b.door[0] + (u - .5) * 2.1; return [x, y + v * .34 + .04 * Math.abs(Math.sin(u * 9 * 3.1416)), D + .55 * (1 - v)]; }, (u, v) => [u * .55, v * .3], [.8, .8, .8], xf); surf('wood', 2, 1, (u, v) => [b.door[0] - (u - .5) * 2.1, y - .03 + v * .34, D + .55 * (1 - v)], (u, v) => [u, v * .3], [.45, .4, .36], xf); for (const s of [-1, 1]) box('wood', b.door[0] + s * .9, y + .04, D + .24, .07, .08, .5, [.5, .42, .36], xf); }
@@ -278,17 +303,19 @@ const G = {};
         const T = .42, bat = .13, uo = rnd() * 9, at = u => P[Math.round(u * n)], pt = (p, h, o) => [p.x + p.nx * o, h, p.z + p.nz * o]; P.forEach(p => { p.t = T; while (p.t > .04 && B.some(b => b.kind === 'cx' && rectSd(b, p.x + p.nx * (bat + p.t), p.z + p.nz * (bat + p.t)) < -.06)) p.t -= .04; });   // 墙背不许戳进能进的屋里
         // 下毛石上夯土：石头只砌到膝腰高；背后吃土的挡土墙才整面用石
         P.forEach(p => { const ly = p.lo + .6, o = H(p.x + p.nx * 1.1, p.z + p.nz * 1.1) - ly; p.s = Math.min(p.h, Math.max(ly + .5 + .55 * noise(p.x * .8, p.z * .8 + 30), o > .55 ? ly + o + .12 : 0)); });
-        for (let it = 0; it < 2; it++) { const q = P.map((p, i) => (P[Math.max(0, i - 1)].s + 2 * p.s + P[Math.min(n, i + 1)].s) / 4); P.forEach((p, i) => p.s = Math.min(p.h, q[i])); } P.forEach(p => { if (p.h - p.s < .3) p.s = p.h; });
+        for (let it = 0; it < 2; it++) { const q = P.map((p, i) => (P[Math.max(0, i - 1)].s + 2 * p.s + P[Math.min(n, i + 1)].s) / 4); P.forEach((p, i) => p.s = Math.min(p.h, q[i])); } P.forEach(p => { p.k = G.zone(p.x, p.z); p.s = clamp(p.s + SKIN[p.k].up, p.lo + .75, p.h); }); P.forEach(p => { if (p.h - p.s < .3) p.s = p.h; });
         // 墙头接房子的地方：石头高度跟着房子走，接缝压一摞角石
         for (const [q, i0, di] of [[E0[0], 0, 1], [E0[1], n, -1]]) {
           const b = B.find(b => b.pl !== undefined && b.pl < b.wall - .1 && rectSd(b, q.x, q.z) < .5), p0 = P[i0], p1 = P[clamp(i0 + di, 0, n)]; if (b && p0.h > p0.s) for (let j = 0; j < 4 && j <= n; j++) { const p = P[i0 + di * j]; if (p.h - p.s > .05) p.s = Math.min(p.h - .32, mix(clamp(b.y + b.pl, p.s - .8, p.s + .9), p.s, j / 4)); }
           if (V.vols.some(v => v.pass && rectSd(v, q.x, q.z) < .6) || V.bars.some(d => Math.hypot(d.x - q.x, d.z - q.z) < d.hw + .5)) continue; const l = Math.hypot(p1.x - p0.x, p1.z - p0.z) || 1, tx = (p1.x - p0.x) / l, tz = (p1.z - p0.z) / l, H1 = Math.min(p0.h - .12, p0.s + .12), hh = (i, k) => V.hash(q.x * 3.1 + i * 7.7, q.z * 2.3 + k * 5.9); let y = p0.lo + .35;
           for (let i = 0; y < H1 - .15; i++) { const h = Math.min(.2 + .2 * hh(i, 1), H1 - y), w = (i % 2 ? .46 : .3) + .1 * hh(i, 2), c = (.6 + .32 * hh(i, 3)) * mix(.6, 1, smooth(0, 1.2, y - p0.lo - .6)), o = bat * (y - p0.lo) / (p0.h - p0.lo) + .165 - .04 * hh(i, 4), a0 = [q.x + p0.nx * o, q.z + p0.nz * o]; box('stone', w / 2 - .12, y + h / 2, 0, w, h - .004, .3, [c * .96, c, c * .94], (x, yy, z) => [a0[0] + tx * x + p0.nx * z, yy, a0[1] + tz * x + p0.nz * z], .4); y += h; }
         }
+        P.forEach(p => TOPS.push([p.x, p.z, p.h]));
         const bt = (p, y) => (y - p.lo) / (p.h - p.lo) * bat;
         surf('stone', n, 4, (u, v) => { const p = at(1 - u), y = mix(p.lo, p.s, v); return pt(p, y, bt(p, y) + .07 * noise(p.x * 3, y * 3 + p.z * 3)); }, (u, v, q) => [uo - at(1 - u).L / 2.2, q[1] / 2.2], (u, v) => { const c = mix(.42, .95, v); return [c * .95, c, c * .94]; });
         surf('stone', n, 1, (u, v) => { const p = at(1 - u); return pt(p, p.s, bt(p, p.s) + v * .14); }, (u, v) => [uo - at(1 - u).L / 2.2, v * .07], [.9, .93, .85]);
-        surf('earth', n, 3, (u, v) => { const p = at(1 - u), y = mix(p.s, p.h, v); return pt(p, y, bt(p, y) + .06 + .05 * noise(p.x * 1.3, y * 1.6 + p.z)); }, (u, v, q) => [uo - at(1 - u).L / 3, q[1] / 3], (u, v, q) => { const p = at(1 - u), k = smooth(-.1, 1.0, q[1] - p.s + .8 * noise(q[0] * 1.3, q[2] * 1.3) - .2), m = mix(.34, .95, k) * mix(1, .72, smooth(.75, 1, v)); return [m * .97, m, m * mix(.88, .98, k)]; }, undefined, (u, v) => { const i = Math.floor((1 - u) * n); return P[i].h - P[i].s < .02 && P[Math.min(n, i + 1)].h - P[Math.min(n, i + 1)].s < .02; });
+        for (const zk of new Set(P.map(p => p.k))) { const sk = SKIN[zk], us = sk.wall === 'stone' ? 2.2 : 3 / (sk.uv || 1), tn = sk.tint;
+        surf(sk.wall, n, 3, (u, v) => { const p = at(1 - u), y = mix(p.s, p.h, v); return pt(p, y, bt(p, y) + .06 + .05 * noise(p.x * 1.3, y * 1.6 + p.z)); }, (u, v, q) => [uo - at(1 - u).L / us, q[1] / us], (u, v, q) => { const p = at(1 - u), k = smooth(-.1, 1.0, q[1] - p.s + .8 * noise(q[0] * 1.3, q[2] * 1.3) - .2), m = mix(.34, .95, k) * mix(1, .72, smooth(.75, 1, v)); return [m * .97 * tn[0], m * tn[1], m * mix(.88, .98, k) * tn[2]]; }, undefined, (u, v) => { const i = Math.floor((1 - u) * n); return P[i].k !== zk || P[i].h - P[i].s < .02 && P[Math.min(n, i + 1)].h - P[Math.min(n, i + 1)].s < .02; }); }
         surf('stone', n, 1, (u, v) => { const p = at(1 - u); return pt(p, p.h - v * .04, bat + v * p.t); }, (u, v) => [uo - at(1 - u).L / 2.2, v * .2], [.85, .9, .8]);
         surf('stone', n, 3, (u, v) => { const p = at(u); return pt(p, mix(p.lo - .5, p.h - .04, v), bat + p.t); }, (u, v, q) => [at(u).L / 2.2, q[1] / 2.2], [.8, .8, .76]);
         for (let i = 0; i < n; i++) {
@@ -316,7 +343,7 @@ const G = {};
       for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28 + rr(-.2, .2), c = Math.cos(a), e = Math.sin(a), l = rr(1, 1.5); tube('bark', v3(tx + c * .5, t.h + .08, tz + e * .5), v3(tx + c * .2, t.h + 1.1, tz + e * .2), .19, .26, [.6, .57, .5], 7); tube('bark', v3(tx + c * l, t.h - .06, tz + e * l + .1), v3(tx + c * .45, t.h + .16, tz + e * .45), .05, .2, [.6, .57, .5], 7); }
       branch(v3(tx, t.h - .3, tz), v3(.05, 1, .04), 4.4, .55, 5, [.62, .58, .52]);
       for (let i = 0; i < 26; i++) { const x = rr(-40, 38), z = rr(-92, 3), s = laneSd(x, z); if (s < 2 || B.some(b => rectSd(b, x, z) < .6)) continue; branch(v3(x, H(x, z) - .2, z), v3(rr(-.2, .2), 1, rr(-.2, .2)), rr(2.2, 3.4), rr(.12, .24), 4, [.5, .47, .42]); }
-      for (let i = 0; i < 1700; i++) { const x = rr(-84, 82), z = rr(-126, 40), s = laneSd(x, z); if (s < 3.4 || B.some(b => rectSd(b, x, z) < 1)) continue; const h = rr(5.5, 9.5), a = rr(0, 3.14), y = H(x, z) - .3; card('bamboo', x, y, z, h * .55, h, a, [.8, .8, .8]); card('bamboo', x, y, z, h * .55, h, a + 1.57, [.7, .7, .7]); }
+      for (let i = 0; i < 1700; i++) { const x = rr(-84, 82), z = rr(-126, 40), s = laneSd(x, z); if (s < 3.4 || B.some(b => rectSd(b, x, z) < 1)) continue; const h = rr(5.5, 9.5), a = rr(0, 3.14), y = H(x, z) - .3; if (z > .4 && z < 9.5) continue; card('bamboo', x, y, z, h * .55, h, a, [.8, .8, .8]); card('bamboo', x, y, z, h * .55, h, a + 1.57, [.7, .7, .7]); }   // 水塘里不长竹子
       let n = 0; while (n < 1500) { const q = S[Math.floor(rnd() * S.length)], a = rr(0, 6.28), d = q.r + rr(-.06, .16), x = q.x + Math.cos(a) * d, z = q.z + Math.sin(a) * d; n++; if (G.dit.sd(x, z) < .32 || laneSd(x, z) < -.09 || B.some(b => b.open && rectSd(b, x, z) < .5) || V.vols.some(v => v.pass && rectSd(v, x, z) < .1) || V.inSlide(x, z, .3) && rnd() < .75) continue; const h = rr(.14, .42), y = laneY(x, z) - .03, r = rr(0, 3); card('grass', x, y, z, h * 1.5, h, r, [.75, .85, .65]); card('grass', x, y, z, h * 1.5, h, r + 1.5, [.7, .8, .6]); }
       for (let i = 0; i < 2600; i++) { const x = rr(-50, 48), z = rr(-100, 12), s = laneSd(x, z); if (s < (z > -5 ? .15 : .7) || B.some(b => rectSd(b, x, z) < .1)) continue; const h = rr(.4, 1.3); card('grass', x, G.hy(x, z) - .05, z, h * 1.2, h, rr(0, 3), [.8, .8, .65]); }
       // 井
@@ -369,17 +396,18 @@ const G = {};
         const b = K[k], N = b.n, geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2)); geo.setIndex(b.i); geo.computeVertexNormals();
         const kk = k.split('@')[0];
         const nn = geo.attributes.normal.array, c = b.c, e2 = new Float32Array(N * 2);
-        if (['dark', 'lit', 'water', 'paper'].includes(kk)) for (let i = 0; i < N; i++) { const x = b.p[i * 3], y = b.p[i * 3 + 1], z = b.p[i * 3 + 2]; e2[i * 2] = G.inside(x, y + .1, z); e2[i * 2 + 1] = Math.max(e2[i * 2], kk === 'dark' ? 1 : G.sun(x, y + .3, z)); }
+        if (['dark', 'lit', 'water', 'paper'].includes(kk)) for (let i = 0; i < N; i++) { const x = b.p[i * 3], y = b.p[i * 3 + 1], z = b.p[i * 3 + 2]; e2[i * 2] = /@lamp/.test(k) ? 2 : /@roof/.test(k) ? 3 : G.inside(x, y + .1, z); e2[i * 2 + 1] = Math.max(e2[i * 2], kk === 'dark' ? 1 : G.sun(x, y + .3, z)); }
         if (!['bamboo', 'lit', 'tv', 'dark', 'water', 'paper', 'gap'].includes(kk)) {
           const memo = new Map(), ms = new Map();
           for (let i = 0; i < N; i++) {
             const x = b.p[i * 3], y = b.p[i * 3 + 1], z = b.p[i * 3 + 2]; let n = [nn[i * 3], nn[i * 3 + 1], nn[i * 3 + 2]], a;
+            if (/@(lamp|roof)/.test(k)) { e2[i * 2] = k.includes('@lamp') ? 2 : 3; e2[i * 2 + 1] = 1; continue; }   // 灯点吃一点雾，亮瓦不吃雾
             if (k.endsWith('@cofB')) { e2[i * 2] = .85; e2[i * 2 + 1] = 1; c[i * 3] *= .7; c[i * 3 + 1] *= .7; c[i * 3 + 2] *= .75; continue; }   // 巷边的寿材不吃雾：远看先是一团黑，近了才认得出
             const flat = kk === 'grass' || kk === 'vine' || kk === 'cloth', big = kk === 'tile' || kk === 'prop' || kk === 'bark';
             if (kk === 'ground' && (laneSd(x, z) > 12)) a = 1;
             else if (big) { const key = `${Math.round(x / .6)},${Math.round(y / .6)},${Math.round(z / .6)}`; a = memo.get(key); if (a === undefined) { a = G.sky(x, y + .35, z, null); memo.set(key, a); } }
             else a = flat ? G.sky(x, y + .2, z, null) : G.sky(x + n[0] * .4, y + n[1] * .25, z + n[2] * .4, n);
-            a = .11 + .89 * Math.pow(a, .82);
+            a = .17 + .83 * Math.pow(a, .78);
             // 顶点第二通道：[室内程度, 照不到斜光的程度]。室内程度管雾，见 main.js
             const inn = kk === 'tile' ? 0 : flat ? G.inside(x, y, z) : G.inside(x + n[0] * .55, y + n[1] * .25, z + n[2] * .55); e2[i * 2] = inn;
             if (!flat && n[0] * sd0[0][0] + n[1] * sd0[0][1] + n[2] * sd0[0][2] < 0) e2[i * 2 + 1] = 1; else if (big) { const key = `${Math.round(x / .5)},${Math.round(y / .5)},${Math.round(z / .5)}`; let v = ms.get(key); if (v === undefined) ms.set(key, v = G.sun(x, y + .3, z)); e2[i * 2 + 1] = v; } else if (Math.abs(x) < 42 && z < 8 && z > -92) e2[i * 2 + 1] = G.sun(x + n[0] * .35, y + n[1] * .2, z + n[2] * .35);

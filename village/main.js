@@ -16,6 +16,7 @@
     float fnz = fn(fm*.28 + vec3(uT*.05, -uT*.015, uT*.035))*.65 + fn(fm*.75 - vec3(uT*.08,0.,uT*.04))*.35;
     float inn = clamp(vE.x, 0., 1.), k = mix(1., mix(.25, .72, smoothstep(9., 24., fd)), inn);   // 雾看被看的东西在哪：屋里的东西只吃四分之一
     float fa = 1. - exp(-pow(fd * fd / (fd + 4.) * fogDensity * k, 1.35) * mix(1., .45 + 1.15*fnz, uFogK));
+    if (vE.x > 1.5) fa *= vE.x > 2.5 ? 0. : smoothstep(16., 42., fd);   // 灯点比别的晚一点没进雾里，亮瓦不吃雾
     float up = clamp(fr.y / max(fd,.01), -1., 1.);
     gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor * (.92 + .36*up) * mix(1., .5, inn), fa);`;
   THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= 1. - clamp(vE.y, 0., 1.);').replace('getPointLightInfo( pointLight, geometryPosition, directLight );', 'getPointLightInfo( pointLight, geometryPosition, directLight ); directLight.color *= 1. + 3. * clamp(vE.x, 0., 1.);');
@@ -23,7 +24,7 @@
   const M = {}, std = (k, o) => { const m = new THREE[o.basic ? 'MeshBasicMaterial' : o.matte ? 'MeshLambertMaterial' : 'MeshStandardMaterial']({ vertexColors: true, ...(o.basic || o.matte ? {} : { roughness: .93, metalness: 0 }), ...Object.fromEntries(Object.entries(o).filter(e => e[0] !== 'basic' && e[0] !== 'matte')) }); m.onBeforeCompile = s => { Object.assign(s.uniforms, U); }; return M[k] = m; };
   const mats = () => {
     const t = (k, o = {}) => std(k, { map: TEX[k].map, normalMap: TEX[k].normalMap, ...o });
-    const soft = { matte: 1, normalScale: new THREE.Vector2(.55, .55) }; t('earth', soft); t('plaster', soft); t('stone', { roughness: .8 }); t('cobble', { roughness: .6 }); t('pave', { roughness: .5, normalScale: new THREE.Vector2(.8, .8) }); t('wood', { matte: 1 }); t('tile', { roughness: .72 }); t('ground', { matte: 1 });
+    const soft = { matte: 1, normalScale: new THREE.Vector2(.55, .55) }; t('earth', soft); t('plaster', soft); t('brick', soft); t('stone', { roughness: .8 }); t('cobble', { roughness: .6 }); t('pave', { roughness: .5, normalScale: new THREE.Vector2(.8, .8) }); t('wood', { matte: 1 }); t('tile', { roughness: .72 }); t('ground', { matte: 1 });
     std('bark', { map: TEX.wood.map, normalMap: TEX.wood.normalMap, matte: 1 }); std('prop', { roughness: .55 }); std('cloth', { matte: 1, side: THREE.DoubleSide }); std('dark', { color: 0x040504, roughness: 1 });
     for (const k of ['grass', 'vine', 'bamboo']) std(k, { matte: 1, map: TEX[k], alphaTest: .4, side: THREE.DoubleSide });
     std('paper', { map: TEX.text, transparent: true, alphaTest: .05, polygonOffset: true, polygonOffsetFactor: -2 });

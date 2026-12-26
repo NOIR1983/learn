@@ -51,6 +51,11 @@ const TEX = {};
       const w = col([118, 114, 102], [186, 182, 168], .25 + f * .9 - smooth(.45, .8, dirt) * .8, .82 + .18 * cr);
       return [mix(e[0] * .7, 1.5 + f * .25 - .3 * (1 - cr), k), ...col(e.slice(1), w, k)];
     }],
+    ['brick', 512, 6, (u, v) => {                     // 土坯／青砖共用：八块一皮、二十皮高，缝宽窄不一，角都磨圆了
+      const w = (fbm(u, v, 6, 151, 3) - .5) * .02, y = (v + w) * 20, r = Math.floor(y), x = u * 8 + (r % 2) * .5 + h2(md(r, 20), 0, 152) * .2 + w * 6, c = Math.floor(x), fx = x - c, fy = y - r, id = h2(md(c, 8), md(r, 20), 153), f = fbm(u, v, 28, 154, 4), g = fbm(u, v, 5, 155, 4), wear = smooth(.55, .72, g);
+      const e = Math.min(Math.min(fx, 1 - fx) * 2.6, Math.min(fy, 1 - fy)), k = smooth(.02, .12 + .2 * wear, e + (f - .5) * .2), m = .3 + .75 * id * id + .75 * (f - .5) + .4 * (g - .5), run = fbm(u, v * .125, 20, 156, 3);
+      return [1.9 * k * (1 - .4 * wear) + .7 * f + .4 * id, ...col([70, 67, 62], [156, 150, 140], m, (.6 + .4 * k) * (.74 + .5 * f) * (1 - .45 * smooth(.52, .7, run)))];
+    }],
     ['stone', 1024, 5, (u, v) => {                    // 毛石干砌：大石头之间塞小石片
       const du = (fbm(u, v, 9, 41, 4) - .5) * .11, dv = (fbm(u, v, 9, 43, 4) - .5) * .07, [w, id] = worley(u + du, v + dv, 7, 47, 2), [w2, id2] = worley(u + du * .6, v + dv * .6, 20, 57, 2), f = fbm(u, v, 24, 51, 5), g = fbm(u, v, 96, 53, 2), mo = smooth(.5, .64, fbm(u, v, 6, 55, 5));
       const big = smooth(.09, .2, w + (f - .5) * .12), sm = smooth(.05, .3, w2), k = Math.max(big, sm * .55), i = big > .5 ? id : id2;
@@ -95,6 +100,7 @@ const TEX = {};
       strip(416, 208, 540, 110, '#4a4032', '#a89a78', '雾村供销社'); strip(416, 326, 160, 160, '#6e1a15', '#191210', '囍');
       strip(584, 326, 160, 160, '#b9b5a8', '#1c1b19', '奠'); strip(416, 494, 540, 110, '#332a24', '#8d7a52', '出将　入相'); strip(752, 326, 200, 160, '#9a8a60', '#33291c', '奖状');
       g.save(); g.globalAlpha = .75; g.fillStyle = '#2b2723'; g.font = `bold 150px "SimHei","Heiti SC","Noto Sans CJK SC",sans-serif`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('天黑请关好门', 40, 780, 940); g.restore();
+      g.save(); g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 26; i++) { g.save(); g.translate(R(20, 980), R(700, 860)); g.rotate(R(-.4, .4)); g.fillRect(-R(20, 70), -R(10, 34), R(50, 130), R(20, 60)); g.restore(); } g.restore();   // 剥得只剩几处笔画，认不出写的什么
       g.save(); g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 2600; i++) { g.globalAlpha = R(.1, .8); g.beginPath(); g.arc(R(0, w), R(690, 870), R(.5, 5), 0, 7); g.fill(); } g.restore();
     });
   });
