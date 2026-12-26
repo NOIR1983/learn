@@ -7,7 +7,7 @@ namespace WuCun
     [Serializable] public class VillageLayout
     {
         public int version; public Spawn spawn; public LanePoint[] approach, ford; public Scares scares; public Lane[] lanes; public Yard[] yards; public House[] houses;
-        public House[] overpasses; public View[] views; public Lamp[] lights; public Zone[] fogZones; public Pt[] redSpots; public Floor[] floors; public Door[] doors; public Link[] links; public Slab slab; public Story story; public Node[] nodes;
+        public House[] overpasses; public View[] views; public Lamp[] lights; public Zone[] fogZones; public Pt[] redSpots; public Floor[] floors; public Door[] doors; public Link[] links; public Slab slab; public Story story; public Node[] nodes; public Interior[] interiors;
         [Serializable] public class Spawn { public float x, y, z, fx, fz; }
         /// 含义见 VillageScare.Spot
         [Serializable] public class ScareSpot { public string id, name, door; public Pt at, face, source; public float radius, arm, dwell, delay; public int needs; }
@@ -20,7 +20,10 @@ namespace WuCun
         [Serializable] public class View { public string id, name; public float x, y, z, dx, dy, dz; }
         [Serializable] public class Lamp { public float x, y, z, range; public string color; public bool tv; public string[] groups; public bool[] table; }
         [Serializable] public class Floor { public string tag; public float x, z, fx, fz, width, depth, y0, y1; public bool indoor; }
-        [Serializable] public class Door { public string id, name; public float x, y, z, fx, fz, side, width, height, angle, opening; public int leaves; public string gate, lane; public bool flip; }
+        [Serializable] public class Prop { public string name; public float x, z; }
+        /// 掏空的屋：fx,fz 朝门外；upper 是楼上各层的标高；look 只能隔窗看；red、white 写着上山、下山各摆什么
+        [Serializable] public class Interior { public string id, name, node, red, white; public bool look; public float x, y, z, fx, fz, width, depth, height; public float[] upper; public Prop[] props; }
+        [Serializable] public class Door { public string id, name; public float x, y, z, fx, fz, side, width, height, angle, opening, ajar; public int leaves; public string gate, lane, room; public bool flip; }
         [Serializable] public class Link { public string id, prompt; public bool oneway; public float ax, ay, az, bx, by, bz; }
         [Serializable] public class Slab { public string node; public float x, z, fx, fz, up, down, floor, width, height; public bool startUp; public Pt[] handles; public Area hole; public Ladder ladder; }
         /// 吊梯两节的节点名、放下时才有的踏面、收起时才有的楼板；x,y,z 合页，dx,dz 伸出去的方向

@@ -122,9 +122,9 @@
     { n: '老树', f: () => { const q = at('high', 21.6, 0, .26), t = V.YARDS[1]; return { ...q, yaw: Math.atan2(q.x - t.x + .6, q.z - t.z - 1) }; }, t: '挤了一路，第一次能站开。人刚松一口气，就会发现四面全是朝着这里的门。' },
     { n: '冷饭屋', f: () => at('dead', 6.6, 0, -.05), t: '死巷尽头唯一开着的门。四碗饭，筷子是竖着插的。' },
     { n: '宽街', f: () => at('main', 27.4, 0, .06), t: '供销社门口，全村最宽的一段街。宽了反而不安：你不知道该盯着哪扇门。' },
-    { n: '水圳坡路', f: () => at('ditch', 3, 0, .08), t: '两个人能并肩走的卵石坡，没有台阶，跑得起来。家家贴着白对联，只有一家贴的是红的。' },
+    { n: '水圳坡路', f: () => at('ditch', 3, 0, .08), t: '两个人能并肩走的卵石坡，没有台阶，跑得起来。家家的门都关着，只有一家贴着红。' },
     { n: '泥路', f: () => at('high', 34, 0, .05), t: '高台后面是踩出来的泥路，脚下时有时无几块石头。' },
-    { n: '戏台', f: () => ({ x: 0, z: -69.5, yaw: 0, pitch: .06 }), t: '全村唯一的开阔处，只有 9 米见方。条凳全部背对戏台，朝着你进来的方向。' },
+    { n: '戏台', f: () => ({ x: 0, z: -69.5, yaw: 0, pitch: .06 }), t: '全村唯一的开阔处，只有 9 米见方。上来时两桌喜酒摆得齐齐整整，一个人也没有。' },
     { n: '台上回望', f: () => ({ x: V.stage.x, z: V.stage.z, yaw: Math.PI, pitch: -.12 }), t: '上台转身，雾在这里薄了一层，来路变成一片压下去的瓦。满场条凳都背对着你。' },
     { n: '酒坊天井', f: inn(A, -4.2, -1.2, A.L0, -.4, -5.6, .22), t: '从夹墙巷进来是一楼，沿天井楼梯上去是二楼，二楼后门外就是上面那条主巷。' },
     { n: '酒窖', f: inn(A, -4.4, -2.9, A.C, 4.2, -.7, .02), t: '酒坛排成弯路，挡视线也挡人。墙角那个洞通向蓄水池。' },
@@ -140,6 +140,12 @@
     { n: '祠堂', f: inn(V.CX.G, -2.9, -1.7, V.CX.G.L, -3.6, .9, .02), t: '从后墙的小门进来，牌位在手边。大门闩在里头，一推开正对着戏台坪的条凳。' },
     { n: '社坛', f: () => ({ x: V.shrine.x - .3, z: V.shrine.z + .9, y: V.shrine.y, yaw: Math.PI + .25, pitch: -.2 }), t: '全村最高处。绳的另一头拴在坛前木桩上，回头能看见一路走上来的屋顶。' },
     { n: '墙眼', f: () => { const e = V.CX.eye, k = .33 / .31, a = C.at(e.a[0] + .33, e.a[2] + (e.a[2] - e.b[2]) * k), b = C.at(e.b[0], e.b[2]); return { x: a[0], z: a[1], y: V.floorAt(a[0], a[1], 11.7, .1) ?? 11.7, yaw: Math.atan2(a[0] - b[0], a[1] - b[1]), pitch: -.58 }; }, t: '大屋上顶层的楼梯边，墙上有个斜凿的眼，正对隔壁那张饭桌。' },
+    { n: '三级屋', f: inn(V.rooms[43].F, -.9, -1.5, V.rooms[43].L, .6, 1.3, -.12), t: '一户人家依着坡分三级：堂屋、灶间、牛栏。灶间另有一扇门，闩在屋里，推开就是大屋的回廊。' },
+    { n: '三连屋', f: inn(V.rooms[16].F, -1.9, -.4, V.rooms[17].L, .2, 1.6, -.4), t: '三栋房子屋里是通的。从上头的窄巷进来，一路走到底，抽掉顶门杠，外面是村口。' },
+    { n: '供销社', f: inn(V.rooms[6].F, 1.6, .9, V.rooms[6].L, -1.2, -.6, -.08), t: '仓库在夹墙巷，店堂在主巷。临街那扇门从街上打不开，要等门板给人拆走。' },
+    { n: '封条屋', f: inn(V.rooms[20].F, -.6, -1.2, V.rooms[20].L, .2, 2, .02), t: '从大屋西墙钻过来，正站在那扇贴封条的门背后。板缝里透着街上的光。' },
+    { n: '旅店', f: inn(V.rooms[10].F, 2.6, .9, V.rooms[10].floors[0].L, -1.6, -.8, -.12), t: '底楼开在泥路上，二楼后门已经是高台路的人家。' },
+    { n: '搓绳间', f: () => { const F = V.rooms[26].F, a = F.at(1.3, 3.3), b = F.at(0, -.6); return { x: a[0], z: a[1], yaw: Math.atan2(a[0] - b[0], a[1] - b[1]), pitch: -.02 }; }, t: '进不去，只能隔着窗栅看。满村的绳是在这里拧出来的。' },
     { n: '停车处', k: -4, f: () => ({ ...AP.spawn, pitch: .02 }), t: '机耕路只修到这儿。村子在崖那头，从这里一栋房也看不见。' },
     { n: '山嘴', k: -3, f: () => ({ ...AP.look, yaw: Math.atan2(AP.look.x - 4, AP.look.z + 60), pitch: .02 }), t: '拐过崖鼻，全村第一次摊开在面前。灯一盏接一盏往上，最高那点是社坛。' },
     { n: '梯田弯', k: -2, f: () => ({ x: 25, z: 31.4, yaw: Math.atan2(25 - 8, 31.4 + 50), pitch: -.04 }), t: '蓄着水的那块田把山坡倒过来给你看了一遍。' },
@@ -301,7 +307,7 @@
     const draw = (ox, oy, cx, cz, title, f) => { g.save(); g.translate(ox + pw / 2, oy + ph / 2 + 14); g.scale(k, k); g.translate(-cx, -cz); f(); g.restore(); g.fillStyle = '#e4e0d4'; g.font = '16px sans-serif'; g.textAlign = 'center'; g.fillText(title, ox + pw / 2, oy + 22); };
     const poly = (p, col) => { g.fillStyle = col; g.beginPath(); p.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.fill(); };
     draw(0, 0, 0, -11, 'v7：18 栋，房子之间是空地', () => { g.strokeStyle = '#b9a67a'; V7.street.forEach((q, i) => { if (!i) return; const p = V7.street[i - 1]; g.lineWidth = q[2]; g.lineCap = 'round'; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke(); }); V7.polys.forEach(p => poly(p, '#7d8480')); });
-    draw(side ? pw : 0, side ? 0 : ph, 3, -11, `v12：红=险路，蓝=地下，黄=能进的多层屋；南边是来路`, () => { land(poly, g); S.forEach(q => { g.fillStyle = q.lane && LANES[q.lane].tier === 'one' ? '#e0563c' : q.lane && LANES[q.lane].tier === 'mid' ? '#a08f68' : '#d9c48f'; g.beginPath(); g.arc(q.x, q.z, q.r, 0, 7); g.fill(); }); V.B.forEach(b => poly(V.corners(b), b.id || b.kind === 'stage' ? '#54706e' : b.infill ? '#5e6562' : '#7d8480')); V.OVER.forEach(b => poly(V.corners(b), '#c9cfc8aa')); V.vols.forEach(v => { if (v.cover && !(v.off && !v.tag)) poly(V.corners(v), v.bridge ? '#e8c04a' : '#b8923a66'); }); V.under.forEach(u => { if (u.c) { g.fillStyle = '#4b8fc4'; g.beginPath(); g.arc(u.x, u.z, u.r, 0, 7); g.fill(); } else poly(V.corners(u), '#4b8fc4aa'); }); g.fillStyle = '#fff'; g.beginPath(); g.arc(P.x, P.z, .9, 0, 7); g.fill(); });
+    draw(side ? pw : 0, side ? 0 : ph, 3, -11, `v13：红=险路，蓝=地下，黄=能进的多层屋；南边是来路`, () => { land(poly, g); S.forEach(q => { g.fillStyle = q.lane && LANES[q.lane].tier === 'one' ? '#e0563c' : q.lane && LANES[q.lane].tier === 'mid' ? '#a08f68' : '#d9c48f'; g.beginPath(); g.arc(q.x, q.z, q.r, 0, 7); g.fill(); }); V.B.forEach(b => poly(V.corners(b), b.id || b.kind === 'stage' ? '#54706e' : b.infill ? '#5e6562' : '#7d8480')); V.OVER.forEach(b => poly(V.corners(b), '#c9cfc8aa')); V.vols.forEach(v => { if (v.cover && !(v.off && !v.tag)) poly(V.corners(v), v.bridge ? '#e8c04a' : '#b8923a66'); }); V.under.forEach(u => { if (u.c) { g.fillStyle = '#4b8fc4'; g.beginPath(); g.arc(u.x, u.z, u.r, 0, 7); g.fill(); } else poly(V.corners(u), '#4b8fc4aa'); }); g.fillStyle = '#fff'; g.beginPath(); g.arc(P.x, P.z, .9, 0, 7); g.fill(); });
     g.strokeStyle = g.fillStyle = '#e4e0d4'; g.lineWidth = 2; g.beginPath(); g.moveTo(16, h - 14); g.lineTo(16 + 20 * k, h - 14); g.stroke(); g.textAlign = 'left'; g.font = '13px sans-serif'; g.fillText('20 米', 16, h - 21);
   };
 
@@ -369,8 +375,8 @@
     wellSky = new THREE.Mesh(new THREE.CircleGeometry(.5, 32), new THREE.MeshBasicMaterial({ fog: false })); wellSky.rotation.x = Math.PI / 2; wellSky.position.set(13.25, 2.62, -16.15); scene.add(wellSky);
     mkDoors(); mkSlab(); storyTick(-1); ghost.init(); redMesh(); redPlace(); apply(); size(); go(HOME.f()); cam.position.set(P.x, P.y + 1.6, P.z); cam.rotation.set(P.pitch, P.yaw, 0);
     scare = G.scare({ P, M, scene, audio: () => ({ ac, b: audio.b, m: audio.m }), muted: () => mute, ear: ghost.ear }); V.story.set(0); storyTick(99);   // 后加进来的障碍也按开局状态收好
-    const m = V.metrics(); window.__m = m; const T = [['建筑覆盖率', '38%', Math.round(m.cover * 100) + '%'], ['街上视距（中位）', '16.8 米', m.sight.toFixed(1) + ' 米'], ['每处最远能看到（中位）', '60 米以上', Math.round(m.far) + ' 米'], ['主巷净宽', '5.6 米', m.wideW[0].toFixed(1) + '～' + m.wideW[2].toFixed(1) + ' 米'], ['只容一人的险路', '无', Math.round(m.one) + ' 米，宽 ' + m.oneW[0].toFixed(1) + '～' + m.oneW[1].toFixed(1) + ' 米'], ['村口到戏台抬升', '4.2 米', m.rise.toFixed(1) + ' 米'], ['能走的最低处到最高处', '4.2 米', (V.stage.eye - 1.6 - Math.min(...V.under.map(u => u.y0)) ).toFixed(1) + ' 米'], ['单向捷径门', '0', V.doors.filter(d => d.side).length + ' 处，另有一口能下的井和一块跳落活板']];
-    $('nums').innerHTML = '<tr><th></th><th>v7</th><th>v12</th></tr>' + T.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+    const m = V.metrics(); window.__m = m; const T = [['建筑覆盖率', '38%', Math.round(m.cover * 100) + '%'], ['街上视距（中位）', '16.8 米', m.sight.toFixed(1) + ' 米'], ['每处最远能看到（中位）', '60 米以上', Math.round(m.far) + ' 米'], ['主巷净宽', '5.6 米', m.wideW[0].toFixed(1) + '～' + m.wideW[2].toFixed(1) + ' 米'], ['只容一人的险路', '无', Math.round(m.one) + ' 米，宽 ' + m.oneW[0].toFixed(1) + '～' + m.oneW[1].toFixed(1) + ' 米'], ['村口到戏台抬升', '4.2 米', m.rise.toFixed(1) + ' 米'], ['能走的最低处到最高处', '4.2 米', (V.stage.eye - 1.6 - Math.min(...V.under.map(u => u.y0)) ).toFixed(1) + ' 米'], ['能进的屋（不算酒坊、大屋这些大宅）', '0', Object.values(V.rooms).filter(r => !r.look).length + ' 间，另有一间只能隔窗看'], ['单向捷径门', '0', V.doors.filter(d => d.side).length + ' 处，另有一口能下的井和一块跳落活板']];
+    $('nums').innerHTML = '<tr><th></th><th>v7</th><th>v13</th></tr>' + T.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
     requestAnimationFrame(frame); $('bar').hidden = true; $('go').hidden = false; $('msg').textContent = touch ? '左手拖动走路，右手拖动看。' : 'WASD 走，鼠标看，Shift 快走，C 蹲下，E 开门或下井。'; window.__ready = 1;
   };
   const start = a => { if (started) return; started = true; document.body.classList.add('in'); audio(); if (ac && !bug) bugs(); if (a) setAuto(true); say(HOME.t); };
