@@ -22,7 +22,7 @@ namespace WuCun
         /// 吊梯两节的节点名、放下时才有的踏面、收起时才有的楼板；x,y,z 合页，dx,dz 伸出去的方向
         [Serializable] public class Ladder { public string top, low, walk, hatch; public float x, y, z, dx, dz, angle, slide; }
         [Serializable] public class Node { public string name; public bool solid; }
-        [Serializable] public class Story { public string[] states; public string topDoor, shutDoor; public Area stage, shrine, shut; public Room[] rooms; public Group[] groups; public Item[] items; public Lamp eyeLight; }
+        [Serializable] public class Story { public string[] states; public string topDoor, shutDoor; public Area stage, shrine, shut, leave; public Pt village; public float watch; public string[] order; public Room[] rooms; public Group[] groups; public Item[] items; public Lamp eyeLight; }
         [Serializable] public class Area { public float x, z, fx, fz, width, depth, y0, y1; }
         [Serializable] public class Room { public string name; public Area[] areas; }
         /// 含义见 VillageStory.Group
