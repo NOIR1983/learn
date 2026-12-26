@@ -122,7 +122,7 @@ const V = {};
   const STAGE = put(face(0, -72 - 4.75 - 2.9, 0, 1, 8.4, 5.6, { kind: 'stage', wall: 5.2 }));
   {
     const f = STAGE.z + 2.8, y = STAGE.y; V.stage = { x: 0, z: f - 1.5, eye: y + 1.26 + 1.6 };
-    rects.push({ x: 0, z: f - 1.95, nx: 0, nz: 1, w: 8, d: 4, y: y + 1.26 }, { x: 0, z: f + .6, nx: 0, nz: 1, w: 3.1, d: 3, y: 0, ramp: z => y + clamp((1.45 - z + f) / 1.35, 0, 1) * 1.26 });
+    rects.push({ x: 0, z: f - 1.95, nx: 0, nz: 1, w: 8, d: 4, y: y + 1.26 }, { x: 0, z: f + .6, nx: 0, nz: 1, w: 3.1, d: 3, y: 0, ramp: z => y + clamp((1.8 - z + f) / 1.35, 0, 1) * 1.26 });
     obst.push({ x: .1, z: STAGE.z - .6, r: .5 });
   }
   {
@@ -200,7 +200,7 @@ const V = {};
   // 分两步：layersAt 列出此处所有可能的层（只跟位置有关，检查脚本会缓存它），pickLayer 再按脚高和门、物件的状态挑一层
   const layersAt = (x, z, m = .24) => {
     const o = [], t = (h, v, g) => o.push({ h, v, g });
-    { const L = near(x, z); let sd = 9, w = 0, yy = 0; for (const q of L) { const d = Math.hypot(x - q.x, z - q.z); if (d - q.r < sd) sd = d - q.r; const e = Math.max(0, q.yard ? d - q.r : d), k = 1 / (e * e + .02) ** 2; w += k; yy += k * q.y; } if (sd < -m) t(yy / w); }
+    { const L = near(x, z); let sd = 9, w = 0, yy = 0; for (const q of L) { const d = Math.hypot(x - q.x, z - q.z); if (d - q.r < sd) sd = d - q.r; const e = Math.max(0, q.yard ? d - q.r : d), k = 1 / (e * e + .02) ** 2; w += k; yy += k * q.y; } if (sd < -m && !rects.some(R => R.ramp && rectSd(R, x, z) < m - .06 && R.ramp(z) > yy / w + .5)) t(yy / w); }
     for (const R of rects) if (rectSd(R, x, z) < -m && (!R.clip || R.clip(x, z) > m)) t(R.ramp ? R.ramp(z) : R.y);
     for (const v of vols) if (Math.abs(x - v.x) + Math.abs(z - v.z) < 14 && rectSd(v, x, z) < -m && !inHole(v, x, z)) { const f = volY(v, x, z); if (v.stair || !ramps.some(q => { if (rectSd(q, x, z) > .1) return false; const c = volY(q, x, z) - f; return c > .5 && c < 1.95; })) t(f, v); }
     if (z < 1.9 && underSd(x, z) < -m) t(underAt(x, z), 0, z >= 1.05);
@@ -283,7 +283,7 @@ const V = {};
     vol(Q, 1.85, 2.95, -2.1, -.6, sy, sy); vol(Q, -4.15, 4.15, -2.8, -1.4, sy, sy, { cover: 1 }); vol(Q, 3.6, 5.3, -2.72, -1.5, sy, sy, { h: 2.1 });
     const h = nudge(12.95, -71.26, b => { b.kind = 'cx'; b.cx = 'G'; b.id = '祠堂'; }), K = CX.G = { ...frame(h.x, -h.z, Math.atan2(h.nx, h.nz) * 180 / Math.PI), W: h.w / 2, D: h.d / 2, L: 17.5 };
     nudge(7.62, -73.6, b => { B.splice(B.indexOf(b), 1); });                          // 让出祠堂口，推开大门直对戏台坪
-    nudge(9.82, -78.89, b => { b.x -= .2; b.z -= 1.95; b.wall = 1.9; b.loft = false; });     // 往后退给夹道让路；压低，社坛上才看得过去
+    nudge(9.82, -78.89, b => { b.x += 4.2; b.z -= 1.2; b.wall = 1.9; b.loft = false; });     // 往东退、压低，社坛上才看得过去
     nudge(2.6, -84, b => { while (rectSd(STAGE, b.x, b.z) < 9 && (hit(b, STAGE, -.1) && hit(STAGE, b, -.1))) b.z -= .1; });
     const e = K.at(-2.9, -K.D - .75);
     LANES.exit = { name: '台后夹道', tier: 'one', surf: 'dirt', max: .6, pts: [[4.87, 82.1, .58], [4.87, 79.6, .56], [5.35, 77.7, .54], [7.6, 76.2, .56], [9.6, 76.0, .56], [11.1, 76.75, .56], [e[0], -e[1], .6]] }; mkLane('exit');
@@ -291,11 +291,11 @@ const V = {};
     vol(K, -K.W, K.W, -K.D, K.D, K.L, K.L, { cover: 1 });
     vol(K, -3.5, -2.3, -K.D - .9, -K.D + .45, K.L + .12, K.L, { ease: .3, pass: 1 });
     // 大门开在朝戏台坪的山墙上：门一推开，正对条凳
-    { const lz = .9, a = K.at(-K.W - 1, lz), Y = YARDS[2]; LANES.court = { name: '祠堂口', tier: 'mid', surf: 'slab', pts: [[a[0], -a[1], .72], [6.4, 73.15, .8], [3.9, 73.0, .95]] }; mkLane('court'); for (const q of LANES.court.S) q.y = mix(K.L - .05, Y.h, smooth(.6, LANES.court.len - .9, q.s));
-      door('祠堂大门', '祠堂大门', vol(K, -K.W - 1.15, -K.W + .5, lz - .62, lz + .62, K.L - .05, K.L, { axis: 'x', ease: .3, pass: 1 }), 1, { F: K, lx: -K.W, lz, y: K.L, axis: 'x' }); }
+    { const lz = .9, a = K.at(-K.W - 1.25, lz - .1), Y = YARDS[2]; LANES.court = { name: '祠堂口', tier: 'mid', surf: 'slab', pts: [[a[0], -a[1], 1.1], [6.4, 73.8, 1.35], [4.0, 73.8, 1.5]] }; mkLane('court'); for (const q of LANES.court.S) q.y = mix(K.L - .05, Y.h, smooth(.6, LANES.court.len - .9, q.s));
+      door('祠堂大门', '祠堂大门', vol(K, -K.W - 1.15, -K.W + .5, lz - .62, lz + .62, K.L - .05, K.L, { axis: 'x', ease: .3, pass: 1 }), 1, { F: K, lx: -K.W, lz, y: K.L, axis: 'x', flip: 1 }); }
     // 社坛：台后死路接一条陡石阶上去，全村最高处。绳的另一头拴在坛前木桩上
-    { const h = CX.H = { ...frame(8.6, 87.4, 0), R: 2, L: 23.5 }; V.shrine = { x: h.x, z: h.z, y: h.L, half: 2, post: [h.x - .9, h.z + 1.45, h.L] };
-      LANES.altar = { name: '社坛石阶', tier: 'one', surf: 'slab', min: .65, max: .65, pts: [[4.87, 82.1, .65], [4.8, 84.2, .65], [4.85, 86.4, .65], [5.5, 87.9, .65], [7.1, 88.2, .65]] }; mkLane('altar'); for (const q of LANES.altar.S) q.y = mix(sy, h.L, clamp((q.s - .45) / (LANES.altar.len - 1.5), 0, 1));
+    { const h = CX.H = { ...frame(8.6, 88.5, 0), R: 2, L: 24.3 }; V.shrine = { x: h.x, z: h.z, y: h.L, half: 2, post: [h.x - .9, h.z + 1.45, h.L] };
+      LANES.altar = { name: '社坛石阶', tier: 'one', surf: 'slab', min: .65, max: .65, pts: [[4.87, 82.1, .65], [4.8, 84.6, .65], [4.85, 87.5, .65], [5.5, 89.0, .65], [7.1, 89.3, .65]] }; mkLane('altar'); for (const q of LANES.altar.S) q.y = mix(sy, h.L, clamp((q.s - .45) / (LANES.altar.len - 1.5), 0, 1));
       vol(h, -2, 2, -2, 2, h.L, h.L); obst.push({ x: h.x + .55, z: h.z - .75, y: h.L, r: .62 }, { x: h.x + 1.45, z: h.z - 1.35, y: h.L, r: .3 }, { x: V.shrine.post[0], z: V.shrine.post[1], y: h.L, r: .12 }); }
 
     // 横巷的门。side +1 表示从巷子 s 增大的那一侧开，0 表示两侧都能开
@@ -327,7 +327,7 @@ const V = {};
   // ---------- 围墙：可走区边界上凡是没被房子挡住的地方，全部砌死 ----------
   const segs = [];
   {
-    const x0 = -34, x1 = 32, z0 = -96, z1 = 8, g = .4, nx = Math.round((x1 - x0) / g), nz = Math.round((z1 - z0) / g), f = [];
+    const x0 = -34, x1 = 32, z0 = -98, z1 = 8, g = .4, nx = Math.round((x1 - x0) / g), nz = Math.round((z1 - z0) / g), f = [];
     for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) f.push(laneSd(x0 + i * g, z0 + j * g) - .1);
     const at = (i, j) => f[j * (nx + 1) + i];
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
