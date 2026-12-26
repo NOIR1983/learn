@@ -7,6 +7,7 @@ const G = {};
   const ID = (x, y, z) => [x, y, z];
   // 通用曲面：f(u,v)->局部坐标，uv 为米制
   const surf = (k, nu, nv, f, uf, tint = [1, 1, 1], xf = ID, skip) => {
+    if (G.tag) k += '@' + G.tag;                          // 会切换的物件单独成网格
     const b = bk(k), o = b.n;
     if (b.o !== G.owner) { b.o = G.owner; (G.own[k] = G.own[k] || []).push([b.i.length, G.owner]); }   // 归属，供导出拆件
     for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
@@ -73,6 +74,7 @@ const G = {};
   const house = (b) => {
     const { w, d, kind, wall: h, seed: sd } = b, lx = rr(-.17, .17), lz = b.infill ? rr(-.1, .1) : rr(-.04, .13), til = rr(-.018, .018), bot = b.lo - b.y, sag = rr(0, .06);
     const xf = (x, y, z) => {
+      if (b.east && x > .7) x = .7 + (x - .7) * (b.east(z) - .7) / (w / 2 - .7);
       const t = clamp(y / h, 0, 1.4), q = b.kind === 'stage' || b.open ? .25 : 1; if (b.lean) z += b.lean * smooth(2.1, Math.max(3.6, h), y);
       x += q * (lx * t * t + .035 * Math.sin(y * 1.3 + sd)); z += q * (lz * t * t + .06 * Math.sin(x * .8 + sd) * Math.sin(Math.min(t, 1) * 3.14) + .03 * Math.sin(y * 2 + x + sd));
       y += t * q * (til * x - sag * Math.cos(x * .7 + sd));
@@ -96,7 +98,7 @@ const G = {};
       let nu = Math.ceil(len / .8), us = null;
       if (dr && idx === 0) { us = [0, .25, (dr[0] + W) / w, .5, (dr[1] + W) / w, .8, 1]; nu = 6; }
       const nv = Math.max(1, Math.ceil((y1 - y0) / .7)), g = u => us ? us[Math.round(u * nu)] : u;
-      surf(k, nu, nv + (gable ? 2 : 0), (u, v) => { const [x, z] = pos(g(u)); const vv = v * (nv + (gable ? 2 : 0)); let y = vv <= nv ? mix(y0, y1, vv / nv) : y1 + (vv - nv) / 2 * prof(z); const bt = Math.max(0, .1 - y * .02); return [x * (1 + bt / W), y, z * (1 + bt / D)]; }, (u, v, q) => [((idx % 2) ? q[2] : q[0]) / (k === 'stone' ? 2.2 : 3) + sd, q[1] / (k === 'stone' ? 2.2 : 3)], tint, xf, dr && idx === 0 ? (u, v) => { const a = -W + mix(us[Math.floor(u * nu)], us[Math.ceil(u * nu)], .5) * w, y = mix(y0, y1, v); return a > dr[0] && a < dr[1] && y < dr[3]; } : null);
+      surf(k, nu, nv + (gable ? 2 : 0), (u, v) => { const [x, z] = pos(g(u)); const vv = v * (nv + (gable ? 2 : 0)); let y = vv <= nv ? mix(y0, y1, vv / nv) : y1 + (vv - nv) / 2 * prof(z); const bt = Math.max(0, .1 - y * .02); return [x * (1 + bt / W), y, z * (1 + bt / D)]; }, (u, v, q) => [((idx % 2) ? q[2] : q[0]) / (k === 'stone' ? 2.2 : 3) + sd, q[1] / (k === 'stone' ? 2.2 : 3)], tint, xf, dr && idx === 0 ? (u, v) => { const a = -W + mix(us[Math.floor(u * nu)], us[Math.ceil(u * nu)], .5) * w, y = mix(y0, y1, v); return a > dr[0] && a < dr[1] && y < dr[3]; } : b.east && idx === 1 ? (u, v) => -D * (u * 2 - 1) > -.75 && mix(y0, y1, v) < 3 : null);
     };
     if (kind === 'stage') {
       // 戏台：全村唯一正面朝你、门户大开的建筑
@@ -113,7 +115,7 @@ const G = {};
       for (const x of [-W + .2, -W * .36, W * .36, W - .2]) box('wood', x, (1.25 + h) / 2, D - .2, .24, h - 1.25, .24, [.62, .44, .36], xf);
       box('wood', 0, h - .25, D - .2, w, .4, .26, [.6, .46, .4], xf); box('wood', 0, h - .8, D - .2, w, .12, .12, [.5, .4, .34], xf);
       label('stage', 0, h - 1.0, -D + 1.44, 4.2, .72, xf);
-      for (const s of [-1, 1]) { if (s < 0) quad('dark', [s * 2.4 - .55, 1.27, -D + 1.43], [s * 2.4 + .55, 1.27, -D + 1.43], [s * 2.4 + .55, 3.4, -D + 1.43], [s * 2.4 - .55, 3.4, -D + 1.43], [1, 1, 1], xf); surf('cloth', 14, 4, (u, v) => [s * (2.0 + 2.1 * u), mix(1.32, h - .5, v), D - .45 + .09 * Math.sin(u * 26) * (1.2 - v)], (u, v) => [u, v], (u, v) => { const m = .75 + .5 * noise(u * 5 + s * 3, v * 4); return [.16 * m, .125 * m, .085 * m]; }, xf); }
+      for (const s of [-1, 1]) { if (s < 0) quad('dark', [s * 2.4 - .55, 1.27, -D + 1.43], [s * 2.4 + .55, 1.27, -D + 1.43], [s * 2.4 + .55, 3.4, -D + 1.43], [s * 2.4 - .55, 3.4, -D + 1.43], [1, 1, 1], xf); surf('cloth', 14, 4, (u, v) => [s > 0 ? 2.75 + 1.35 * u : -2.0 - 2.1 * u, mix(1.32, h - .5, v), D - .45 + .09 * Math.sin(u * 26) * (1.2 - v)], (u, v) => [u, v], (u, v) => { const m = .75 + .5 * noise(u * 5 + s * 3, v * 4); return [.16 * m, .125 * m, .085 * m]; }, xf); }
       for (let i = 0; i < 3; i++) box('pave', 0, .21 + i * .42 - .3, D + 1.35 - i * .45, 1.9, .42 + .6, .46, [.95, .95, .92], xf);
       box('wood', .1, 1.72, -.6, .9, .06, .5, [.7, .5, .4], xf); for (const a of [-.35, .35]) box('wood', .1 + a, 1.48, -.6, .07, .45, .4, [.5, .4, .3], xf);
       roof(b, w, d, h, xf, { pitch: .8, front: 1.1, side: .6 }); { const q = xf(-1.8, 1.62, D - .7); G.glow.push({ p: q, c: 0xa9c2b4, i: 5, r: 6.5, s: .5 }); box('lit', ...q, .1, .14, .1, [.5, 1.1, 2.1]); box('prop', q[0], q[1] - .2, q[2], .2, .28, .2, [.08, .07, .06]); }   // 灯搁在台口左下角，人脸从下面被照亮
@@ -170,8 +172,8 @@ const G = {};
 
     // 冷饭屋内部
     if (b.open) {
-      const w1 = W - .24, d1 = D - .24, c = [.62, .56, .5];
-      for (const [p, q, L] of [[[-w1, -d1], [w1, -d1], 2 * w1], [[-w1, d1], [-w1, -d1], 2 * d1], [[w1, -d1], [w1, d1], 2 * d1], [[w1, d1], [.55, d1], w1 - .55], [[-.55, d1], [-w1, d1], w1 - .55]]) surf('plaster', Math.ceil(L), 4, (u, v) => [mix(p[0], q[0], u), v * h, mix(p[1], q[1], u)], (u, v) => [u * L / 3, v * h / 3], c, xf);
+      const w1 = W - .24, wr = b.east ? W : w1, d1 = D - .24, c = [.62, .56, .5];
+      for (const [p, q, L] of [[[-w1, -d1], [wr, -d1], 2 * w1], [[-w1, d1], [-w1, -d1], 2 * d1], ...(b.east ? [] : [[[w1, -d1], [w1, d1], 2 * d1]]), [[wr, d1], [.55, d1], w1 - .55], [[-.55, d1], [-w1, d1], w1 - .55]]) surf('plaster', Math.ceil(L), 4, (u, v) => [mix(p[0], q[0], u), v * h, mix(p[1], q[1], u)], (u, v) => [u * L / 3, v * h / 3], c, xf);
       quad('plaster', [.55, 2.05, d1], [-.55, 2.05, d1], [-.55, h, d1], [.55, h, d1], c, xf);
       for (const s of [-1, 1]) quad('wood', ...(s < 0 ? [[-.55, 0, D + .1], [-.55, 0, d1], [-.55, 2.05, d1], [-.55, 2.05, D + .1]] : [[.55, 0, d1], [.55, 0, D + .1], [.55, 2.05, D + .1], [.55, 2.05, d1]]), [.5, .42, .36], xf);
       quad('wood', [-.55, 2.05, D + .1], [-.55, 2.05, d1], [.55, 2.05, d1], [.55, 2.05, D + .1], [.4, .35, .3], xf);
@@ -179,15 +181,15 @@ const G = {};
       box('pave', 0, -.14, D + .62, 1.24, .28, .95, [.85, .85, .82], xf);
       for (const s of [-1, 1]) box('stone', s * 1.0, 1.1, D + .16, .72, 2.5, .5, [.8, .82, .78], xf, .45); box('wood', 0, 2.17, D + .12, 1.9, .2, .34, [.5, .42, .36], xf);
       for (const z of [-1, .2, 1.4]) box('wood', 0, 2.75, z, w - .5, .17, .15, [.45, .38, .32], xf);
-      const tb = [.1, -.62]; box('wood', tb[0], .74, tb[1], 1.0, .05, 1.0, [.75, .6, .48], xf); for (const [i, j] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) box('wood', tb[0] + i * .42, .36, tb[1] + j * .42, .07, .72, .07, [.55, .45, .38], xf);
+      surf('wood', 5, 4, (u, v) => [mix(-W, W, 1 - u), 2.9, mix(D, -D, v)], (u, v) => [u * 3, v * 2.4], [.42, .36, .3], xf); const tb = V.CX.R.table, tv = V.CX.R.tv; box('wood', tb[0], .74, tb[1], 1.0, .05, 1.0, [.75, .6, .48], xf); for (const [i, j] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) box('wood', tb[0] + i * .42, .36, tb[1] + j * .42, .07, .72, .07, [.55, .45, .38], xf);
       for (const [x, z, r] of [[-.78, 0, 0], [.78, 0, 0], [0, -.72, 1], [0, .74, 1]]) { box('wood', tb[0] + x, .43, tb[1] + z, r ? 1 : .25, .045, r ? .25 : 1, [.7, .57, .46], xf); for (const s of [-.4, .4]) box('wood', tb[0] + x + (r ? s : 0), .2, tb[1] + z + (r ? 0 : s), .06, .42, .06, [.5, .4, .33], xf); }
       for (const [x, z] of [[-.32, 0], [.32, 0], [0, -.33], [0, .33]]) { const q = xf(tb[0] + x, .765, tb[1] + z); pot(q[0], q[1], q[2], .075, .06, [.72, .72, .68]); const q2 = xf(tb[0] + x, .82, tb[1] + z); for (const s of [-.012, .012]) tube('prop', v3(q2[0] + s, q2[1] - .02, q2[2]), v3(q2[0] + s, q2[1] + .2, q2[2] + .01), .004, .004, [.5, .4, .25], 4); }  // 四碗饭，筷子竖插
       const q = xf(tb[0], .765, tb[1]); pot(q[0], q[1], q[2], .15, .08, [.45, .5, .48]);
-      box('wood', 1.75, .35, -1.35, .9, .7, .5, [.6, .48, .4], xf); box('prop', 1.75, .98, -1.38, .56, .5, .46, [.12, .12, .13], xf); quad('tv', [1.53, .8, -1.14], [1.97, .8, -1.14], [1.97, 1.16, -1.14], [1.53, 1.16, -1.14], [1, 1, 1], xf);
+      box('wood', tv[0], .35, tv[1], .7, .7, .5, [.6, .48, .4], xf); box('prop', tv[0], .95, tv[1] - .03, .56, .5, .46, [.12, .12, .13], xf); quad('tv', [tv[0] - .22, .78, tv[1] + .21], [tv[0] + .22, .78, tv[1] + .21], [tv[0] + .22, 1.14, tv[1] + .21], [tv[0] - .22, 1.14, tv[1] + .21], [1, 1, 1], xf);
       label('award', -1.7, 1.75, -d1 + .02, .5, .38, xf); label('award', -1.1, 1.72, -d1 + .02, .5, .38, xf); label('award', -.5, 1.77, -d1 + .02, .5, .38, xf);
-      G.tv = xf(1.75, 1.05, -.8); G.glow.push({ p: G.tv, c: 0x5f86b8, i: 4, r: 6, s: .9, tv: true });
+      G.tv = xf(tv[0], 1.05, tv[1] + .55); G.glow.push({ p: G.tv, c: 0x5f86b8, i: 4, r: 6, s: .9, tv: true });
       { const l = xf(tb[0] + .02, .9, tb[1] - .02); G.glow.push({ p: [l[0], l[1] + .32, l[2]], c: 0xd8964e, i: 2.6, r: 4.5, s: .22 }); box('lit', l[0], l[1] + .02, l[2], .035, .07, .035, [1, .75, .4]); G.rice = xf(tb[0], 0, tb[1]); }   // 桌心一盏油灯，从巷口就能看见四碗饭
-      for (const [x, z, r] of [[tb[0], tb[1], .72], [1.75, -1.35, .55]]) { const e = xf(x, 0, z); obst.push({ x: e[0], z: e[2], r }); }
+      for (const [x, z, r] of [[tb[0], tb[1], .72], [tv[0], tv[1], .42]]) { const e = xf(x, 0, z); obst.push({ x: e[0], z: e[2], r }); }
     }
   };
 
@@ -243,12 +245,12 @@ const G = {};
             }
             s = e; if (Ln.len - s < .3) break; continue;
           }
-          const a = at(s), e = at(Math.min(s + .8, Ln.len)), sl = Math.abs(e.y - a.y) / .8, run = sl > .1 ? clamp(.165 / sl, .3, .8) : rr(.45, .75), b = at(Math.min(s + run, Ln.len)), y = (a.y + b.y) / 2 + rr(-.012, .012);
-          const ct = G.dit.cut(k, s, a.r, a.r + .2), n = Math.max(1, Math.round((a.r * 2 + .3) / rr(.46, 1.05))), cut = [0]; for (let i = 1; i < n; i++) cut.push((i + rr(-.22, .22)) / n); cut.push(1);
+          const a = at(s), e = at(Math.min(s + .8, Ln.len)), sl = Math.abs(e.y - a.y) / .8, ruin = V.slides.some(o => o.id === '塌坎' && o.L.some(q => q.f > .15 && Math.abs(q.s - s) < .1)), run = ruin ? clamp(.15 / sl, .13, .34) * rr(.8, 1.2) : sl > .1 ? clamp(.165 / sl, .3, .8) : rr(.45, .75), b = at(Math.min(s + run, Ln.len)), y = (a.y + b.y) / 2 + rr(-.012, .012);
+          const ct = G.dit.cut(k, s, a.r, a.r + .2), n = Math.max(1, Math.round((a.r * 2 + .3) / (ruin ? rr(.2, .38) : rr(.46, 1.05)))), cut = [0]; for (let i = 1; i < n; i++) cut.push((i + rr(-.22, .22)) / n); cut.push(1);
           const e0 = rr(-.03, .03), e1 = rr(-.03, .03), R = q => q.r + .2;
           for (let i = 0; i < n; i++) {
-            const g = .014, u0 = mix(ct[0], ct[1], cut[i]), u1 = mix(ct[0], ct[1], cut[i + 1]), jt = .09 * (V.hash(i + s, 7) - .5), P = (q, u, o) => [q.x - q.tz * R(q) * u + q.tx * o, q.z + q.tx * R(q) * u + q.tz * o], yy = y + rr(-.018, .018), tl = rr(-.014, .014), c = rr(.72, 1.16), ti = [c, c, c * .97], wear = 1;
-            const A = P(a, u0 + g, .012 + e0 + jt), Bq = P(a, u1 - g, .012 + e1 + jt * .4), C = P(b, u1 - g, -.006), Dq = P(b, u0 + g, -.006), uo = rnd() * 7;
+            if (ruin && rnd() < .14) continue; const jt = ruin ? rr(-.09, .05) : .09 * (V.hash(i + s, 7) - .5), g = ruin ? rr(.01, .05) : .014, u0 = mix(ct[0], ct[1], cut[i]), u1 = mix(ct[0], ct[1], cut[i + 1]), P = (q, u, o) => [q.x - q.tz * R(q) * u + q.tx * o, q.z + q.tx * R(q) * u + q.tz * o], yy = y + (ruin ? rr(-.05, .03) : rr(-.018, .018)), tl = ruin ? rr(-.035, .035) : rr(-.014, .014), c = rr(.72, 1.16), ti = [c, c, c * .97], wear = 1;
+            const A = P(a, u0 + g, .012 + e0 + jt), Bq = P(a, u1 - g, .012 + e1 + jt * (ruin ? rr(.3, 1) : .4)), C = P(b, u1 - g, ruin ? .06 : -.006), Dq = P(b, u0 + g, ruin ? .06 : -.006), uo = rnd() * 7;
             const mk = (p, h) => [p[0], h, p[1]], top = [mk(A, yy + tl), mk(Bq, yy - tl), mk(C, yy - tl), mk(Dq, yy + tl)], lo = top.map(p => [p[0], p[1] - .34, p[2]]);
             // 右手法则：u 增大方向为行进方向右侧
             surf('pave', 2, 1, (u, v) => { const p = top[0].map((_, i) => mix(mix(top[0][i], top[1][i], u), mix(top[3][i], top[2][i], u), v)); if (u === .5) p[1] -= .012; return p; }, (u, v, q) => [q[0] / 1.7 + uo, q[2] / 1.7], ti);
@@ -271,7 +273,7 @@ const G = {};
         // 两端各伸进房子一截，不留竖缝
         const E0 = [P[0], P[n]]; { const e = (p, q) => { if (V.vols.some(v => v.pass && rectSd(v, p.x, p.z) < .5)) return; const l = Math.hypot(p.x - q.x, p.z - q.z) || 1; p.x += (p.x - q.x) / l * .3; p.z += (p.z - q.z) / l * .3; }; P[0] = { ...P[0] }; P[n] = { ...P[n] }; e(P[0], P[1]); e(P[n], P[n - 1]); }
         P.forEach((p, i) => { const l = Math.hypot(p.nx, p.nz) || 1; p.nx /= l; p.nz /= l; if (i) L += Math.hypot(p.x - P[i - 1].x, p.z - P[i - 1].z); p.L = L; const ly = laneY(p.x, p.z), m = noise(p.x * .45 + 9, p.z * .45); p.h = Math.max(ly + 1.6 + 1.8 * m, H(p.x + p.nx * 1.1, p.z + p.nz * 1.1) + .7); if (p.z < -56 && p.z > -72.5 && Math.abs(p.x) < 4.6) p.h = Math.min(p.h, YARDS[2].h + 1.05, ly + 2.6); if (p.z > -1) p.h = mix(p.h, ly + .7, smooth(-1, .8, p.z)); const v = V.vols.find(v => v.bridge && rectSd(v, p.x, p.z) < .5); if (v) { p.h = Math.min(p.h, Math.min(v.y0, v.y1) - .35); p.lid = 1; } p.lo = ly - .6; });
-        const T = .42, bat = .13, uo = rnd() * 9, at = u => P[Math.round(u * n)], pt = (p, h, o) => [p.x + p.nx * o, h, p.z + p.nz * o];
+        const T = .42, bat = .13, uo = rnd() * 9, at = u => P[Math.round(u * n)], pt = (p, h, o) => [p.x + p.nx * o, h, p.z + p.nz * o]; P.forEach(p => { p.t = T; while (p.t > .04 && B.some(b => b.kind === 'cx' && rectSd(b, p.x + p.nx * (bat + p.t), p.z + p.nz * (bat + p.t)) < -.06)) p.t -= .04; });   // 墙背不许戳进能进的屋里
         // 下毛石上夯土：石头只砌到膝腰高；背后吃土的挡土墙才整面用石
         P.forEach(p => { const ly = p.lo + .6, o = H(p.x + p.nx * 1.1, p.z + p.nz * 1.1) - ly; p.s = Math.min(p.h, Math.max(ly + .5 + .55 * noise(p.x * .8, p.z * .8 + 30), o > .55 ? ly + o + .12 : 0)); });
         for (let it = 0; it < 2; it++) { const q = P.map((p, i) => (P[Math.max(0, i - 1)].s + 2 * p.s + P[Math.min(n, i + 1)].s) / 4); P.forEach((p, i) => p.s = Math.min(p.h, q[i])); } P.forEach(p => { if (p.h - p.s < .3) p.s = p.h; });
@@ -285,8 +287,8 @@ const G = {};
         surf('stone', n, 4, (u, v) => { const p = at(1 - u), y = mix(p.lo, p.s, v); return pt(p, y, bt(p, y) + .07 * noise(p.x * 3, y * 3 + p.z * 3)); }, (u, v, q) => [uo - at(1 - u).L / 2.2, q[1] / 2.2], (u, v) => { const c = mix(.42, .95, v); return [c * .95, c, c * .94]; });
         surf('stone', n, 1, (u, v) => { const p = at(1 - u); return pt(p, p.s, bt(p, p.s) + v * .14); }, (u, v) => [uo - at(1 - u).L / 2.2, v * .07], [.9, .93, .85]);
         surf('earth', n, 3, (u, v) => { const p = at(1 - u), y = mix(p.s, p.h, v); return pt(p, y, bt(p, y) + .06 + .05 * noise(p.x * 1.3, y * 1.6 + p.z)); }, (u, v, q) => [uo - at(1 - u).L / 3, q[1] / 3], (u, v, q) => { const p = at(1 - u), k = smooth(-.1, 1.0, q[1] - p.s + .8 * noise(q[0] * 1.3, q[2] * 1.3) - .2), m = mix(.34, .95, k) * mix(1, .72, smooth(.75, 1, v)); return [m * .97, m, m * mix(.88, .98, k)]; }, undefined, (u, v) => { const i = Math.floor((1 - u) * n); return P[i].h - P[i].s < .02 && P[Math.min(n, i + 1)].h - P[Math.min(n, i + 1)].s < .02; });
-        surf('stone', n, 1, (u, v) => { const p = at(1 - u); return pt(p, p.h - v * .04, bat + v * T); }, (u, v) => [uo - at(1 - u).L / 2.2, v * .2], [.85, .9, .8]);
-        surf('stone', n, 3, (u, v) => { const p = at(u); return pt(p, mix(p.lo - .5, p.h - .04, v), bat + T); }, (u, v, q) => [at(u).L / 2.2, q[1] / 2.2], [.8, .8, .76]);
+        surf('stone', n, 1, (u, v) => { const p = at(1 - u); return pt(p, p.h - v * .04, bat + v * p.t); }, (u, v) => [uo - at(1 - u).L / 2.2, v * .2], [.85, .9, .8]);
+        surf('stone', n, 3, (u, v) => { const p = at(u); return pt(p, mix(p.lo - .5, p.h - .04, v), bat + p.t); }, (u, v, q) => [at(u).L / 2.2, q[1] / 2.2], [.8, .8, .76]);
         for (let i = 0; i < n; i++) {
           const a = P[i], b = P[i + 1], cap = noise(a.x * .3 + 40, a.z * .3) > .48 && i > 1 && i < n - 2 && Math.abs(a.h - b.h) < .1 && a.nx * b.nx + a.nz * b.nz > .97, s = Math.hypot(b.x - a.x, b.z - a.z);
           if (cap) { const e = bat - .16, uv = (u, v) => [(b.L - u * s) * .27, v * .1]; quad('tile', pt(b, b.h - .03, e), pt(a, a.h - .03, e), pt(a, a.h + .06, e), pt(b, b.h + .06, e), [.7, .7, .7], ID, uv); quad('tile', pt(a, a.h - .03, e), pt(b, b.h - .03, e), pt(b, b.h - .03, bat + .02), pt(a, a.h - .03, bat + .02), [.5, .5, .5], ID, uv); }
@@ -363,21 +365,23 @@ const G = {};
       G.sun = (x, y, z) => { let s = 0; for (const d of sd0) { let hit = 0; for (let t = .5; t < 13; t += .33) { const i = Math.floor((x + d[0] * t - x0) / g), j = Math.floor((z + d[2] * t - z0) / g); if (i < 0 || j < 0 || i >= nx || j >= nz) break; const q = j * nx + i, Y = y + d[1] * t; if (Y > bot[q] && Y < top[q]) { hit = 1; break; } } s += hit; } return s / 3; };
       for (const k in K) {
         const b = K[k], N = b.n, geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2)); geo.setIndex(b.i); geo.computeVertexNormals();
+        const kk = k.split('@')[0];
         const nn = geo.attributes.normal.array, c = b.c, e2 = new Float32Array(N * 2);
-        if (['dark', 'lit', 'water', 'paper'].includes(k)) for (let i = 0; i < N; i++) { const x = b.p[i * 3], y = b.p[i * 3 + 1], z = b.p[i * 3 + 2]; e2[i * 2] = G.inside(x, y + .1, z); e2[i * 2 + 1] = Math.max(e2[i * 2], k === 'dark' ? 1 : G.sun(x, y + .3, z)); }
-        if (!['bamboo', 'lit', 'tv', 'dark', 'water', 'paper', 'gap'].includes(k)) {
+        if (['dark', 'lit', 'water', 'paper'].includes(kk)) for (let i = 0; i < N; i++) { const x = b.p[i * 3], y = b.p[i * 3 + 1], z = b.p[i * 3 + 2]; e2[i * 2] = G.inside(x, y + .1, z); e2[i * 2 + 1] = Math.max(e2[i * 2], kk === 'dark' ? 1 : G.sun(x, y + .3, z)); }
+        if (!['bamboo', 'lit', 'tv', 'dark', 'water', 'paper', 'gap'].includes(kk)) {
           const memo = new Map(), ms = new Map();
           for (let i = 0; i < N; i++) {
             const x = b.p[i * 3], y = b.p[i * 3 + 1], z = b.p[i * 3 + 2]; let n = [nn[i * 3], nn[i * 3 + 1], nn[i * 3 + 2]], a;
-            const flat = k === 'grass' || k === 'vine' || k === 'cloth', big = k === 'tile' || k === 'prop' || k === 'bark';
-            if (k === 'ground' && (laneSd(x, z) > 12)) a = 1;
+            if (k.endsWith('@cofB')) { e2[i * 2] = .85; e2[i * 2 + 1] = 1; c[i * 3] *= .45; c[i * 3 + 1] *= .45; c[i * 3 + 2] *= .5; continue; }   // 巷边的寿材不吃雾：远看先是一团黑，近了才认得出
+            const flat = kk === 'grass' || kk === 'vine' || kk === 'cloth', big = kk === 'tile' || kk === 'prop' || kk === 'bark';
+            if (kk === 'ground' && (laneSd(x, z) > 12)) a = 1;
             else if (big) { const key = `${Math.round(x / .6)},${Math.round(y / .6)},${Math.round(z / .6)}`; a = memo.get(key); if (a === undefined) { a = G.sky(x, y + .35, z, null); memo.set(key, a); } }
             else a = flat ? G.sky(x, y + .2, z, null) : G.sky(x + n[0] * .4, y + n[1] * .25, z + n[2] * .4, n);
             a = .11 + .89 * Math.pow(a, .82);
             // 顶点第二通道：[室内程度, 照不到斜光的程度]。室内程度管雾，见 main.js
-            const inn = k === 'tile' ? 0 : flat ? G.inside(x, y, z) : G.inside(x + n[0] * .55, y + n[1] * .25, z + n[2] * .55); e2[i * 2] = inn;
+            const inn = kk === 'tile' ? 0 : flat ? G.inside(x, y, z) : G.inside(x + n[0] * .55, y + n[1] * .25, z + n[2] * .55); e2[i * 2] = inn;
             if (!flat && n[0] * sd0[0][0] + n[1] * sd0[0][1] + n[2] * sd0[0][2] < 0) e2[i * 2 + 1] = 1; else if (big) { const key = `${Math.round(x / .5)},${Math.round(y / .5)},${Math.round(z / .5)}`; let v = ms.get(key); if (v === undefined) ms.set(key, v = G.sun(x, y + .3, z)); e2[i * 2 + 1] = v; } else if (Math.abs(x) < 42 && z < 8 && z > -92) e2[i * 2 + 1] = G.sun(x + n[0] * .35, y + n[1] * .2, z + n[2] * .35);
-            if (k !== 'tile') { const q = G.indoor(x, y, z); if (q !== null) a = q; if (inn > 0) { const h = G.hall(x, y, z); if (h !== null) a = Math.max(h, q === null ? 0 : q); e2[i * 2 + 1] = Math.max(e2[i * 2 + 1], inn); } } c[i * 3] *= a; c[i * 3 + 1] *= a; c[i * 3 + 2] *= a;
+            if (kk !== 'tile') { const q = G.indoor(x, y, z); if (q !== null) a = q; if (inn > 0) { const h = G.hall(x, y, z); if (h !== null) a = Math.max(h, q === null ? 0 : q); e2[i * 2 + 1] = Math.max(e2[i * 2 + 1], inn); } } c[i * 3] *= a; c[i * 3 + 1] *= a; c[i * 3 + 2] *= a;
           }
         }
         geo.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); geo.setAttribute('aE', new THREE.BufferAttribute(e2, 2)); G.geo = G.geo || {}; G.geo[k] = geo; b.p = b.u = b.c = b.i = null;
