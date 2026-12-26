@@ -100,13 +100,19 @@ const G = {};
     if (kind === 'stage') {
       // 戏台：全村唯一正面朝你、门户大开的建筑
       for (let i = 0; i < 4; i++) wallSide(i, 'stone', bot, 1.25, false, .02, [.9, .9, .9]);
-      for (const i of [1, 2, 3]) wallSide(i, 'wood', 1.25, h, i !== 2, 0, [.62, .5, .42]);
+      wallSide(2, 'wood', 1.25, h, false, 0, [.62, .5, .42]); wallSide(3, 'wood', 1.25, h, true, 0, [.62, .5, .42]); wallSide(1, 'wood', 3.36, h, true, 0, [.62, .5, .42]);
+      // 东山墙后角开门通夹道；各面墙补上朝里的一面
+      const pane = (a, b, y0, y1, c) => surf('wood', Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1])), 3, (u, v) => [mix(a[0], b[0], u), mix(y0, y1, v), mix(a[1], b[1], u)], (u, v) => [Math.hypot(b[0] - a[0], b[1] - a[1]) * u * .33, mix(y0, y1, v) * .33], c, xf), IN = [.46, .38, .32], X = W - .08, d0 = -1.5, d1 = -2.72;
+      for (const [a, b] of [[D, d0], [d1, -D]]) { pane([W + .06, a], [W + .06, b], 1.25, 3.36, [.62, .5, .42]); pane([X, b], [X, a], 1.25, 3.36, IN); } for (const s of [-1, 1]) for (const o of [0, 1]) surf('wood', 10, 2, (u, v) => { const z = (o ^ (s > 0) ? .5 - u : u - .5) * d, t = Math.abs(z) / D; return [s * (o ? W + .02 : X), h - .15 + v * (.15 + .8 * D * (1 - 1.28 * t + .28 * t * t) - .06), z]; }, (u, v, q) => [q[2] * .33, q[1] * .33], o ? [.62, .5, .42] : IN, xf); pane([X, -D], [X, D], 3.36, h, IN); pane([-X, D], [-X, -D], 1.25, h, IN); pane([-W, -D + .08], [W, -D + .08], 1.25, h, IN);
+      for (const z of [d0, d1]) box('wood', W, 2.3, z, .24, 2.12, .12, [.5, .4, .34], xf); box('wood', W, 3.4, (d0 + d1) / 2, .26, .14, 1.4, [.5, .4, .34], xf);
       surf('wood', 8, 6, (u, v) => [-W + u * w, 1.26, D - v * d], (u, v) => [u * 2.6, v * 2], [.8, .7, .6], xf);
-      surf('wood', 8, 4, (u, v) => [-W + u * w, mix(1.25, h, v), -D + 1.4], (u, v) => [u * 2.6, v * 2], [.55, .38, .32], xf);
+      // 台屏：西边“出将”是画死的门，东边“入相”是真洞
+      for (const [a, b, y0] of [[-W, 1.85, 1.25], [1.85, 2.95, 3.4], [2.95, W, 1.25]]) { pane([a, -D + 1.4], [b, -D + 1.4], y0, h, [.55, .38, .32]); pane([b, -D + 1.34], [a, -D + 1.34], y0, h, IN); }
+      for (const x of [1.85, 2.95]) box('wood', x, 2.33, -D + 1.37, .12, 2.15, .16, [.5, .36, .3], xf); box('wood', 2.4, 3.45, -D + 1.37, 1.3, .12, .16, [.5, .36, .3], xf);
       for (const x of [-W + .2, -W * .36, W * .36, W - .2]) box('wood', x, (1.25 + h) / 2, D - .2, .24, h - 1.25, .24, [.62, .44, .36], xf);
       box('wood', 0, h - .25, D - .2, w, .4, .26, [.6, .46, .4], xf); box('wood', 0, h - .8, D - .2, w, .12, .12, [.5, .4, .34], xf);
       label('stage', 0, h - 1.0, -D + 1.44, 4.2, .72, xf);
-      for (const s of [-1, 1]) { quad('dark', [s * 2.4 - .55, 1.27, -D + 1.43], [s * 2.4 + .55, 1.27, -D + 1.43], [s * 2.4 + .55, 3.4, -D + 1.43], [s * 2.4 - .55, 3.4, -D + 1.43], [1, 1, 1], xf); surf('cloth', 14, 4, (u, v) => [s * (2.0 + 2.1 * u), mix(1.32, h - .5, v), D - .45 + .09 * Math.sin(u * 26) * (1.2 - v)], (u, v) => [u, v], (u, v) => { const m = .75 + .5 * noise(u * 5 + s * 3, v * 4); return [.16 * m, .125 * m, .085 * m]; }, xf); }
+      for (const s of [-1, 1]) { if (s < 0) quad('dark', [s * 2.4 - .55, 1.27, -D + 1.43], [s * 2.4 + .55, 1.27, -D + 1.43], [s * 2.4 + .55, 3.4, -D + 1.43], [s * 2.4 - .55, 3.4, -D + 1.43], [1, 1, 1], xf); surf('cloth', 14, 4, (u, v) => [s * (2.0 + 2.1 * u), mix(1.32, h - .5, v), D - .45 + .09 * Math.sin(u * 26) * (1.2 - v)], (u, v) => [u, v], (u, v) => { const m = .75 + .5 * noise(u * 5 + s * 3, v * 4); return [.16 * m, .125 * m, .085 * m]; }, xf); }
       for (let i = 0; i < 3; i++) box('pave', 0, .21 + i * .42 - .3, D + 1.35 - i * .45, 1.9, .42 + .6, .46, [.95, .95, .92], xf);
       box('wood', .1, 1.72, -.6, .9, .06, .5, [.7, .5, .4], xf); for (const a of [-.35, .35]) box('wood', .1 + a, 1.48, -.6, .07, .45, .4, [.5, .4, .3], xf);
       roof(b, w, d, h, xf, { pitch: .8, front: 1.1, side: .6 }); { const q = xf(-1.8, 1.62, D - .7); G.glow.push({ p: q, c: 0xa9c2b4, i: 5, r: 6.5, s: .5 }); box('lit', ...q, .1, .14, .1, [.5, 1.1, 2.1]); box('prop', q[0], q[1] - .2, q[2], .2, .28, .2, [.08, .07, .06]); }   // 灯搁在台口左下角，人脸从下面被照亮
@@ -252,7 +258,7 @@ const G = {};
       }
       for (const y of YARDS) for (let x = -y.r - .2; x < y.r + .4; x += .62) for (let z = -y.r - .2; z < y.r + .4; z += .5) { if (Math.hypot(x, z) > y.r + .3) continue; const c = rr(.7, 1.1), X = y.x + x + rr(-.03, .03), Z = y.z + z + rr(-.03, .03), h = y.h + rr(-.03, .015) + .015, w = rr(.27, .3), d = rr(.21, .24); quad('pave', [X - w, h, Z + d], [X + w, h + rr(-.01, .01), Z + d], [X + w, h, Z - d], [X - w, h, Z - d], [c, c, c], ID, (u, v) => [u * .35 + X, v * .3 + Z]); }
     }],
-    ['夯土起墙，上瓦', () => { G.age(); B.forEach((b, i) => { if (b.kind === 'cx') { b.key = 'CX_' + b.cx; return; } b.key = `H${String(i).padStart(3, '0')}_${b.kind}`; G.owner = b.key; house(b); if (b.up) house(b.up); }); OVER.forEach((o, i) => { o.key = G.owner = `OVER_${i}`; over(o); }); }],
+    ['夯土起墙，上瓦', () => { G.age(); B.forEach((b, i) => { if (b.kind === 'cx') { b.key = 'CX_' + b.cx; return; } b.key = `H${String(i).padStart(3, '0')}_${b.kind}`; G.owner = b.key; house(b); if (b.up) house(b.up); }); OVER.forEach((o, i) => { if (o.cx) { o.key = 'CX_' + o.cx; return; } o.key = G.owner = `OVER_${i}`; over(o); }); }],
     ['封死巷子两侧', () => {
       const key = p => p[0].toFixed(2) + ',' + p[1].toFixed(2), from = new Map(), ends = new Set(); segs.forEach(q => { from.set(key(q.a), q); ends.add(key(q.b)); });
       const used = new Set(), chains = [], walk = q => { const c = []; while (q && !used.has(q)) { used.add(q); c.push(q); q = from.get(key(q.b)); } if (c.length) chains.push(c); };
@@ -263,7 +269,7 @@ const G = {};
         const n = P.length - 1; let L = 0;
         // 两端各伸进房子一截，不留竖缝
         { const e = (p, q) => { if (V.vols.some(v => v.pass && rectSd(v, p.x, p.z) < .5)) return; const l = Math.hypot(p.x - q.x, p.z - q.z) || 1; p.x += (p.x - q.x) / l * .3; p.z += (p.z - q.z) / l * .3; }; P[0] = { ...P[0] }; P[n] = { ...P[n] }; e(P[0], P[1]); e(P[n], P[n - 1]); }
-        P.forEach((p, i) => { const l = Math.hypot(p.nx, p.nz) || 1; p.nx /= l; p.nz /= l; if (i) L += Math.hypot(p.x - P[i - 1].x, p.z - P[i - 1].z); p.L = L; const ly = laneY(p.x, p.z), m = noise(p.x * .45 + 9, p.z * .45); p.h = Math.max(ly + 1.6 + 1.8 * m, H(p.x + p.nx * 1.1, p.z + p.nz * 1.1) + .7); if (p.z < -56 && p.z > -72.5 && Math.abs(p.x) < 4.6) p.h = Math.min(p.h, YARDS[2].h + 1.05, ly + 2.6); if (p.z > -1) p.h = mix(p.h, ly + .7, smooth(-1, .8, p.z)); p.lo = ly - .6; });
+        P.forEach((p, i) => { const l = Math.hypot(p.nx, p.nz) || 1; p.nx /= l; p.nz /= l; if (i) L += Math.hypot(p.x - P[i - 1].x, p.z - P[i - 1].z); p.L = L; const ly = laneY(p.x, p.z), m = noise(p.x * .45 + 9, p.z * .45); p.h = Math.max(ly + 1.6 + 1.8 * m, H(p.x + p.nx * 1.1, p.z + p.nz * 1.1) + .7); if (p.z < -56 && p.z > -72.5 && Math.abs(p.x) < 4.6) p.h = Math.min(p.h, YARDS[2].h + 1.05, ly + 2.6); if (p.z > -1) p.h = mix(p.h, ly + .7, smooth(-1, .8, p.z)); const v = V.vols.find(v => v.bridge && rectSd(v, p.x, p.z) < .5); if (v) { p.h = Math.min(p.h, Math.min(v.y0, v.y1) - .35); p.lid = 1; } p.lo = ly - .6; });
         const T = .42, bat = .13, uo = rnd() * 9, at = u => P[Math.round(u * n)], pt = (p, h, o) => [p.x + p.nx * o, h, p.z + p.nz * o];
         // 下毛石上夯土：石头只砌到膝腰高；背后吃土的挡土墙才整面用石
         P.forEach(p => { const ly = p.lo + .6, o = H(p.x + p.nx * 1.1, p.z + p.nz * 1.1) - ly; p.s = Math.min(p.h, Math.max(ly + .5 + .55 * noise(p.x * .8, p.z * .8 + 30), o > .55 ? ly + o + .12 : 0)); });
@@ -278,7 +284,7 @@ const G = {};
           const a = P[i], b = P[i + 1], cap = noise(a.x * .3 + 40, a.z * .3) > .48 && i > 1 && i < n - 2 && Math.abs(a.h - b.h) < .1 && a.nx * b.nx + a.nz * b.nz > .97, s = Math.hypot(b.x - a.x, b.z - a.z);
           if (cap) { const e = bat - .16, uv = (u, v) => [(b.L - u * s) * .27, v * .1]; quad('tile', pt(b, b.h - .03, e), pt(a, a.h - .03, e), pt(a, a.h + .06, e), pt(b, b.h + .06, e), [.7, .7, .7], ID, uv); quad('tile', pt(a, a.h - .03, e), pt(b, b.h - .03, e), pt(b, b.h - .03, bat + .02), pt(a, a.h - .03, bat + .02), [.5, .5, .5], ID, uv); }
           if (cap) for (const [o0, o1, y0, y1] of [[bat - .16, bat + .2, .06, .24], [bat + .2, bat + T + .16, .24, .06]]) quad('tile', pt(b, b.h + y0, o0), pt(a, a.h + y0, o0), pt(a, a.h + y1, o1), pt(b, b.h + y1, o1), [.8, .8, .8], ID, (u, v) => [(b.L - u * s) * .27, v * .22]);
-          else if (rnd() < .3) card('grass', a.x + a.nx * .3, a.h - .06, a.z + a.nz * .3, .8, rr(.35, .8), rr(0, 3), [.8, .8, .7]);
+          else if (rnd() < .3 && !a.lid) card('grass', a.x + a.nx * .3, a.h - .06, a.z + a.nz * .3, .8, rr(.35, .8), rr(0, 3), [.8, .8, .7]);
           if (rnd() < .05 && !B.some(o => o.door && Math.hypot(o.x + o.nx * o.d / 2 + o.nz * o.door[0] - a.x, o.z + o.nz * o.d / 2 - o.nx * o.door[0] - a.z) < 1.9)) { const g = Math.atan2(b.z - a.z, b.x - a.x), hh = rr(1, 2.1); surf('vine', 1, 1, (u, v) => [a.x - a.nx * .07 + Math.cos(g) * (u - .5) * 1.5, a.h + .15 - (1 - v) * hh, a.z - a.nz * .07 + Math.sin(g) * (u - .5) * 1.5], (u, v) => [u, v], [.8, .85, .75]); }
         }
       }
@@ -299,7 +305,7 @@ const G = {};
       branch(v3(tx, t.h - .3, tz), v3(.05, 1, .04), 4.4, .55, 5, [.62, .58, .52]);
       for (let i = 0; i < 26; i++) { const x = rr(-40, 38), z = rr(-92, 3), s = laneSd(x, z); if (s < 2 || B.some(b => rectSd(b, x, z) < .6)) continue; branch(v3(x, H(x, z) - .2, z), v3(rr(-.2, .2), 1, rr(-.2, .2)), rr(2.2, 3.4), rr(.12, .24), 4, [.5, .47, .42]); }
       for (let i = 0; i < 1700; i++) { const x = rr(-84, 82), z = rr(-126, 40), s = laneSd(x, z); if (s < 3.4 || B.some(b => rectSd(b, x, z) < 1)) continue; const h = rr(5.5, 9.5), a = rr(0, 3.14), y = H(x, z) - .3; card('bamboo', x, y, z, h * .55, h, a, [.8, .8, .8]); card('bamboo', x, y, z, h * .55, h, a + 1.57, [.7, .7, .7]); }
-      let n = 0; while (n < 1500) { const q = S[Math.floor(rnd() * S.length)], a = rr(0, 6.28), d = q.r + rr(-.06, .16), x = q.x + Math.cos(a) * d, z = q.z + Math.sin(a) * d; n++; if (G.dit.sd(x, z) < .32 || laneSd(x, z) < -.09 || B.some(b => b.open && rectSd(b, x, z) < .5)) continue; const h = rr(.14, .42), y = laneY(x, z) - .03, r = rr(0, 3); card('grass', x, y, z, h * 1.5, h, r, [.75, .85, .65]); card('grass', x, y, z, h * 1.5, h, r + 1.5, [.7, .8, .6]); }
+      let n = 0; while (n < 1500) { const q = S[Math.floor(rnd() * S.length)], a = rr(0, 6.28), d = q.r + rr(-.06, .16), x = q.x + Math.cos(a) * d, z = q.z + Math.sin(a) * d; n++; if (G.dit.sd(x, z) < .32 || laneSd(x, z) < -.09 || B.some(b => b.open && rectSd(b, x, z) < .5) || V.vols.some(v => v.pass && rectSd(v, x, z) < .1) || V.inSlide(x, z, .3) && rnd() < .75) continue; const h = rr(.14, .42), y = laneY(x, z) - .03, r = rr(0, 3); card('grass', x, y, z, h * 1.5, h, r, [.75, .85, .65]); card('grass', x, y, z, h * 1.5, h, r + 1.5, [.7, .8, .6]); }
       for (let i = 0; i < 2600; i++) { const x = rr(-50, 48), z = rr(-100, 12), s = laneSd(x, z); if (s < (z > -5 ? .15 : .7) || B.some(b => rectSd(b, x, z) < .1)) continue; const h = rr(.4, 1.3); card('grass', x, G.hy(x, z) - .05, z, h * 1.2, h, rr(0, 3), [.8, .8, .65]); }
       // 井
       const w = YARDS[0], wx = w.x + .75, wz = w.z + .85; obst.push({ x: wx, z: wz, r: .72 });
@@ -307,13 +313,13 @@ const G = {};
       // 巷边杂物：缸、柴垛、竹篓。只放在足够宽的地方，贴墙
       for (const b of B) {
         if (b.infill || !b.door || b.open || b.kind === 'stage') continue;
-        const side = b.door[0] > 0 ? -1 : 1, x = side * (b.w / 2 - .7), p = b.xf(x, 0, b.d / 2 + .3), y = laneY(p[0], p[2]); if (laneSd(p[0], p[2]) > .12 || Math.abs(x - b.door[0]) < 1.1) continue; if (G.dit.sd(p[0], p[2]) < .5) for (const o of [-.6, -.1, .4]) G.dit.keep.push([p[0] + b.nz * o, p[2] - b.nx * o]); const r = rnd();
+        const side = b.door[0] > 0 ? -1 : 1, x = side * (b.w / 2 - .7), p = b.xf(x, 0, b.d / 2 + .3), y = laneY(p[0], p[2]); if (laneSd(p[0], p[2]) > .12 || Math.abs(x - b.door[0]) < 1.1) continue; if (V.inSlide(p[0], p[2], .5) || V.bars.some(d => Math.hypot(d.x - p[0], d.z - p[2]) < d.hw + .7)) continue; if (G.dit.sd(p[0], p[2]) < .5) for (const o of [-.6, -.1, .4]) G.dit.keep.push([p[0] + b.nz * o, p[2] - b.nx * o]); const r = rnd();
         if (r < .3 && laneSd(p[0] - 0, p[2]) > -.3 && b.lane && LANES[b.lane].tier !== 'one') { pot(p[0], y - .02, p[2], .3, .68, [.12, .075, .05]); obst.push({ x: p[0], z: p[2], r: .26 }); if (rnd() < .5) { const q = b.xf(x - side * .6, 0, b.d / 2 + .24); pot(q[0], y - .02, q[2], .2, .42, [.15, .1, .065]); } }
         else if (r >= .3 && r < .66) { const X = (a, h, c) => b.xf(x + a, h, b.d / 2 + c), yb = y - b.y; for (let j = 0; j < 8; j++) for (let i = 0; i < 7; i++) { const q = X(-.55 + i * .17 + rr(-.03, .03), 0, .16 + rr(-.04, .04)), q0 = X(-.55 + i * .17, 0, -.02), c = rr(.5, 1); tube('bark', v3(q0[0], y + .08 + j * .15, q0[2]), v3(q[0], y + .08 + j * .15 + rr(-.02, .02), q[2]), .075, .075, [c, c * .9, c * .78], 5); const cc = b.xf(0, 0, 1), o = b.xf(0, 0, 0); } }
         else if (r < .85) for (let j = 0; j < 4; j++) { const a = b.xf(x + j * .12, 0, b.d / 2 + .32), c = b.xf(x + j * .12 + rr(-.3, .3), 0, b.d / 2 + .06); tube('bark', v3(a[0], y, a[2]), v3(c[0], y + rr(2.4, 3.2), c[2]), .035, .025, [.8, .82, .55], 5); }
       }
       // 横在头顶的晾衣竿与衣服
-      for (const [k, s0] of [['main', 27], ['main', 46], ['high', 13], ['ditch', 9], ['ditch', 24], ['main', 80], ['clamp', 30], ['high', 34]]) {
+      for (const [k, s0] of [['main', 33.5], ['main', 46], ['high', 13], ['ditch', 9], ['ditch', 24], ['main', 80], ['clamp', 30], ['high', 34]]) {
         const q = LANES[k].S.find(p => p.s >= s0); if (!q) continue; const y = Math.max(...LANES[k].S.filter(p => Math.abs(p.s - q.s) < 1).map(p => p.y)) + rr(2.6, 2.9), a = v3(q.x - q.tz * (q.r + .5), y + rr(-.1, .1), q.z + q.tx * (q.r + .5)), b = v3(q.x + q.tz * (q.r + .5), y + .1, q.z - q.tx * (q.r + .5)); tube('bark', a, b, .025, .02, [.9, .9, .6], 5);
         const n = 1 + Math.floor(rnd() * 2); for (let i = 0; i < n; i++) { const f = n > 1 ? .33 + i * .34 : .55, c = a.clone().lerp(b, f), dx = (b.x - a.x), dz = (b.z - a.z), l = Math.hypot(dx, dz), ux = dx / l, uz = dz / l, h = rr(.55, .85), w = .27, col = [[.1, .13, .18], [.26, .28, .29], [.15, .18, .2], [.19, .22, .26]][Math.floor(rnd() * 4)];
           const pt = (u, v) => { const wide = w * (v > .72 ? 1.75 : 1 + .12 * (1 - v)); return [c.x + ux * (u * 2 - 1) * wide - uz * .05 * Math.sin(u * 9 + v * 3), c.y + .02 - (1 - v) * h * (Math.abs(u * 2 - 1) > .62 && v < .75 && v > .72 ? .7 : 1), c.z + uz * (u * 2 - 1) * wide + ux * .05 * Math.sin(u * 9 + v * 3)]; };
