@@ -111,6 +111,8 @@ const G = {};
       surf('wood', 8, 6, (u, v) => [-W + u * w, 1.26, D - v * d], (u, v) => [u * 2.6, v * 2], [.8, .7, .6], xf);
       // 台屏：西边“出将”是画死的门，东边“入相”是真洞
       for (const [a, b, y0] of [[-W, 1.85, 1.25], [1.85, 2.95, 3.4], [2.95, W, 1.25]]) { pane([a, -D + 1.4], [b, -D + 1.4], y0, h, [.55, .38, .32]); pane([b, -D + 1.34], [a, -D + 1.34], y0, h, IN); }
+      // 后台板墙裂了一道缝，透进来的一线冷光，坪里斜着望进“入相”正好看见
+      surf('gap', 4, 16, (u, v) => [2.82 + (u - .5) * .09 * (1 - .5 * v) + .025 * Math.sin(v * 5), 1.75 + v * 1.45, -D + .1], (u, v) => [u, v], (u, v) => { const g = .34 * Math.sin(Math.PI * u) * Math.sin(Math.PI * v) * (.7 + .5 * noise(v * 9, 3)); return [g * .8, g * .95, g]; }, xf);
       for (const x of [1.85, 2.95]) box('wood', x, 2.33, -D + 1.37, .12, 2.15, .16, [.5, .36, .3], xf); box('wood', 2.4, 3.45, -D + 1.37, 1.3, .12, .16, [.5, .36, .3], xf);
       for (const x of [-W + .2, -W * .36, W * .36, W - .2]) box('wood', x, (1.25 + h) / 2, D - .2, .24, h - 1.25, .24, [.62, .44, .36], xf);
       box('wood', 0, h - .25, D - .2, w, .4, .26, [.6, .46, .4], xf); box('wood', 0, h - .8, D - .2, w, .12, .12, [.5, .4, .34], xf);
@@ -324,7 +326,7 @@ const G = {};
       for (const b of B) {
         if (b.infill || !b.door || b.open || b.kind === 'stage') continue;
         const side = b.door[0] > 0 ? -1 : 1, x = side * (b.w / 2 - .7), p = b.xf(x, 0, b.d / 2 + .3), y = laneY(p[0], p[2]); if (laneSd(p[0], p[2]) > .12 || Math.abs(x - b.door[0]) < 1.1) continue; if (V.inSlide(p[0], p[2], .5) || V.bars.some(d => Math.hypot(d.x - p[0], d.z - p[2]) < d.hw + .7)) continue; if (G.dit.sd(p[0], p[2]) < .5) for (const o of [-.6, -.1, .4]) G.dit.keep.push([p[0] + b.nz * o, p[2] - b.nx * o]); const r = rnd();
-        if (r < .3 && laneSd(p[0] - 0, p[2]) > -.3 && b.lane && LANES[b.lane].tier !== 'one') { pot(p[0], y - .02, p[2], .3, .68, [.075, .062, .05]); obst.push({ x: p[0], z: p[2], r: .26 }); if (rnd() < .5) { const q = b.xf(x - side * .6, 0, b.d / 2 + .24); pot(q[0], y - .02, q[2], .2, .42, [.09, .074, .06]); } }
+        if (r < .3 && laneSd(p[0] - 0, p[2]) > -.3 && b.lane && LANES[b.lane].tier !== 'one') { pot(p[0], y - .02, p[2], .3, .68, [.042, .034, .027]); obst.push({ x: p[0], z: p[2], r: .26 }); if (rnd() < .5) { const q = b.xf(x - side * .6, 0, b.d / 2 + .24); pot(q[0], y - .02, q[2], .2, .42, [.05, .04, .032]); } }
         else if (r >= .3 && r < .66) { const X = (a, h, c) => b.xf(x + a, h, b.d / 2 + c), yb = y - b.y; for (let j = 0; j < 8; j++) for (let i = 0; i < 7; i++) { const q = X(-.55 + i * .17 + rr(-.03, .03), 0, .16 + rr(-.04, .04)), q0 = X(-.55 + i * .17, 0, -.02), c = rr(.5, 1); tube('bark', v3(q0[0], y + .08 + j * .15, q0[2]), v3(q[0], y + .08 + j * .15 + rr(-.02, .02), q[2]), .075, .075, [c, c * .9, c * .78], 5); const cc = b.xf(0, 0, 1), o = b.xf(0, 0, 0); } }
         else if (r < .85) for (let j = 0; j < 4; j++) { const a = b.xf(x + j * .12, 0, b.d / 2 + .32), c = b.xf(x + j * .12 + rr(-.3, .3), 0, b.d / 2 + .06); tube('bark', v3(a[0], y, a[2]), v3(c[0], y + rr(2.4, 3.2), c[2]), .035, .025, [.8, .82, .55], 5); }
       }
@@ -372,7 +374,7 @@ const G = {};
           const memo = new Map(), ms = new Map();
           for (let i = 0; i < N; i++) {
             const x = b.p[i * 3], y = b.p[i * 3 + 1], z = b.p[i * 3 + 2]; let n = [nn[i * 3], nn[i * 3 + 1], nn[i * 3 + 2]], a;
-            if (k.endsWith('@cofB')) { e2[i * 2] = .85; e2[i * 2 + 1] = 1; c[i * 3] *= .45; c[i * 3 + 1] *= .45; c[i * 3 + 2] *= .5; continue; }   // 巷边的寿材不吃雾：远看先是一团黑，近了才认得出
+            if (k.endsWith('@cofB')) { e2[i * 2] = .85; e2[i * 2 + 1] = 1; c[i * 3] *= .7; c[i * 3 + 1] *= .7; c[i * 3 + 2] *= .75; continue; }   // 巷边的寿材不吃雾：远看先是一团黑，近了才认得出
             const flat = kk === 'grass' || kk === 'vine' || kk === 'cloth', big = kk === 'tile' || kk === 'prop' || kk === 'bark';
             if (kk === 'ground' && (laneSd(x, z) > 12)) a = 1;
             else if (big) { const key = `${Math.round(x / .6)},${Math.round(y / .6)},${Math.round(z / .6)}`; a = memo.get(key); if (a === undefined) { a = G.sky(x, y + .35, z, null); memo.set(key, a); } }

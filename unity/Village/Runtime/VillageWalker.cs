@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 
 namespace WuCun
 {
-    /// 只用于走场验收的第一人称控制器，正式角色另做。WASD、鼠标、Shift 快走、C 蹲下，E 开门或下井。
+    /// 只用于走场验收的第一人称控制器，正式角色另做。WASD、鼠标、Shift 快走、C 蹲下，E 开门、下井、升降闸板。
     [RequireComponent(typeof(CharacterController))]
     public class VillageWalker : MonoBehaviour
     {
@@ -43,10 +43,11 @@ namespace WuCun
         bool Use()
         {
             var p = transform.position;
+            foreach (var s in Object.FindObjectsOfType<VillageSlab>()) if (s.Use(p, transform.forward)) return false;
             foreach (var l in Object.FindObjectsOfType<VillageLink>())
             {
                 Vector3 a = l.transform.TransformPoint(l.a), b = l.transform.TransformPoint(l.b);
-                bool na = Vector3.Distance(p, a) < 1.3f, nb = Vector3.Distance(p, b) < 1.3f; if (!na && !nb) continue;
+                bool na = Vector3.Distance(p, a) < 1.3f, nb = !l.oneway && Vector3.Distance(p, b) < 1.3f; if (!na && !nb) continue;
                 body.enabled = false; transform.position = (na ? b : a) + Vector3.up * .1f; body.enabled = true; fall = 0f; return true;
             }
             foreach (var d in Object.FindObjectsOfType<VillageDoor>())
