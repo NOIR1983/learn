@@ -197,15 +197,21 @@ const V = {};
   const ramps = vols.filter(v => v.stair);          // 楼梯底下太矮的地方不让钻
   // 在 (x,z)、当前脚高 y 附近能站到哪：取迈得上去的最高一层；站不住返回 null
   const buckets = new Map(), near = (x, z) => { const i = Math.floor(x / 2), j = Math.floor(z / 2), k = i * 1000 + j; let b = buckets.get(k); if (!b) { b = S.filter(q => Math.hypot(q.x - i * 2 - 1, q.z - j * 2 - 1) < q.r + 2.2); buckets.set(k, b); } return b; };
-  const floorAt = (x, z, y, m = .24, up = .5, dn = .75) => {
-    let b = null; const t = h => { if (h <= y + up && h >= y - dn && (b === null || h > b)) b = h; };
+  // 分两步：layersAt 列出此处所有可能的层（只跟位置有关，检查脚本会缓存它），pickLayer 再按脚高和门、物件的状态挑一层
+  const layersAt = (x, z, m = .24) => {
+    const o = [], t = (h, v, g) => o.push({ h, v, g });
     { const L = near(x, z); let sd = 9, w = 0, yy = 0; for (const q of L) { const d = Math.hypot(x - q.x, z - q.z); if (d - q.r < sd) sd = d - q.r; const e = Math.max(0, q.yard ? d - q.r : d), k = 1 / (e * e + .02) ** 2; w += k; yy += k * q.y; } if (sd < -m) t(yy / w); }
     for (const R of rects) if (rectSd(R, x, z) < -m && (!R.clip || R.clip(x, z) > m)) t(R.ramp ? R.ramp(z) : R.y);
-    for (const v of vols) if (!v.off && (!v.door || v.door.open) && Math.abs(x - v.x) + Math.abs(z - v.z) < 14 && rectSd(v, x, z) < -m && !inHole(v, x, z)) { const f = volY(v, x, z); if (v.stair || !ramps.some(q => { if (rectSd(q, x, z) > .1) return false; const c = volY(q, x, z) - f; return c > .5 && c < 1.95; })) t(f); }
-    if (z < 1.9 && underSd(x, z) < -m && (z < 1.05 || CX.grate.open)) t(underAt(x, z));
-    if (z > .7 && z < 6 && (z > 1.55 || CX.grate.open)) for (const q of CX.bank) if (Math.hypot(x - q.x, z - q.z) < q.r - m) t(q.y);
+    for (const v of vols) if (Math.abs(x - v.x) + Math.abs(z - v.z) < 14 && rectSd(v, x, z) < -m && !inHole(v, x, z)) { const f = volY(v, x, z); if (v.stair || !ramps.some(q => { if (rectSd(q, x, z) > .1) return false; const c = volY(q, x, z) - f; return c > .5 && c < 1.95; })) t(f, v); }
+    if (z < 1.9 && underSd(x, z) < -m) t(underAt(x, z), 0, z >= 1.05);
+    if (z > .7 && z < 6) for (const q of CX.bank) if (Math.hypot(x - q.x, z - q.z) < q.r - m) t(q.y, 0, z <= 1.55);
+    return o;
+  };
+  const pickLayer = (L, x, z, y, up = .5, dn = .75) => {
+    let b = null; for (const { h, v, g } of L) if (h <= y + up && h >= y - dn && (b === null || h > b) && !(v && (v.off || v.door && !v.door.open)) && !(g && !CX.grate.open)) b = h;
     return b !== null && barAt(x, z, b) ? null : b;
   };
+  const floorAt = (x, z, y, m = .24, up, dn) => pickLayer(layersAt(x, z, m), x, z, y, up, dn);
 
   // 过街楼：骑在巷子上，净高 2.2m
   const OVER = [['main', 27.6], ['main', 103], ['clamp', 17]].map(([k, s]) => {
@@ -302,7 +308,7 @@ const V = {};
     { const C = CX.C, m = vols.find(v => v.w === 3 && v.d === 2 && Math.hypot(v.x - C.at(0, 2)[0], v.z - C.at(0, 2)[1]) < .1); m.tag = 'screen'; vol(C, -3.55, -2.45, 1, 3, C.L0, C.L0, { cover: 1 }); }
     // 冷饭屋让出东北角：东墙就是大屋的西墙，顺着大屋的方向斜过去
     { const C = CX.C, b = B.find(b => b.kind === 'rice'), side = (x, z) => -5.18 - ((x - C.x) * C.nz - (z - C.z) * C.nx), w = (x, z) => side(b.x + b.nz * x + b.nx * z, b.z - b.nx * x + b.nz * z), o = w(0, 0), kx = w(1, 0) - o, kz = w(0, 1) - o; b.east = z => -(o + kz * z) / kx; rects.find(R => R.x === b.x && R.z === b.z).clip = side; CX.R = { ...frame(b.x, -b.z, Math.atan2(b.nx, b.nz) * 180 / Math.PI), L: b.y, table: [.05, -.5], tv: [-1.75, -1.72] };
-      const t = CX.R.at(...CX.R.table), dx = t[0] - C.x, dz = t[1] - C.z, T = [dx * C.nz - dz * C.nx, b.y + .78, dx * C.nx + dz * C.nz], e = [-4.87, 12.79, -5.6]; const k = .31 / (e[0] - T[0]); CX.eye = { a: e, b: [-5.18, e[1] + (T[1] - e[1]) * k, e[2] + (T[2] - e[2]) * k], w: .15, h: .19 };
+      const t = CX.R.at(...CX.R.table), dx = t[0] - C.x, dz = t[1] - C.z, T = [dx * C.nz - dz * C.nx, b.y + .78, dx * C.nx + dz * C.nz], e = [-4.87, 13.05, -6.0]; const k = .31 / (e[0] - T[0]); CX.eye = { a: e, b: [-5.18, e[1] + (T[1] - e[1]) * k, e[2] + (T[2] - e[2]) * k], w: .15, h: .19 };
       // 门槛那块原来和屋里差 13 厘米接不上，人走不进去：往里接长
       const r = rects.find(R => R.w === 1 && R.d === 1.7 && R.y === b.y); r.d = 2.4; r.x -= r.nx * .1; r.z -= r.nz * .1; }     // 墙眼：斜着凿穿，正对饭桌
     E.trap = [-.15, 1.38]; const u = E.at(...E.trap); links.push({ id: '活板', oneway: 1, a: [u[0], E.L, u[1]], b: [u[0], laneY(u[0], u[1]), u[1]], down: '掀开活板跳下去' });
@@ -389,7 +395,7 @@ const V = {};
   const homesAt = (x, z, y) => { const o = new Set(); for (const v of vols) if (v.home && !v.off && rectSd(v, x, z) < -.24 && !inHole(v, x, z) && Math.abs(volY(v, x, z) - y) < .06) o.add(v.home); for (const R of rects) if (R.clip && rectSd(R, x, z) < -.24 && R.clip(x, z) > .24 && Math.abs(R.y - y) < .06) o.add('冷饭屋'); return [...o]; };
   story.sync();
 
-  Object.assign(V, { story, homesAt, vols, doors, bars, slides, inSlide, links, under, CX, volY, underSd, underAt, inHole, floorAt, frame, laneAt, isStair, rnd, rr, clamp, mix, smooth, hash, noise, H, YARDS, LANES, S, B, OVER, segs, rects, obst, rectSd, laneSd, walkSd, laneY, walkY, corners });
+  Object.assign(V, { story, homesAt, vols, doors, bars, slides, inSlide, links, under, CX, volY, underSd, underAt, inHole, floorAt, layersAt, pickLayer, frame, laneAt, isStair, rnd, rr, clamp, mix, smooth, hash, noise, H, YARDS, LANES, S, B, OVER, segs, rects, obst, rectSd, laneSd, walkSd, laneY, walkY, corners });
 
   V.metrics = () => {
     const ds = [], mx = [], med = a => a.slice().sort((p, q) => p - q)[a.length >> 1];

@@ -7,7 +7,7 @@ namespace WuCun
     [Serializable] public class VillageLayout
     {
         public int version; public Pt spawn; public Lane[] lanes; public Yard[] yards; public House[] houses;
-        public House[] overpasses; public View[] views; public Lamp[] lights; public Zone[] fogZones; public Pt[] redSpots; public Floor[] floors; public Door[] doors; public Link[] links;
+        public House[] overpasses; public View[] views; public Lamp[] lights; public Zone[] fogZones; public Pt[] redSpots; public Floor[] floors; public Door[] doors; public Link[] links; public Slab slab; public Story story;
         [Serializable] public class Pt { public float x, y, z; }
         [Serializable] public class LanePoint { public float x, y, z, width; public string surface; }
         [Serializable] public class Lane { public string id, name, tier; public float length; public LanePoint[] points; }
@@ -16,8 +16,15 @@ namespace WuCun
         [Serializable] public class View { public string id, name; public float x, y, z, dx, dy, dz; }
         [Serializable] public class Lamp { public float x, y, z, range; public string color; public bool tv; }
         [Serializable] public class Floor { public float x, z, fx, fz, width, depth, y0, y1; public bool indoor; }
-        [Serializable] public class Door { public string id, name; public float x, y, z, fx, fz, side, width, height; }
-        [Serializable] public class Link { public string id; public float ax, ay, az, bx, by, bz; }
+        [Serializable] public class Door { public string id, name; public float x, y, z, fx, fz, side, width, height, angle, opening; public int leaves; public string gate, lane; }
+        [Serializable] public class Link { public string id, prompt; public bool oneway; public float ax, ay, az, bx, by, bz; }
+        [Serializable] public class Slab { public string node; public float x, z, fx, fz, up, down, floor, width, height; public bool startUp; }
+        [Serializable] public class Story { public string[] states; public string topDoor; public Area stage; public Group[] groups; public Item[] items; public Lamp eyeLight; }
+        [Serializable] public class Area { public float x, y, z, width, depth; }
+        /// flag：1 开过顶门后换，2 上过戏台后换；needs：要等哪一组先换；hidden：这些点都看不见才换，留空就立即换
+        [Serializable] public class Group { public string id, needs, opensDoor; public int flag; public Pt[] hidden; }
+        /// after：换过以后才摆出来的；when：在哪几个状态里摆着
+        [Serializable] public class Item { public string node, group; public int[] when; public bool after; }
         [Serializable] public class Zone { public string id; public float x, y, z, inner, outer, scale; }
     }
 

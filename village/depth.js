@@ -93,12 +93,17 @@
       G.tag = 'panels'; for (let i = 0; i < 6; i++) if (i !== 3) leafBoard((x, y, z) => XF(F)(-1.25 + i * .5 + x, L0 + .02 + y, 2 + z), 1); G.tag = 0;
       for (const y of [L0 + .015, L0 + 2.28]) box('wood', 0, y, 2, 3, .04, .2, [.4, .34, .28], XF(F));
       // 与冷饭屋共用的那堵墙：冷饭屋这面抹灰，斜凿一个眼
-      { const xf = XF(F), y0 = CX.R.L, z0 = -9.2, z1 = -3.9, [ea, eb, e0, e1] = [ey.b[2] - ey.w, ey.b[2] + ey.w, ey.b[1] - ey.h, ey.b[1] + ey.h], zs = [z0, -8.2, -7.2, -6.2, ea, eb, -4.4, z1], ys = [y0 - .05, y0 + .8, e0, e1, y0 + 2.95];
+      { const xf = XF(F), y0 = CX.R.L, z0 = -9.2, z1 = -3.9, [ea, eb, e0, e1] = [ey.b[2] - ey.w, ey.b[2] + ey.w, ey.b[1] - ey.h, ey.b[1] + ey.h], zs = [z0, -8.2, -7.4, -6.7, ea, eb, -4.4, z1], ys = [y0 - .05, y0 + .8, e0, e1, y0 + 2.95];
         for (let i = 0; i < 7; i++) for (let k = 0; k < 4; k++) if (!(i === 4 && k === 2)) quad('plaster', [-5.18, ys[k], zs[i]], [-5.18, ys[k], zs[i + 1]], [-5.18, ys[k + 1], zs[i + 1]], [-5.18, ys[k + 1], zs[i]], [.62, .56, .5], xf, (u, v) => [mix(zs[i], zs[i + 1], u) / 3, mix(ys[k], ys[k + 1], v) / 3]);
         wall(F, -W, z0, -W, -7.5, y0 - 1, y0 + V.B.find(b => b.kind === 'rice').wall, [], 'earth', { base: y0 + .5 });
         const M = (m, s, t) => [m[0], m[1] + t * ey.h, m[2] + s * ey.w]; for (const [p, q] of [[[-1, -1], [1, -1]], [[1, -1], [1, 1]], [[1, 1], [-1, 1]], [[-1, 1], [-1, -1]]]) for (const r of [0, 1]) { const g = [M(ey.a, ...p), M(ey.a, ...q), M(ey.b, ...q), M(ey.b, ...p)]; if (r) g.reverse(); quad('earth', ...g, [.2, .18, .15], xf, (u, v) => [u * .1, v * .1]); }
         // 两片单面的薄片，只有冷饭屋那边看得见：平时黑，顶门开过以后透光。大屋这边始终能看穿
-        const f = m => [M(m, -1, -1), M(m, 1, -1), M(m, 1, 1), M(m, -1, 1)], md = [0, 1, 2].map(i => mix(ey.a[i], ey.b[i], .8)); G.tag = 'eyeD'; quad('dark', ...f(md), [1, 1, 1], xf); G.tag = 'eyeL'; quad('lit', ...f(md), [.3, .42, .6], xf); G.tag = 0; }
+        const f = m => [M(m, -1, -1), M(m, 1, -1), M(m, 1, 1), M(m, -1, 1)], md = [0, 1, 2].map(i => mix(ey.a[i], ey.b[i], .8)); G.tag = 'eyeD'; quad('dark', ...f(md), [1, 1, 1], xf); G.tag = 'eyeL'; {
+          // 透光：光从大屋那头斜着进来。底片深处偏一侧最亮、往边上暗下去；洞壁靠里亮、到冷饭屋这面就没了
+          const lm = [0, 1, 2].map(i => mix(ey.a[i], ey.b[i], .45)), glow = (u, v) => { const d = Math.hypot((u - .5) * 1.1, (v - .68) * .9); return .03 + .62 * Math.exp(-d * d * 11) + .2 * Math.exp(-d * d * 2.4); };
+          surf('lit', 10, 14, (u, v) => { const m = M(lm, u * 2 - 1, v * 2 - 1); return m; }, (u, v) => [u, v], (u, v) => { const g = glow(u, v) * (.75 + .5 * noise(u * 5 + 3, v * 7)); return [g, g * 1.18, g * (1.1 + g * .7)]; }, xf);
+          for (const [p, q] of [[[-1, -1], [1, -1]], [[1, -1], [1, 1]], [[1, 1], [-1, 1]], [[-1, 1], [-1, -1]]]) surf('lit', 4, 20, (u, v) => { const m = [0, 1, 2].map(i => mix(ey.a[i], ey.b[i], v)); return M(m, mix(q[0], p[0], u) * .985, mix(q[1], p[1], u) * .985); }, (u, v) => [u, v], (u, v) => { const a = mix(q[0], p[0], u) * .5 + .5, b = mix(q[1], p[1], u) * .5 + .5, g = (.05 + glow(a, b)) * .95 * (v < .45 ? .55 * smooth(0, .45, v) ** 1.6 + .45 * smooth(.4, .45, v) : ((1 - v) / .55) ** 1.5) * (.6 + .8 * noise(u * 4 + p[0], v * 6 + p[1])); return [g + .004, g * 1.05 + .004, g * 1.0 + .004]; }, xf);
+        } G.tag = 0; }
       lamp(F, 0, L1 + 2.0, 4.7, 0xb8863f, 2.6);
       for (const s of [-W, W]) { quoin(F, s, 7.5, lo, es, L0 + 1.7); quoin(F, s, -7.5, lo, en, L1 + .8); quoin(F, s, -2.5, lo, en, L1 + .8); }
       leaf(doors.find(d => d.id === '大屋顶门')); leaf(doors.find(d => d.id === '墙洞门'));
@@ -162,7 +167,7 @@
     }
     // ===== 隘门与柴门 =====
     for (const d of V.bars) { if (d.slab) continue;
-      G.owner = 'GATE'; const F = d.F, xf = XF(F), y = d.y, dk = [.5, .42, .35];
+      G.owner = 'GATE_' + V.bars.filter(q => !q.slab).indexOf(d); d.node = G.owner; const F = d.F, xf = XF(F), y = d.y, dk = [.5, .42, .35];
       if (d.big) {
         const h = 2.45, W = d.hw + .12; for (const s of [-1, 1]) { const w = W - d.ow - .08; box('stone', s * (d.ow + .08 + w / 2), y + .1, 0, w, 3.1, .62, [.92, .94, .9], xf, .45, 2); box('earth', s * (d.ow + .08 + w / 2), y + 2.25, 0, w, 1.2, .56, [.95, .92, .86], xf, .33, 2); box('wood', s * (d.ow + .06), y + h / 2 - .1, 0, .17, h + .2, .5, dk, xf); box('wood', s * (d.ow + .06), y + h / 2, .34, .2, h, .2, dk, xf); box('pave', s * (d.ow + .06), y + .08, .3, .34, .3, .4, [.85, .85, .82], xf); }
         box('wood', 0, y + h + .13, 0, 2 * W, .26, .5, dk, xf); box('wood', 0, y + h + .32, .34, 2 * W, .16, .2, dk, xf); for (let i = 0; i < 9; i++) box('wood', mix(-d.ow, d.ow, i / 8), y + h + .55, 0, .05, .5, .06, dk, xf); box('wood', 0, y + h + .82, 0, 2 * W, .14, .3, dk, xf);
