@@ -175,7 +175,7 @@
     N.push(st(1.72, 2.62, 2.5, {}), st(2.86, -1.35, 2.02, { bare: 0 }), st(3.95, -2.55, 2.05, {}), al(1.7, .5, 2.5), al(6.1, .52, 2.45), { x: p[0] - .06, z: p[1] + .06, y: p[2] + 1.05, g: p[2], end: 1 });
     // 旧白麻绳：两股拧成，粗细一鼓一收；sl 是拖在地上的，走得弯
     const RR = .026, cord = (A, B2, sl = 0) => { const D = [0, 1, 2].map(i => B2[i] - A[i]), L = Math.hypot(...D) || 1e-3, d = D.map(v => v / L), vert = Math.abs(d[1]) > .9, s1 = vert ? [d[1], -d[0], 0] : [-d[2], 0, d[0]], m = Math.hypot(...s1) || 1, e = s1.map(v => v / m), f = [d[1] * e[2] - d[2] * e[1], d[2] * e[0] - d[0] * e[2], d[0] * e[1] - d[1] * e[0]], n = Math.max(1, Math.min(60, Math.round(L / .05))), W = (A[0] + A[2]) * 6;
-      surf('cloth', 6, n, (u, v) => { const g = -u * 6.28318, r = RR * (1 + .16 * Math.sin(2 * g + v * L * 48) + .18 * noise(v * L * 7 + W, 1)), c = Math.cos(g) * r, q = Math.sin(g) * r, w = sl * Math.sin(v * 3.1416) * .05 * Math.sin(W); return [0, 1, 2].map(i => A[i] + D[i] * v + e[i] * (c + w) + f[i] * q); }, (u, v) => [u, v], (u, v) => { const k = .72 + .2 * Math.sin(-2 * u * 6.28318 + v * L * 48) + .3 * noise(v * L * 3 + W, 2); return [.7 * k, .62 * k, .47 * k]; }); };
+      surf('cloth', 6, n, (u, v) => { const g = -u * 6.28318, r = RR * (1 + .16 * Math.sin(2 * g + v * L * 48) + .18 * noise(v * L * 7 + W, 1)), c = Math.cos(g) * r, q = Math.sin(g) * r, w = sl * Math.sin(v * 3.1416) * .05 * Math.sin(W); return [0, 1, 2].map(i => A[i] + D[i] * v + e[i] * (c + w) + f[i] * q); }, (u, v) => [u, v], (u, v) => { const k = (sl ? 1.4 : 1) * .72 + .2 * Math.sin(-2 * u * 6.28318 + v * L * 48) + .3 * noise(v * L * 3 + W, 2); return [.7 * k, .62 * k, .47 * k]; }); };
     const seg = (a, b, sag, n = 7, sl = 0) => { const P = t => [mix(a[0], b[0], t), mix(a[1], b[1], t) - sag * 4 * t * (1 - t), mix(a[2], b[2], t)]; for (let i = 0; i < n; i++) cord(P(i / n), P((i + 1) / n), sl); };
     N.forEach((a, i) => {
       const b = N[i + 1], A = [a.x, a.y, a.z], n = i + 1;
@@ -196,7 +196,7 @@
         const at = [[...A.slice(0, 1), A[2], A[1]], [B1[0], B1[2], B1[1]], [(A[0] + B1[0]) / 2, (A[2] + B1[2]) / 2, (A[1] + B1[1]) / 2]]; story.addRope(n, ...at);
       } else story.addRope(n, [a.x, a.z, a.y]);
       // 小天灯：糊纸的筒，冷白里带一点黄。灯灭了筒还在
-      if (!a.post && !a.end && !(b && a.s && !a.keep && Math.hypot(b.x - a.x, b.z - a.z) < 1.6)) { const lp = a.lamp = [a.x, a.y - .3 + (a.top ? .72 : 0), a.z]; if (a.top) tube('bark', v3(a.x, a.y - .15, a.z), v3(a.x, a.y + .5, a.z), .025, .02, [.6, .52, .42], 5); lantern(lp, 'lampUp' + n, [.85, 1.38, 2.7], 0xd9b478); story.segs.get(String(n)).lamp = lp; }
+      if (!a.post && !a.end && !(b && a.s && !a.keep && Math.hypot(b.x - a.x, b.z - a.z) < 1.6)) { const lp = a.lamp = [a.x, a.y - .3 + (a.top ? .72 : 0), a.z]; if (a.top) tube('bark', v3(a.x, a.y - .15, a.z), v3(a.x, a.y + .5, a.z), .025, .02, [.6, .52, .42], 5); lantern(lp, 'lampUp' + n, [.62, .92, 1.25], 0xd9a860); story.segs.get(String(n)).lamp = lp; }
     }); story.lampSet(0); story.order = Object.entries(story.lampPlan().off).sort((a, b) => a[1][0] - b[1][0]).map(q => q[0]);
     // 红囍门前那盏：始终亮着
     const rd = B.find(b => b.dw && b.dw.red); if (rd) { const p = rd.xf(rd.dw.dx - .72, rd.dw.dy + rd.dw.dh + .12, rd.dw.z + .3), w = rd.xf(rd.dw.dx - .72, rd.dw.dy + rd.dw.dh + .42, rd.d / 2); tube('bark', T(w), v3(p[0], p[1] + .3, p[2]), .03, .025, [.6, .52, .42], 6); lantern(p, 'lampLast', [.95, 1.35, 2.2], 0xe0b880, 1.5); }
