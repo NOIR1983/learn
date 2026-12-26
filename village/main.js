@@ -23,11 +23,11 @@
     #endif
 ` + BACK + `uniform vec3 fogColor; uniform float fogDensity; uniform float uT; uniform float uFogK; varying vec3 vFW; varying vec2 vE;
     uniform float uCar; uniform vec3 uCarP, uCarN;
-    float bx(vec3 o, vec3 d, vec3 c, vec3 h){ vec3 m = 1. / d, a = (c - h - o) * m, b = (c + h - o) * m, t0 = min(a, b), t1 = max(a, b); float n = max(max(t0.x, t0.y), t0.z), f = min(min(t1.x, t1.y), t1.z); return (n < f && f > 0. && n < .985) ? 0. : 1.; }
+    float bx(vec3 o, vec3 d, vec3 c, vec3 h){ vec3 m = 1. / d, a = (c - h - o) * m, b = (c + h - o) * m, t0 = min(a, b), t1 = max(a, b); float n = max(max(t0.x, t0.y), t0.z), f = min(min(t1.x, t1.y), t1.z); return f > 0. && n < .985 ? 1. - .8 * smoothstep(0., .014 + .07 * clamp(1. - f, 0., 1.), f - n) : 1.; }
     vec3 carLight(vec3 w, vec3 n){ vec3 rt = vec3(-uCarN.z, 0., uCarN.x), r = w - uCarP, q = vec3(dot(r, rt), r.y, dot(r, uCarN)); if (q.z < -.05 || q.z > 34.) return vec3(0.); float I = 0.;
       for (int i = 0; i < 2; i++) { vec3 o = vec3(i == 0 ? -.52 : .52, .3, 0.), d = q - o; float l = length(d); vec3 e = d / l; float c = smoothstep(.42, 1., dot(e, normalize(vec3(0., -.05, 1.)))); c *= c; float  nl = dot(n, -(rt * e.x + vec3(0., e.y, 0.) + uCarN * e.z)); if (nl < -.02) continue; float s = 1.;
-        for (int j = 0; j < 2; j++) { float z = j == 0 ? ${carZ(0)} : ${carZ(1)}; vec3 o1 = vec3(0., .12, 0.), k = q - o1 + vec3(1e-4); s *= bx(o1, k, vec3(0., -.25, z), vec3(.85, .035, .135)) * bx(o1, k, vec3(-.7, -.5, z), vec3(.04, .23, .11)) * bx(o1, k, vec3(.7, -.5, z), vec3(.04, .23, .11)); }
-        I += c * (.22 + .78 * nl) * mix(.0, 1., s) * 5. / (l * l * .16 + l * .5 + 1.6) * smoothstep(34., 9., l); }
+        for (int j = 0; j < 2; j++) { float z = j == 0 ? ${carZ(0)} : ${carZ(1)}; vec3 o1 = vec3(0., .12, 0.), k = q - o1 + vec3(1e-4); s *= bx(o1, k, vec3(0., -.25, z), vec3(.85, .0175, .075)) * bx(o1, k, vec3(-.7, -.5, z), vec3(.022, .23, .1)) * bx(o1, k, vec3(.7, -.5, z), vec3(.022, .23, .1)); }
+        I += c * (.22 + .78 * nl) * mix(.0, 1., s) * 4.4 / (l * l * .16 + l * .5 + 3.2) * smoothstep(34., 9., l); }
       return vec3(.92, .97, 1.08) * I; }
     float fh(vec3 p){ return fract(sin(dot(p, vec3(17.1,113.5,71.7)))*43758.5); }
     float fn(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(fh(i),fh(i+vec3(1,0,0)),f.x),mix(fh(i+vec3(0,1,0)),fh(i+vec3(1,1,0)),f.x),f.y),mix(mix(fh(i+vec3(0,0,1)),fh(i+vec3(1,0,1)),f.x),mix(fh(i+vec3(0,1,1)),fh(i+vec3(1,1,1)),f.x),f.y),f.z); }`;
