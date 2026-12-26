@@ -361,11 +361,12 @@ const V = {};
   });
   homes.forEach((q, i) => { const F = { ...frame(q.x, -q.z, Math.atan2(q.nx, q.nz) * 180 / Math.PI) }; q.at = F.at; q.v = vol(F, -.6, .6, -.95, .75, q.y, q.y - .06, { ease: .6, tag: 'niche' }); });
   // 条凳四排两列，前后两条一对，门板顺着人躺的方向搁上去。三对有板，离进场口最近那对空着
-  const Yd = YARDS[2], zB = Yd.z - 2.75, zF = Yd.z - 1.4, benches = [[-3.55, zB + .45], [3.1, zB], [-3.55, zF + .45], [3.1, zF], [-2, zB], [1.5, zB], [-2, zF], [1.5, zF]].map(([x, z]) => [Yd.x + x, z]),      // 四副一字排开，正落在祠堂大门推开能看见的那一条里；当中让出两米多
-    boards = [[4.22, Yd.z - 2.9], [-2, Yd.z - 2.075], [-3.55, Yd.z - 1.625]].map(([x, z]) => ({ x: Yd.x + x, z, y: Yd.h + .5, a: 0 })), bare = { x: Yd.x + 1.5, z: Yd.z - 2.075, y: Yd.h + .5 };
-  boards.forEach((q, i) => { for (const o of [-.5, 0, .5]) obst.push({ x: q.x + o, z: q.z, y: Yd.h, r: .3, tag: 'doorBench' + (i + 1) }); });
+  const Yd = YARDS[2], fan = [[-3.18, -73.52, 5.13], [2.52, -74.36, 1.67], [-1.26, -74.38, 4.77], [3.24, -72.77, 1.57]].map(([x, z, g]) => ({ x, z, ux: Math.sin(g), uz: Math.cos(g) })),      // 四副凳从祠堂大门里看出去错成一把扇子，前一副不挡后一副，一眼数得出条数；左右两边当中让出两米多
+    benches = [[0, 1], [1, 1], [0, -1], [1, -1], [2, 1], [3, 1], [2, -1], [3, -1]].map(([i, e]) => { const f = fan[i]; return [f.x + f.ux * .6 * e, f.z + f.uz * .6 * e, Math.atan2(-f.ux, -f.uz)]; }),
+    boards = [{ x: 4.4, z: Yd.z - 3.02, a: 0 }, ...[fan[2], fan[0]].map(f => ({ x: f.x, z: f.z, ux: f.ux, uz: f.uz, a: Math.atan2(f.ux, -f.uz) }))].map(q => ({ ...q, y: Yd.h + .5 })), bare = { x: fan[3].x, z: fan[3].z, y: Yd.h + .5 };
+  boards.forEach((q, i) => { for (const o of [-.5, 0, .5]) obst.push({ x: q.x + (i ? q.ux : 1) * o, z: q.z + (i ? q.uz : 0) * o, y: Yd.h, r: .3, tag: 'doorBench' + (i + 1) }); });
 
-  benches.forEach(([x, z], i) => { for (const o of [-.3, 0, .3]) obst.push({ x: x + o, z, y: Yd.h, r: .3, tag: i === 5 || i === 7 ? 'benchEmpty' : 'benchRow' }); });
+  benches.forEach(([x, z, a], i) => { for (const o of [-.3, 0, .3]) obst.push({ x: x + o * Math.cos(a), z: z - o * Math.sin(a), y: Yd.h, r: .3, tag: i === 5 || i === 7 ? 'benchEmpty' : 'benchRow' }); });
   // 上山时的喜宴：两张八仙桌左右分开压在进坪的正前方，中间让出两米直通台口。同样这八条凳，各四条。moved 是唯一动过的位子，正对来路
   const feast = { y: Yd.h, tables: [-1, 1].map(s => ({ x: Yd.x + s * 1.92, z: Yd.z + 1.35 })), w: .96, h: .78, off: .71, bl: 1.12, moved: { table: 1, side: [0, -1], k: -1 } };
   for (const t of feast.tables) { obst.push({ x: t.x, z: t.z, y: Yd.h, r: .5, tag: 'feast' }); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (const o of [-.4, -.2, 0, .2, .4]) obst.push({ x: t.x + a * feast.off + b * o, z: t.z + b * feast.off + a * o, y: Yd.h, r: .16, tag: 'feast' }); }
@@ -409,7 +410,7 @@ const V = {};
     },
     spot: {
       attic: [...CX.C.at(2.6, -5), CX.C.L2 + 1], topdoor: [...CX.C.at(0, -7.5), CX.C.L2 + 1], coffin: [cof.x - cof.tz * .56, cof.z + cof.tx * .56, cof.y + .8],
-      home1: [homes[0].x, homes[0].z, homes[0].y + 1], home2: [homes[1].x, homes[1].z, homes[1].y + 1], home3: [homes[2].x, homes[2].z, homes[2].y + 1], feast1: [feast.tables[0].x, feast.tables[0].z, Yd.h + .6], feast2: [feast.tables[1].x, feast.tables[1].z, Yd.h + .6], bench1: [...benches[0], Yd.h + .5], bench2: [...benches[1], Yd.h + .5], wreath: [Yd.x - 4.5, Yd.z + .1, Yd.h + .8], ...Object.fromEntries(boards.map((q, i) => ['board' + (i + 1), [q.x, q.z, q.y]])),
+      home1: [homes[0].x, homes[0].z, homes[0].y + 1], home2: [homes[1].x, homes[1].z, homes[1].y + 1], home3: [homes[2].x, homes[2].z, homes[2].y + 1], feast1: [feast.tables[0].x, feast.tables[0].z, Yd.h + .6], feast2: [feast.tables[1].x, feast.tables[1].z, Yd.h + .6], bench1: [benches[0][0], benches[0][1], Yd.h + .5], bench2: [benches[1][0], benches[1][1], Yd.h + .5], wreath: [Yd.x - 4.5, Yd.z + .1, Yd.h + .8], ...Object.fromEntries(boards.map((q, i) => ['board' + (i + 1), [q.x, q.z, q.y]])),
     },
     vis: t => { const n = story.now, o = { cofA: n.coffin === 'attic', cofB: n.coffin === 'lane', drag: n.coffin === 'lane', eyeD: !story.top, eyeL: story.top }; return t in o ? o[t] : !!story.tags[t]?.(); },
     // 关着大门站在祠堂里：外头什么都看不见
@@ -436,7 +437,7 @@ const V = {};
       if (story.stage && n.feast === 'set' && ['feast1', 'feast2', 'bench1', 'bench2', 'board1', 'board2', 'board3'].every(h)) { n.feast = 'gone'; c = 1; }
       if (story.stage && n.feast === 'gone' && n.doors === 'home' && ['home1', 'home2', 'home3', 'board1', 'board2', 'board3'].every(h)) { n.doors = 'bench'; c = 1; }
       if (story.stage) for (const w of WORK) if (n[w] === 'red' && h(w) && (w !== 'work18' || n.feast === 'gone' && h('wreath'))) { n[w] = 'white'; c = 1; }
-      if (n.rope === 'slack') for (const w of MOURN) if (n[w] === 'none' && h(w) && (w !== 'mournBack' || !backSeen(P))) { n[w] = 'up'; c = 1; }
+      if (n.rope === 'slack') for (const w of MOURN) if (n[w] === 'none' && h(w) && (w !== 'mournBack' || !backSeen(P)) && (w !== 'mournSeal' || h('board2'))) { n[w] = 'up'; c = 1; }
       // 车和条凳：上过戏台就挪；到过社坛、离开戏台坪以后，空着的那对条凳到了车头前
       if (story.stage && n.car === 'park' && h('carPark') && h('carLook')) { n.car = 'look'; c = 1; }
       if (story.shrine && n.car === 'look' && n.bench === 'court' && Math.hypot(P.x, P.z - YARDS[2].z) > YARDS[2].r + 2 && h('benchEmpty') && h('benchCar')) { n.bench = 'car'; c = 1; }
@@ -537,7 +538,10 @@ const V = {};
   }
   // 上山时不露丧：三户的挽联、祠后巷的花圈架，绳松了以后、看不见时才出现
   for (const id of [24, 32, 44, 'Back']) { const k = 'mourn' + id, d = id === 'Back' ? null : B[id], p = d ? [d.x + d.nx * (d.d / 2 + .3), d.z + d.nz * (d.d / 2 + .3)] : null, q = d ? null : LANES.back.S[Math.round(LANES.back.S.length / 2)]; story.now[k] = 'none'; story.spot[k] = d ? [...p, d.y + 1.4] : [q.x, q.z, q.y + 1]; story.tags[k] = () => story.now[k] === 'up'; }
-  const MOURN = ['mourn24', 'mourn32', 'mourn44', 'mournBack'], backSeen = P => ['back', 'court'].some(k => LANES[k].S.some(q => Math.hypot(q.x - P.x, q.z - P.z) < 9 && Math.abs(q.y - P.y + 1.6) < 3));
+  // 冷饭屋的筷子：上山时平搁在碗上，像人刚离席；绳松以后竖插。第二户门上的封条：上山是褪了色的旧红纸条，绳松以后是白的
+  { const n = story.now, up = k => story.now[k] === 'up', t = CX.R.at(...CX.R.table); n.mournRice = n.mournSeal = 'none'; story.spot.mournRice = [...t, CX.R.L + .8]; story.spot.mournSeal = story.spot.home2;
+    Object.assign(story.tags, { riceFlat: () => !up('mournRice'), riceStand: () => up('mournRice') }); for (const [k, w] of [['Home', 'home'], ['Bench', 'bench']]) { story.tags['sealRed' + k] = () => story.now.doors === w && !up('mournSeal'); story.tags['sealWhite' + k] = () => story.now.doors === w && up('mournSeal'); } }
+  const MOURN = ['mourn24', 'mourn32', 'mourn44', 'mournBack', 'mournRice', 'mournSeal'], backSeen = P => ['back', 'court'].some(k => LANES[k].S.some(q => Math.hypot(q.x - P.x, q.z - P.z) < 9 && Math.abs(q.y - P.y + 1.6) < 3));
   const WORK = Object.values(ROOMS).filter(R => R.tags.red).map(R => 'work' + R.id);
   // 某个落脚点属于哪几栋屋子（不含过道）
   const homesAt = (x, z, y) => { const o = new Set(); for (const v of vols) if (v.home && !v.off && rectSd(v, x, z) < -.24 && !inHole(v, x, z) && Math.abs(volY(v, x, z) - y) < .06) o.add(v.home); for (const R of rects) if (R.clip && rectSd(R, x, z) < -.24 && R.clip(x, z) > .24 && Math.abs(R.y - y) < .06) o.add('冷饭屋'); return [...o]; };
