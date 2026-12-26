@@ -135,6 +135,18 @@
    ]
   },
   {
+   "name": "M_brick",
+   "label": "青砖、土坯",
+   "color": "brick_颜色.jpg",
+   "normal": "brick_法线.jpg",
+   "mask": "brick_遮罩.jpg",
+   "tilingU": 1,
+   "tilingV": 1,
+   "metres": 3.0,
+   "note": "全由脚本画，没有合适的实拍",
+   "sources": []
+  },
+  {
    "name": "M_cobble",
    "label": "卵石",
    "color": "cobble_颜色.jpg",

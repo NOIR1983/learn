@@ -383,7 +383,7 @@
   // 自动：连着三秒跑不到 30 帧就降一档，降到低还不够再缩分辨率。手动选过就不再自动换档
   const QN = { high: '高', mid: '中', low: '低' }, QS = ['high', 'mid', 'low']; let qAuto = true, qHold = 0;
   const quality = (q, auto) => { qAuto = !!auto; MATS.tier = q; scale = 1; POST.tier(q); const sw = new Map(); for (const k in MATLIB) if (M[k]) { const m = MATS.make(k, U); sw.set(M[k], m); M[k] = m; } M.rock = M.stone; scene.traverse(o => { const m = sw.get(o.material); if (m) o.material = m; }); sw.forEach((_, m) => m.dispose()); size(); perf = pn = 0; qHold = performance.now() + 2500; $('qual').textContent = '画质：' + QN[q] + (auto ? '（自动）' : ''); };
-  const down = () => { const i = QS.indexOf(MATS.tier); if (i > 1) return false; quality(QS[i + 1], true); return true; };
+  const stepDown = () => { const i = QS.indexOf(MATS.tier); if (i > 1) return false; quality(QS[i + 1], true); return true; };
 
   // ---------- 循环 ----------
   let orb = .5, orbEl = .85, orbR = 78, perf = 0, pn = 0;
@@ -413,7 +413,7 @@
     halos.forEach((h, i) => { h.quaternion.copy(cam.quaternion); h.material.opacity = (air ? .25 : mode === 'night' ? .32 : mix(.16, .3, U.uDk.value)) * smooth(26, 9, gl[i].d) * (gl[i].tv ? tvf * .8 : 1) * (gl[i].well && scare ? scare.well : 1) * (gl[i].tag && !V.story.vis(gl[i].tag) ? 0 : 1); });
     if (M.tv) M.tv.color.setRGB(.55 * tvf, .75 * tvf, 1.1 * tvf);
     dome.position.copy(cam.position); mirror(); POST.lamp = pts[0]; POST.render();
-    if (started && !document.hidden && now > qHold) { perf += dt; pn++; if (perf > 3) { const ms = perf / pn; if (ms > .034 && !(qAuto && down())) { if (scale > .55) { scale *= .8; size(); } } perf = pn = 0; } }
+    if (started && !document.hidden && now > qHold) { perf += dt; pn++; if (perf > 3) { const ms = perf / pn; if (ms > .034 && !(qAuto && stepDown())) { if (scale > .55) { scale *= .8; size(); } } perf = pn = 0; } }
   };
 
   // ---------- 控件 ----------

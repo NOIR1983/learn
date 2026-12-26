@@ -95,6 +95,12 @@ def plain(src, target, ch=.4, gain=1., nk=1., flat=0, r0=.3, r1=.65, top=9):
         c, n, a = (load(src, k) for k in ('diff', 'nor', 'arm')); return grade(c, target, ch, gain, flat, top), nadd(n * np.array([nk, nk, 1], np.float32), nor_of(np.zeros((N, N), np.float32), 1)), a[..., 0], np.clip(a[..., 1] * r0 + r1, 0, 1), None
     return f
 
+def brick():                                               # 青砖：八块一皮、二十皮高，和原来的排法一致；棱角磕掉、灰缝内收、每块深浅不一
+    y, x = np.mgrid[0:N, 0:N].astype(np.float32) / N; r = np.random.default_rng(91); w = noise(700, 500, 91, 3) * .0012; Y = (1 - y + w) * 20; ri = np.floor(Y).astype(int) % 20; fy = Y - np.floor(Y); off = r.uniform(0, .12, 20).astype(np.float32); X = x * 8 + (ri % 2) * .5 + off[ri] + w * 5; ci = np.floor(X).astype(int) % 8; fx = X - np.floor(X)
+    T = lambda a, b: r.uniform(a, b, (20, 8)).astype(np.float32)[ri, ci]; e = np.minimum(np.minimum(fx, 1 - fx) * .375, np.minimum(fy, 1 - fy) * .15) / .15 + .035 * noise(90, 90, 92, 5) + .03 * noise(24, 24, 93, 4); face = sm(.07, .17, e); chip = sm(1.6, 2.2, noise(110, 80, 94, 4)); face2 = face * (1 - .75 * chip)
+    g = noise(14, 14, 95, 3); pit = sm(1.7, 2.4, noise(18, 18, 96, 3)); salt = sm(.9, 2.0, noise(420, 260, 97, 5)); run = sm(.6, 1.8, noise(160, 1500, 98, 4)); c = T(.68, 1.3) * (1 + .07 * g + .1 * noise(200, 120, 99, 4)) * (1 - .35 * pit) * (1 + .3 * salt) * (1 - .3 * run); mor = .62 * (1 + .12 * noise(16, 16, 100, 3)); c = c * face + mor * (1 - face); c *= 1 - .3 * chip * face
+    C = np.stack([c * (1 + .05 * T(-1, 1)), c, c * (1 - .04 * T(-1, 1))], -1); h = 10 * face2 + 1.6 * g * face + .9 * noise(20, 20, 101, 3) * (1 - face) - 4 * pit * face + 4 * T(-1, 1) * (fy - .5) * face; n = nor_of(blur(h.astype(np.float32), 1.2), .55); return grade(C, (104, 104, 100), .8, 1), n / np.linalg.norm(n, axis=-1, keepdims=True), np.clip(.45 + .55 * face2, 0, 1), np.clip(.86 + .05 * g - .06 * face, 0, 1), None
+
 def crag():                                                # 崖：照片只管岩面，横向岩层、断口由脚本加，不然远看是一团
     c, n, a = load('rock_face_04', 'diff'), load('rock_face_04', 'nor'), load('rock_face_04', 'arm'); y = np.arange(N, dtype=np.float32)[:, None] / N; w = noise(900, 500, 71, 5) * .022 + noise(130, 90, 72, 4) * .006; t = (1 - y + w) % 1; BD = np.array([0, .11, .19, .37, .46, .6, .83, 1], np.float32); i = np.clip(np.searchsorted(BD, t, 'right') - 1, 0, 6); d = np.minimum(t - BD[i], BD[i + 1] - t)
     brk = sm(-.9, .2, noise(420, 160, 73, 4)); cr = (1 - sm(.0015, .013, d)) * brk; tone = np.array([.86, 1.1, .97, 1.18, .88, 1.05, .93], np.float32)[i]; f = (t - BD[i]) / (BD[i + 1] - BD[i]); vj = sm(1.55, 2.0, noise(60, 420, 74, 4)); run = sm(.6, 1.8, noise(170, 1500, 75, 4))
@@ -108,6 +114,7 @@ RECIPE = {
     'pave': ('青石板', pave, 1024, .95, .95, 1.8, ['grey_stone_path'], '取石心重拼，錾痕由脚本画'),
     'wood': ('老木板', wood, 1024, 1, 1.3, 2.1, ['old_planks_02'], '七块板拉成等宽，裂缝由脚本画'),
     'tile': ('小青瓦', tile, 1024, 1, 1, 3.7, ['grey_roof_tiles', 'rock_face_04'], '瓦形由脚本画，照片只借苔斑和颗粒'),
+    'brick': ('青砖、土坯', brick, 1024, 1, 1, 3.0, [], '全由脚本画，没有合适的实拍'),
     'cobble': ('卵石', plain('cobblestone_05', (98, 98, 92), .35, 1.35, 1.3), 1024, .73, .73, 2.4, ['cobblestone_05'], ''),
     'crag': ('崖岩', crag, 1024, 1, 1, 4.2, ['rock_face_04'], ''),
     'gravel': ('机耕路碎石土', plain('brown_mud_dry', (108, 99, 83), .45, .62, .9, 200, top=2.2), 1024, 1.6, 1.6, 1.55, ['brown_mud_dry'], ''),
