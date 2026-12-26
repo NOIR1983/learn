@@ -61,7 +61,7 @@
    "tilingU": 0.85,
    "tilingV": 0.85,
    "metres": 2.6,
-   "note": "块形和干砌石缝由脚本排，石面颗粒取自照片",
+   "note": "大小石混砌、塞缝小石由脚本排，石面颗粒取自照片",
    "sources": [
     {
      "asset": "rock_face_04",

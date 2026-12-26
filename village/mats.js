@@ -111,7 +111,7 @@ const MATS = { tier: 'high', lib: {}, has: k => typeof MATLIB !== 'undefined' &&
   // 天光反在湿石头上：没有环境贴图，按反射方向取雾色的深浅；屋里、背阴处按烘焙明暗收住
   const FSKY = `
     #ifdef SPK
-      outgoingLight -= totalSpecular * SPK;     // 木头、土墙吃不住高光，灯贴得近时别烧出白点
+      { vec3 sp = totalSpecular * (1. - SPK); float m = max(sp.r, max(sp.g, sp.b)), cp = .02 + .6 * max(totalDiffuse.r, max(totalDiffuse.g, totalDiffuse.b)); outgoingLight += sp * min(1., cp / max(m, 1e-4)) - totalSpecular; }     // 木头、墙吃不住高光：灯贴近、视线擦着墙时，别冒碎白点
     #endif
     #ifdef WETREF
     { vec3 vD = normalize(vFW - cameraPosition), wN = normalize((vec4(normal, 0.) * viewMatrix).xyz), rD = reflect(vD, wN); float nv = clamp(dot(-vD, wN), 0., 1.), gl = 1. - rgh; float fz = .03 + max(gl - .03, 0.) * pow(1. - nv, 5.); float oc = smoothstep(.12, .75, dot(vColor, vec3(.333))); outgoingLight += fogColor * (.85 + .5 * clamp(rD.y, 0., 1.)) * fz * gl * oc * out1 * smoothstep(-.1, .25, rD.y) * WETREF; }
@@ -134,7 +134,7 @@ const MATS = { tier: 'high', lib: {}, has: k => typeof MATLIB !== 'undefined' &&
   MATS.make = (k, U) => {
     const D = DEF[k], L = MATS.lib[k], low = MATS.tier === 'low'; if (!D || !L) return null; if (!UN.uNz.value) { UN.uNz.value = noiseTex(); UN.uGd.value = groundTex(); } UN.uEarC.value = MATS.lib.earth.c; UN.uEarN.value = MATS.lib.earth.n; UN.uFlC.value = MATS.lib.floor.c; UN.uFlN.value = MATS.lib.floor.n;
     const m = new THREE[low ? 'MeshLambertMaterial' : 'MeshStandardMaterial']({ vertexColors: true, map: L.c, normalMap: L.n, normalScale: new THREE.Vector2(D.ns, D.ns), ...(low ? {} : { roughness: 1, metalness: 0 }) }); m.name = k;
-    m.defines = { ...m.defines, KIND: D.KIND, MOSSK: k === 'wood' || k === 'bark' ? '.4' : '1.', SEAM: (D.seam || 0).toFixed(2), MOFF: D.KIND === 4 ? '.1' : '0.', MKB: D.KIND === 4 ? '.75' : '.2', ...(D.far && !low ? { FARMIX: 1 } : {}), ...(low ? { LOWQ: 1 } : {}), ...(D.dry ? { DRYK: 1 } : {}), ...(!low && !D.ref ? { SPK: D.KIND === 5 || D.dry ? '.85' : '.5' } : {}), ...(D.ref && !low ? { WETREF: D.ref.toFixed(2) } : {}) };
+    m.defines = { ...m.defines, KIND: D.KIND, MOSSK: k === 'wood' || k === 'bark' ? '.4' : '1.', SEAM: (D.seam || 0).toFixed(2), MOFF: D.KIND === 4 ? '.1' : '0.', MKB: D.KIND === 4 ? '.75' : '.2', ...(D.far && !low ? { FARMIX: 1 } : {}), ...(low ? { LOWQ: 1 } : {}), ...(D.dry ? { DRYK: 1 } : {}), ...(!low && (!D.ref || D.KIND === 3) ? { SPK: D.KIND === 5 || D.dry ? '.85' : D.ref ? '.15' : '.5' } : {}), ...(D.ref && !low ? { WETREF: D.ref.toFixed(2) } : {}) };
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, U, UN); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VP).replace('#include <project_vertex>', '#include <project_vertex>\n' + VM);
       s.fragmentShader = s.fragmentShader.replace('#include <map_pars_fragment>', '#include <map_pars_fragment>\n' + FP).replace('#include <map_fragment>', '').replace('#include <color_fragment>', FMAP + '\n#include <color_fragment>').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rgh;').replace('#include <normal_fragment_maps>', FNOR).replace('#include <opaque_fragment>', FSKY + '\n#include <opaque_fragment>');
