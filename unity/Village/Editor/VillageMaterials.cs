@@ -34,7 +34,7 @@ namespace WuCun.EditorTools
             if (m == null || e == null || !m.HasProperty("_BaseMap")) return false;
             if (!force && m.GetTexture("_BaseMap") != null) return false;
             var c = Load(Dir + "/" + e.color, true, false); var nrm = Load(Dir + "/" + e.normal, false, true); if (c == null || nrm == null) { Debug.LogWarning("[雾村] 缺贴图：" + e.label + "（" + e.name + "）"); return false; }
-            var t = new Vector2(e.tilingU, e.tilingV); m.SetTexture("_BaseMap", c); m.SetTextureScale("_BaseMap", t); m.SetColor("_BaseColor", Color.white);
+            var t = new Vector2(e.tilingU, e.tilingV); m.SetTexture("_BaseMap", c); m.SetTextureScale("_BaseMap", t); if (e.name != "M_cloth") m.SetColor("_BaseColor", Color.white);
             m.SetTexture("_BumpMap", nrm); m.SetFloat("_BumpScale", e.normalScale); m.EnableKeyword("_NORMALMAP");
             var g = Pack(e); if (g != null) { m.SetTexture("_MetallicGlossMap", g); m.EnableKeyword("_METALLICSPECGLOSSMAP"); m.SetFloat("_Smoothness", 1f); m.SetTexture("_OcclusionMap", g); m.SetFloat("_OcclusionStrength", .8f); m.EnableKeyword("_OCCLUSIONMAP"); }
             EditorUtility.SetDirty(m); return true;
