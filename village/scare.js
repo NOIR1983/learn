@@ -62,5 +62,5 @@ G.scare = ({ P, M, scene, audio, muted, ear, ghost }) => {
     const off = on.has('b') && t.b === undefined, bt = t.b; tv = off ? .012 : bt !== undefined && bt < .5 ? (bt < .07 ? 1.6 : bt < .2 ? .15 : bt < .27 ? 1.3 : .4) : 1; show();
   };
   const pick = () => { on = new Set(SETS[run % SETS.length]); t = {}; fired = []; prev = {}; shut = false; ang = OPEN; tick(0); };
-  pick(); return { tick, fire, get fired() { return fired; }, get set() { return [...on].join(''); }, get tv() { return tv; }, get well() { return well; }, t: () => t, opened: d => { if (d.id === '大屋顶门' && ready('d')) prev.dHold = .35; }, reset: () => { run++; pick(); }, first: () => { run = 0; pick(); }, all, at: { from, land, base, W } };
+  pick(); return { tick, fire, get fired() { return fired; }, get set() { return [...on].join(''); }, get tv() { return tv; }, get well() { return well; }, t: () => t, opened: d => { if (d.id === '大屋顶门' && ready('d')) prev.dHold = .35; }, reset: () => { run++; pick(); }, first: () => { run = 0; pick(); }, all, sets: SETS, at: { from, land, base, W } };
 };

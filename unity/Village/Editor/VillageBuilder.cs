@@ -26,6 +26,9 @@ namespace WuCun.EditorTools
             var L = Load(); var root = new GameObject(RootName); Undo.RegisterCreatedObjectUndo(root, "搭建灰盒");
             var geo = (GameObject)PrefabUtility.InstantiatePrefab(model); geo.name = "Geometry"; geo.transform.SetParent(root.transform, false);
             var ax = VillageAxes.From(root.transform);
+            // 来路、群山和车在第二个模型里，坐标原点相同
+            var landModel = AssetDatabase.LoadAssetAtPath<GameObject>(Root + "/village_land.glb");
+            if (landModel != null) { var lg = (GameObject)PrefabUtility.InstantiatePrefab(landModel); lg.name = "Land"; lg.transform.SetParent(geo.transform, false); } else Debug.LogWarning("[雾村] 没有 village_land.glb，来路和山不会出现，开局会踩空");
             var cache = new Dictionary<string, Material>();
             var solid = new Dictionary<string, bool>(); foreach (var q in L.nodes) solid[q.name] = q.solid;
             var nodes = new Dictionary<string, Transform>(); foreach (var t in geo.GetComponentsInChildren<Transform>(true)) if (solid.ContainsKey(t.name) && !nodes.ContainsKey(t.name)) nodes[t.name] = t;
@@ -56,12 +59,12 @@ namespace WuCun.EditorTools
                 vd.hinge = Leaf(go, d.width * .5f * h, -w * h, d.height); if (d.leaves > 1) vd.hinge2 = Leaf(go, -d.width * .5f, w, d.height); byId[d.id] = vd;
             }
             foreach (var k in L.links) { var go = Child(doors, "通道_" + k.id); var vl = go.AddComponent<VillageLink>(); vl.a = ax.To(k.ax, k.ay, k.az); vl.b = ax.To(k.bx, k.by, k.bz); vl.oneway = k.oneway; }
-            var player = Child(root, "Walker"); player.transform.localPosition = ax.To(L.spawn.x, L.spawn.y + .1f, L.spawn.z); player.transform.localRotation = Quaternion.LookRotation(ax.To(0, 0, -1));
+            var player = Child(root, "Walker"); player.transform.localPosition = ax.To(L.spawn.x, L.spawn.y + .1f, L.spawn.z); player.transform.localRotation = Quaternion.LookRotation(ax.To(L.spawn.fx, 0, L.spawn.fz));
             var cc = player.AddComponent<CharacterController>(); cc.radius = .24f; cc.height = 1.7f; cc.center = Vector3.up * .85f; cc.stepOffset = .45f; cc.slopeLimit = 60f; cc.skinWidth = .02f;
-            var eye = Child(player, "Eye"); eye.transform.localPosition = Vector3.up * 1.6f; var cam = eye.AddComponent<Camera>(); cam.nearClipPlane = .03f; cam.farClipPlane = 200f; cam.fieldOfView = 68f; cam.clearFlags = CameraClearFlags.SolidColor;
+            var eye = Child(player, "Eye"); eye.transform.localPosition = Vector3.up * 1.6f; var cam = eye.AddComponent<Camera>(); cam.nearClipPlane = .03f; cam.farClipPlane = 900f; cam.fieldOfView = 68f; cam.clearFlags = CameraClearFlags.SolidColor;
             player.AddComponent<VillageWalker>().eye = cam;
             var sl = BuildSlab(root, L.slab, ax, nodes); BuildStory(root, L.story, ax, nodes, byId, player.transform, cam, sl, cond);
-            var fogc = new Color(.40f, .43f, .42f); cam.backgroundColor = fogc;
+            BuildScares(root, L.scares, ax, byId, player.transform, cam); var fogc = new Color(.40f, .43f, .42f); cam.backgroundColor = fogc;
             RenderSettings.fog = true; RenderSettings.fogMode = FogMode.ExponentialSquared; RenderSettings.fogColor = fogc; RenderSettings.fogDensity = .06f;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight; RenderSettings.ambientSkyColor = new Color(.42f, .46f, .47f); RenderSettings.ambientEquatorColor = new Color(.24f, .26f, .25f); RenderSettings.ambientGroundColor = new Color(.10f, .10f, .09f);
             var fog = root.AddComponent<VillageFog>(); fog.player = player.transform; var zs = new List<VillageFog.Zone>();
@@ -78,7 +81,7 @@ namespace WuCun.EditorTools
             if (views == null) { EditorUtility.DisplayDialog("雾村", "先执行“1 搭建灰盒场景”。", "好"); return; }
             string dir = EditorUtility.SaveFolderPanel("选仓库里的 reviews 目录", "", ""); if (string.IsNullOrEmpty(dir)) return;
             dir = Path.Combine(dir, System.DateTime.Now.ToString("yyyyMMdd_HHmm")); Directory.CreateDirectory(dir);
-            var tmp = new GameObject("tmpcam"); var cam = tmp.AddComponent<Camera>(); cam.nearClipPlane = .03f; cam.farClipPlane = 200f; cam.fieldOfView = 68f; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = RenderSettings.fogColor;
+            var tmp = new GameObject("tmpcam"); var cam = tmp.AddComponent<Camera>(); cam.nearClipPlane = .03f; cam.farClipPlane = 900f; cam.fieldOfView = 68f; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = RenderSettings.fogColor;
             var fog = root.GetComponent<VillageFog>(); float keep = RenderSettings.fogDensity; var rt = new RenderTexture(1600, 900, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB); var tex = new Texture2D(1600, 900, TextureFormat.RGB24, false);
             try
             {
@@ -114,7 +117,7 @@ namespace WuCun.EditorTools
         static void BuildStory(GameObject root, VillageLayout.Story q, VillageAxes ax, Dictionary<string, Transform> nodes, Dictionary<string, VillageDoor> doors, Transform player, Camera cam, VillageSlab slab, List<VillageStory.Item> it)
         {
             if (q == null || q.items == null || q.groups == null) return; var st = root.AddComponent<VillageStory>(); st.player = player; st.eye = cam; VillageDoor d; if (doors.TryGetValue(q.topDoor, out d)) st.topDoor = d;
-            if (doors.TryGetValue(q.shutDoor, out d)) st.shutDoor = d; st.slab = slab; st.stage = ToArea(q.stage, ax); st.shrine = ToArea(q.shrine, ax); st.shut = ToArea(q.shut, ax); st.leave = ToArea(q.leave, ax); if (q.village != null) st.village = ax.To(q.village.x, q.village.y, q.village.z); if (q.watch > 0f) st.watch = q.watch; st.order = q.order ?? new string[0];
+            if (doors.TryGetValue(q.shutDoor, out d)) st.shutDoor = d; st.slab = slab; st.stage = ToArea(q.stage, ax); st.shrine = ToArea(q.shrine, ax); st.shut = ToArea(q.shut, ax); st.leave = ToArea(q.leave, ax); if (q.stay > 0f) st.stay = q.stay; if (q.turnAt > 0f) st.turnAt = q.turnAt; if (q.turnBack != null) st.turnBack = System.Array.ConvertAll(q.turnBack, t => ax.To(t.x, t.y, t.z)); if (q.village != null) st.village = ax.To(q.village.x, q.village.y, q.village.z); if (q.watch > 0f) st.watch = q.watch; st.order = q.order ?? new string[0];
             var rs = new List<VillageStory.Room>(); if (q.rooms != null) foreach (var r in q.rooms) { var l = new List<VillageStory.Area>(); foreach (var a in r.areas) l.Add(ToArea(a, ax)); rs.Add(new VillageStory.Room { name = r.name, areas = l.ToArray() }); } st.rooms = rs.ToArray();
             var gs = new List<VillageStory.Group>();
             foreach (var g in q.groups)
@@ -126,6 +129,18 @@ namespace WuCun.EditorTools
             // 墙眼里透的光：灰盒贴图没有深浅，补一盏小灯，跟着墙眼那组一起亮
             if (q.eyeLight != null && q.eyeLight.range > 0f) { var go = Child(root, "墙眼的光"); go.transform.localPosition = ax.To(q.eyeLight.x, q.eyeLight.y, q.eyeLight.z); var li = go.AddComponent<Light>(); li.type = LightType.Point; li.range = q.eyeLight.range; li.intensity = .6f; Color c; if (ColorUtility.TryParseHtmlString(q.eyeLight.color, out c)) li.color = c; it.Add(new VillageStory.Item { target = go, groups = q.eyeLight.groups, table = q.eyeLight.table }); }
             st.groups = gs.ToArray(); st.items = it.ToArray(); st.Apply();
+        }
+
+        static void BuildScares(GameObject root, VillageLayout.Scares q, VillageAxes ax, Dictionary<string, VillageDoor> doors, Transform player, Camera cam)
+        {
+            if (q == null || q.spots == null) return; var go = Child(root, "惊吓"); var sc = go.AddComponent<VillageScare>(); sc.player = player; sc.eye = cam; sc.story = root.GetComponent<VillageStory>(); sc.sets = q.sets; var l = new List<VillageScare.Spot>();
+            foreach (var s in q.spots)
+            {
+                var src = Child(go, s.id + "_" + s.name); src.transform.localPosition = ax.To(s.source.x, s.source.y, s.source.z); var au = src.AddComponent<AudioSource>(); au.playOnAwake = false; au.spatialBlend = 1f; au.minDistance = 3f;
+                VillageDoor d = null; if (!string.IsNullOrEmpty(s.door)) doors.TryGetValue(s.door, out d);
+                l.Add(new VillageScare.Spot { id = s.id, name = s.name, at = ax.To(s.at.x, s.at.y, s.at.z), face = ax.To(s.face.x, s.face.y, s.face.z), radius = s.radius, arm = s.arm, dwell = s.dwell, delay = s.delay, needs = s.needs, door = d, sound = au });
+            }
+            sc.spots = l.ToArray();
         }
 
         static VillageStory.Area ToArea(VillageLayout.Area q, VillageAxes ax) { if (q == null) return new VillageStory.Area(); return new VillageStory.Area { center = ax.To(q.x, 0f, q.z), side = ax.To(q.fz, 0f, -q.fx) * (q.width * .5f), fwd = ax.To(q.fx, 0f, q.fz) * (q.depth * .5f), y0 = q.y0, y1 = q.y1 }; }

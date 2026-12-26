@@ -31,9 +31,10 @@ namespace WuCun
         public Item[] items = new Item[0]; public Group[] groups = new Group[0];
         public bool topOpened, staged, shrined; public List<string> seen = new List<string>();
 
-        [Header("山顶与出村")] public Vector3 village; public float watch = 2.5f; public string[] order = new string[0]; public Area leave = new Area();
+        [Header("山顶与出村")] public Vector3 village; public float watch = 2.5f; public string[] order = new string[0]; public Area leave = new Area(); public float stay = 2f;
+        [Tooltip("停车坪背后那段路，从坪边往外排；没到过社坛走出 turnAt 米就原地掉头")] public Vector3[] turnBack = new Vector3[0]; public float turnAt = 8f;
         [Tooltip("可空：绳桩一响、黑里绳拖过石阶")] public AudioSource ropeKnock, ropeDrag;
-        bool letGo; float watched, since, dark; Vector3 last;
+        bool letGo; float watched, since, dark, atCar, gone; Vector3 last;
 
         void Start() { Apply(); }
 
@@ -68,13 +69,24 @@ namespace WuCun
                 if (g.done) continue; bool rope = g.id == "rope" || g.id.StartsWith("rope:"), lamp = g.id.StartsWith("lamp:"); if (!rope && !lamp) continue;
                 int k = lamp ? Array.IndexOf(order, g.id) : -1; if (since > (k < 0 ? .45f : 1.2f + .5f * k)) { g.done = true; any = true; }
             }
+            // 村里的灯灭尽，隔两秒，对岸山嘴亮起两点车灯
+            if (since > 3.2f + .5f * order.Length) foreach (var g in groups) if (g.id == "lit" && !g.done && IsDone("car")) { g.done = true; any = true; }
             return any;
         }
 
-        /// 到过社坛再走出村口：四秒淡黑，然后可以再走一次（重新载入场景就是整局重置）
+        /// 没到过社坛就往来处走：雾里原地掉个头，出来还是停车处
+        void TurnBack(Vector3 p)
+        {
+            if (shrined || turnBack.Length < 2) return; float best = float.MaxValue, s = 0f, run = 0f;
+            for (int i = 0; i < turnBack.Length; i++) { if (i > 0) run += Vector3.Distance(turnBack[i], turnBack[i - 1]); var d = turnBack[i] - p; d.y = 0f; if (d.sqrMagnitude < best) { best = d.sqrMagnitude; s = run; } }
+            if (best < 25f && s > turnAt + 4f && s > gone) player.Rotate(0f, 180f, 0f); gone = s;
+        }
+
+        /// 到过社坛，走到山嘴的车旁站上一会儿：四秒淡黑，然后可以再走一次（重新载入场景就是整局重置）
         bool Leave(Vector3 p)
         {
-            if (dark <= 0f && !(shrined && leave.Has(p, 0f, 1f, 2f))) return false; if (dark <= 0f && ropeDrag != null) ropeDrag.PlayDelayed(2.6f); dark += Time.deltaTime;
+            TurnBack(p); atCar = shrined && IsDone("lit") && IsDone("bench") && leave.Has(p, 0f, 1f, 2f) ? atCar + Time.deltaTime : 0f;
+            if (dark <= 0f && atCar < stay) return false; if (dark <= 0f && ropeDrag != null) ropeDrag.PlayDelayed(2.6f); dark += Time.deltaTime;
             if (dark > 4f) { var w = player.GetComponent<VillageWalker>(); if (w != null) w.enabled = false; } if (dark > 7f) { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; } return true;
         }
 
@@ -87,7 +99,7 @@ namespace WuCun
 
         bool Ready(Group g, Vector3 p)
         {
-            if (g.flag == 3 && !shrined || letGo && g.id.StartsWith("lamp:") || !letGo && g.id.StartsWith("rope") && shrine.Has(p, 0f, .4f, 1.5f)) return false;      // 人还在坛上，绳只会当面落
+            if (g.flag == 3 && !shrined || letGo && (g.id.StartsWith("lamp:") || g.id == "lit") || !letGo && g.id.StartsWith("rope") && shrine.Has(p, 0f, .4f, 1.5f)) return false;      // 人还在坛上，绳只会当面落
             if (g.flag == 1 && !topOpened || g.flag == 2 && !staged || g.flag == 3 && !shrined) return false;
             if (!string.IsNullOrEmpty(g.room) && !seen.Contains(g.room)) return false;
             foreach (var n in g.needs) if (!IsDone(n)) return false;
@@ -119,7 +131,7 @@ namespace WuCun
         /// 0 初始，1 开过顶门，2 上过戏台，3 到过社坛（绳松）。2、3 算四处屋子都进过
         public void Set(int state)
         {
-            letGo = false; watched = since = dark = 0f; topOpened = state > 0; staged = state > 1; shrined = state > 2; if (topDoor != null) topDoor.open = topOpened; seen.Clear(); if (state > 1) foreach (var r in rooms) seen.Add(r.name);
+            letGo = false; watched = since = dark = atCar = gone = 0f; topOpened = state > 0; staged = state > 1; shrined = state > 2; if (topDoor != null) topDoor.open = topOpened; seen.Clear(); if (state > 1) foreach (var r in rooms) seen.Add(r.name);
             foreach (var g in groups) { if (g.flag == -1) continue; g.done = state >= g.flag && (string.IsNullOrEmpty(g.room) || state > 1); if (g.done && g.opensDoor != null) g.opensDoor.open = true; }
             Apply();
         }
