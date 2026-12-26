@@ -58,15 +58,15 @@
    "color": "stone_颜色.jpg",
    "normal": "stone_法线.jpg",
    "mask": "stone_遮罩.jpg",
-   "tilingU": 1.1,
-   "tilingV": 1.1,
-   "metres": 2.0,
-   "note": "灰缝掏黑改成干砌",
+   "tilingU": 0.85,
+   "tilingV": 0.85,
+   "metres": 2.6,
+   "note": "块形和干砌石缝由脚本排，石面颗粒取自照片",
    "sources": [
     {
-     "asset": "old_stone_wall",
-     "author": "Charlotte Baglioni",
-     "url": "https://polyhaven.com/a/old_stone_wall",
+     "asset": "rock_face_04",
+     "author": "Dimitrios Savva",
+     "url": "https://polyhaven.com/a/rock_face_04",
      "license": "CC0"
     }
    ]
@@ -155,12 +155,12 @@
    "tilingU": 0.73,
    "tilingV": 0.73,
    "metres": 2.4,
-   "note": "",
+   "note": "石子由脚本排，颗粒取自照片",
    "sources": [
     {
-     "asset": "cobblestone_05",
-     "author": "Rob Tuytel",
-     "url": "https://polyhaven.com/a/cobblestone_05",
+     "asset": "rock_face_04",
+     "author": "Dimitrios Savva",
+     "url": "https://polyhaven.com/a/rock_face_04",
      "license": "CC0"
     }
    ]

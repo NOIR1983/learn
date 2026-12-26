@@ -23,10 +23,10 @@
     #endif
 ` + BACK + `uniform vec3 fogColor; uniform float fogDensity; uniform float uT; uniform float uFogK; varying vec3 vFW; varying vec2 vE;
     uniform float uCar; uniform vec3 uCarP, uCarN;
-    float bx(vec3 o, vec3 d, vec3 c, vec3 h){ vec3 m = 1. / d, a = (c - h - o) * m, b = (c + h - o) * m, t0 = min(a, b), t1 = max(a, b); float n = max(max(t0.x, t0.y), t0.z), f = min(min(t1.x, t1.y), t1.z); return (n < f && f > 0. && n < .985) ? 0. : 1.; }
     vec3 carLight(vec3 w, vec3 n){ vec3 rt = vec3(-uCarN.z, 0., uCarN.x), r = w - uCarP, q = vec3(dot(r, rt), r.y, dot(r, uCarN)); if (q.z < -.05 || q.z > 34.) return vec3(0.); float I = 0.;
       for (int i = 0; i < 2; i++) { vec3 o = vec3(i == 0 ? -.52 : .52, .3, 0.), d = q - o; float l = length(d); vec3 e = d / l; float c = smoothstep(.42, 1., dot(e, normalize(vec3(0., -.05, 1.)))); c *= c; float  nl = dot(n, -(rt * e.x + vec3(0., e.y, 0.) + uCarN * e.z)); if (nl < -.02) continue; float s = 1.;
-        for (int j = 0; j < 2; j++) { float z = j == 0 ? ${carZ(0)} : ${carZ(1)}; vec3 o1 = vec3(0., .12, 0.), k = q - o1 + vec3(1e-4); s *= bx(o1, k, vec3(0., -.25, z), vec3(.85, .035, .135)) * bx(o1, k, vec3(-.7, -.5, z), vec3(.04, .23, .11)) * bx(o1, k, vec3(.7, -.5, z), vec3(.04, .23, .11)); }
+        for (int j = 0; j < 2; j++) { float z = j == 0 ? ${carZ(0)} : ${carZ(1)}, dz = q.z - z; if (dz < .1) continue; vec3 h = o + d * (z / q.z); float w = .014 + .075 * dz / z;      // 条凳的影子：投到凳子那一面上看挡没挡住，离凳越远边越虚
+          float seat = smoothstep(${(V.story.feast.bl / 2).toFixed(3)} + w, ${(V.story.feast.bl / 2).toFixed(3)} - w, abs(h.x)) * smoothstep(.03 + w, .03 - w, abs(h.y + .278)), leg = smoothstep(.03 + w, .03 - w, abs(abs(h.x) - ${(V.story.feast.bl / 2 - .135).toFixed(3)})) * step(h.y, -.28); s *= 1. - .92 * max(seat, leg); }
         I += c * (.22 + .78 * nl) * mix(.0, 1., s) * 5. / (l * l * .16 + l * .5 + 1.6) * smoothstep(34., 9., l); }
       return vec3(.92, .97, 1.08) * I; }
     float fh(vec3 p){ return fract(sin(dot(p, vec3(17.1,113.5,71.7)))*43758.5); }
