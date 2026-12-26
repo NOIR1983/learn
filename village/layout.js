@@ -505,11 +505,12 @@ const V = {};
     // 车和条凳：车头朝社坛；nx,nz 是车头方向。benches 两条，横在车头前，间距和戏台坪一样
     const lk = { x: 36.9, z: 38.0 }, d = Math.hypot(V.shrine.x - lk.x, V.shrine.z - lk.z), nx = (V.shrine.x - lk.x) / d, nz = (V.shrine.z - lk.z) / d, bn = o => ({ x: lk.x + nx * o, z: lk.z + nz * o, y: 6.2, nx, nz });
     V.approach = { S: road, back, ford, yards, len: road[road.length - 1].s, sd, y, at, all,
-      park: { x: 30.4, z: 56.5, y: 7.5 }, spawn: { x: 31.6, z: 54.4, y: 7.45, yaw: Math.atan2(-(37 - 31.6), -(50.6 - 54.4)) }, look: { x: 34.2, z: 36.2, y: 6.2 }, bend: { x: 26, z: 32, y: 4.4 }, camphor: { x: 18.1, z: 27.6, y: 1.9, r: .75 }, shrineLet: { x: 14.6, z: 27.6, y: 1.65 },
+      park: { x: 30.4, z: 56.5, y: 7.5 }, spawn: { x: 31.6, z: 54.4, y: 7.45, yaw: Math.atan2(-(37 - 31.6), -(50.6 - 54.4)) }, look: { x: 34.2, z: 36.2, y: 6.2 }, bend: { x: 26, z: 32, y: 4.4 }, camphor: { x: 16.8, z: 29.2, y: 2.3, r: .75 }, shrineLet: { x: 14.6, z: 27.6, y: 1.65 },
       pav: { x: .8, z: 16, y: -1.15, w: 4, d: 4.2, pass: 2.24, eave: 2.6 }, bridge: { x: .55, z0: 2.6, z1: 7.9, pier: 5.25, w: 2.4, t: .3, y0: by(2.6), y1: by(7.9), at: z => by(z), deck },
       car: { w: 1.55, l: 3.6, h: 1.85, park: { x: 28.7, z: 57.6, y: 7.5, nx: .2, nz: -.98 }, look: { ...lk, y: 6.2, nx, nz } }, benches: [bn(3.0), bn(4.35)] };
     { const A = V.approach, sp = story.spot, c = A.car; sp.carPark = [c.park.x, c.park.z, c.park.y + 1]; sp.carLook = [c.look.x, c.look.z, c.look.y + 1]; sp.benchEmpty = [bare.x, bare.z, bare.y]; sp.benchCar = [A.benches[0].x, A.benches[0].z, 6.7];
       for (const [t, q] of [['carPark', c.park], ['carLook', c.look]]) for (const o of [-1.15, -.4, .4, 1.15]) obst.push({ x: q.x + q.nx * o, z: q.z + q.nz * o, y: q.y, r: .78, tag: t });
+      obst.push({ x: A.camphor.x, z: A.camphor.z, y: 2.3, r: A.camphor.r + .1 }, { x: A.shrineLet.x, z: A.shrineLet.z, y: 1.7, r: .55 });      // 老樟、小社庙
       for (const q of A.benches) for (const o of [-.55, 0, .55]) obst.push({ x: q.x + q.nz * o, z: q.z - q.nx * o, y: q.y, r: .3, tag: 'benchCar' }); story.set(0); }
     V.roadSd = sd; V.roadY = y;
   }

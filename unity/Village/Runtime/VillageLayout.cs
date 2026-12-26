@@ -6,8 +6,12 @@ namespace WuCun
     /// layout.json 的数据结构。坐标是右手系，换算到 Unity 用 VillageAxes。
     [Serializable] public class VillageLayout
     {
-        public int version; public Pt spawn; public Lane[] lanes; public Yard[] yards; public House[] houses;
+        public int version; public Spawn spawn; public LanePoint[] approach, ford; public Scares scares; public Lane[] lanes; public Yard[] yards; public House[] houses;
         public House[] overpasses; public View[] views; public Lamp[] lights; public Zone[] fogZones; public Pt[] redSpots; public Floor[] floors; public Door[] doors; public Link[] links; public Slab slab; public Story story; public Node[] nodes;
+        [Serializable] public class Spawn { public float x, y, z, fx, fz; }
+        /// 含义见 VillageScare.Spot
+        [Serializable] public class ScareSpot { public string id, name, door; public Pt at, face, source; public float radius, arm, dwell, delay; public int needs; }
+        [Serializable] public class Scares { public string[] sets; public ScareSpot[] spots; }
         [Serializable] public class Pt { public float x, y, z; }
         [Serializable] public class LanePoint { public float x, y, z, width; public string surface; }
         [Serializable] public class Lane { public string id, name, tier; public float length; public LanePoint[] points; }
@@ -22,7 +26,7 @@ namespace WuCun
         /// 吊梯两节的节点名、放下时才有的踏面、收起时才有的楼板；x,y,z 合页，dx,dz 伸出去的方向
         [Serializable] public class Ladder { public string top, low, walk, hatch; public float x, y, z, dx, dz, angle, slide; }
         [Serializable] public class Node { public string name; public bool solid; }
-        [Serializable] public class Story { public string[] states; public string topDoor, shutDoor; public Area stage, shrine, shut, leave; public Pt village; public float watch; public string[] order; public Room[] rooms; public Group[] groups; public Item[] items; public Lamp eyeLight; }
+        [Serializable] public class Story { public string[] states; public string topDoor, shutDoor; public Area stage, shrine, shut, leave; public Pt village; public Pt[] turnBack; public float watch, stay, turnAt; public string[] order; public Room[] rooms; public Group[] groups; public Item[] items; public Lamp eyeLight; }
         [Serializable] public class Area { public float x, z, fx, fz, width, depth, y0, y1; }
         [Serializable] public class Room { public string name; public Area[] areas; }
         /// 含义见 VillageStory.Group
