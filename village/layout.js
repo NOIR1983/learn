@@ -385,7 +385,7 @@ const V = {};
     now: { coffin: 'attic', doors: 'home', rope: 'taut' },           // 眼下摆出来的样子
     seen: new Set(),                                                 // 进过的屋：冷饭屋、酒坊、叠院、祠堂
     lit: new Set(),                                                  // 已经亮起瓦的屋
-    homes, boards, bare, benches,                                    // 三户；三块门板在条凳上的位置；空着的那对；八条凳
+    rooms: ROOM, homes, boards, bare, benches,                                    // 三户；三块门板在条凳上的位置；空着的那对；八条凳
     segs: new Map(),                                                 // 绳子分段：序号 → { at:[x,z,y]…, slack }
     // 乙登记一段绳（连同它那盏灯）：at 是这一段上的若干点，全都看不见才换。登记后可用标签 ropeTaut序号 ropeSlack序号 lampUp序号
     addRope: (i, ...at) => { const g = { at, slack: story.now.rope === 'slack' }; story.segs.set(String(i), g); story.tags['ropeTaut' + i] = story.tags['lampUp' + i] = () => !g.slack; story.tags['ropeSlack' + i] = () => g.slack; },

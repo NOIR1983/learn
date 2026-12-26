@@ -47,16 +47,24 @@ namespace WuCun
             foreach (var l in Object.FindObjectsOfType<VillageLink>())
             {
                 Vector3 a = l.transform.TransformPoint(l.a), b = l.transform.TransformPoint(l.b);
-                bool na = Vector3.Distance(p, a) < 1.3f, nb = !l.oneway && Vector3.Distance(p, b) < 1.3f; if (!na && !nb) continue;
+                bool na = Vector3.Distance(p, a) < 1.3f, nb = !l.oneway && Vector3.Distance(p, b) < 1.3f; if (!na && !nb || !Reach(na ? a : b, .1f)) continue;
                 body.enabled = false; transform.position = (na ? b : a) + Vector3.up * .1f; body.enabled = true; fall = 0f; return true;
             }
             foreach (var d in Object.FindObjectsOfType<VillageDoor>())
             {
-                if (d.open || Vector3.Distance(p, d.transform.position) > 1.8f) continue;
+                if (d.open || Vector3.Distance(p, d.transform.position) > 1.8f || !Reach(d.transform.position, .4f)) continue;
                 if (d.CanOpen(p)) d.open = true; else Debug.Log("[雾村] 从里面闩着：" + d.name);
                 return false;
             }
             return false;
+        }
+
+        /// 朝着它、中间没隔墙才算够得着。最后 70 厘米留给门板自己
+        bool Reach(Vector3 t, float facing)
+        {
+            var d = t - transform.position; d.y = 0f; if (d.magnitude < .35f) return true; if (Vector3.Dot(transform.forward, d.normalized) < facing) return false;
+            var from = transform.position + Vector3.up * 1.2f; var to = new Vector3(t.x, from.y, t.z); RaycastHit hit;
+            return !Physics.Linecast(from, to, out hit) || Vector3.Distance(hit.point, to) < .7f;
         }
     }
 }

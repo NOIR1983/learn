@@ -27,38 +27,40 @@ namespace WuCun.EditorTools
             var geo = (GameObject)PrefabUtility.InstantiatePrefab(model); geo.name = "Geometry"; geo.transform.SetParent(root.transform, false);
             var ax = VillageAxes.From(root.transform);
             var cache = new Dictionary<string, Material>();
-            var nodes = new Dictionary<string, Transform>(); foreach (var t in geo.GetComponentsInChildren<Transform>(true)) if ((t.name.StartsWith("ST_") || t.name.StartsWith("GATE_")) && !nodes.ContainsKey(t.name)) nodes[t.name] = t;
+            var solid = new Dictionary<string, bool>(); foreach (var q in L.nodes) solid[q.name] = q.solid;
+            var nodes = new Dictionary<string, Transform>(); foreach (var t in geo.GetComponentsInChildren<Transform>(true)) if (solid.ContainsKey(t.name) && !nodes.ContainsKey(t.name)) nodes[t.name] = t;
             foreach (var r in geo.GetComponentsInChildren<MeshRenderer>(true))
             {
                 var go = r.gameObject; var mf = r.GetComponent<MeshFilter>(); if (mf == null) continue;
-                string n = OwnerName(r.transform, geo.transform);
+                string n = OwnerName(r.transform, geo.transform, solid);
                 var ms = r.sharedMaterials; for (int i = 0; i < ms.Length; i++) if (ms[i] != null) ms[i] = Mat(ms[i], cache); r.sharedMaterials = ms;
                 // 路面只用平滑碰撞面，台阶棱不参与碰撞
                 if (n.StartsWith("COL_walk")) { r.enabled = false; go.AddComponent<MeshCollider>().sharedMesh = mf.sharedMesh; continue; }
-                if (n.StartsWith("H") || n.StartsWith("CX_") || n == "UNDER" || n == "PASS" || n == "WALL" || n == "PROP" || n.StartsWith("GATE_") || Solid(n)) go.AddComponent<MeshCollider>().sharedMesh = mf.sharedMesh;
+                bool hard; if (solid.TryGetValue(n, out hard) && hard) go.AddComponent<MeshCollider>().sharedMesh = mf.sharedMesh;
                 if (n.StartsWith("ST_")) continue;      // 会显隐或会动的物件不能做静态
                 GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.ContributeGI | StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic | StaticEditorFlags.ReflectionProbeStatic);
             }
-            var lamps = Child(root, "Lights");
+            var lamps = Child(root, "Lights"); var cond = new List<VillageStory.Item>();       // 随剧情亮灭的灯
             foreach (var q in L.lights)
             {
                 var go = Child(lamps, q.tv ? "电视" : "灯"); go.transform.localPosition = ax.To(q.x, q.y, q.z);
                 var li = go.AddComponent<Light>(); li.type = LightType.Point; li.range = q.range; li.intensity = 1.2f; Color c; if (ColorUtility.TryParseHtmlString(q.color, out c)) li.color = c;
+                if (q.groups != null && q.table != null && (q.groups.Length > 0 || q.table.Length > 0 && !q.table[0])) cond.Add(new VillageStory.Item { target = go, groups = q.groups, table = q.table });
             }
             var doors = Child(root, "Doors"); var byId = new Dictionary<string, VillageDoor>();
             foreach (var d in L.doors)
             {
                 var go = Child(doors, "门_" + d.name); go.transform.localPosition = ax.To(d.x, d.y, d.z); go.transform.localRotation = Quaternion.LookRotation(ax.To(d.fx, 0, d.fz));
-                // 右合页那扇朝闩着的一侧开；对开门再加一扇左合页的，角度相反
-                float w = d.width / Mathf.Max(1, d.leaves), s = d.side == 0f ? 1f : d.side; var vd = go.AddComponent<VillageDoor>(); vd.id = d.id; vd.inner = Vector3.forward * d.side; vd.openAngle = d.angle * s;
-                vd.hinge = Leaf(go, d.width * .5f, -w, d.height); if (d.leaves > 1) vd.hinge2 = Leaf(go, -d.width * .5f, w, d.height); byId[d.id] = vd;
+                // 右合页那扇朝闩着的一侧开，flip 的换左合页；对开门再加一扇左合页的，角度相反
+                float w = d.width / Mathf.Max(1, d.leaves), s = d.side == 0f ? 1f : d.side, h = d.flip ? -1f : 1f; var vd = go.AddComponent<VillageDoor>(); vd.id = d.id; vd.inner = Vector3.forward * d.side; vd.openAngle = d.angle * s * h;
+                vd.hinge = Leaf(go, d.width * .5f * h, -w * h, d.height); if (d.leaves > 1) vd.hinge2 = Leaf(go, -d.width * .5f, w, d.height); byId[d.id] = vd;
             }
             foreach (var k in L.links) { var go = Child(doors, "通道_" + k.id); var vl = go.AddComponent<VillageLink>(); vl.a = ax.To(k.ax, k.ay, k.az); vl.b = ax.To(k.bx, k.by, k.bz); vl.oneway = k.oneway; }
             var player = Child(root, "Walker"); player.transform.localPosition = ax.To(L.spawn.x, L.spawn.y + .1f, L.spawn.z); player.transform.localRotation = Quaternion.LookRotation(ax.To(0, 0, -1));
             var cc = player.AddComponent<CharacterController>(); cc.radius = .24f; cc.height = 1.7f; cc.center = Vector3.up * .85f; cc.stepOffset = .45f; cc.slopeLimit = 60f; cc.skinWidth = .02f;
-            var eye = Child(player, "Eye"); eye.transform.localPosition = Vector3.up * 1.6f; var cam = eye.AddComponent<Camera>(); cam.nearClipPlane = .06f; cam.farClipPlane = 200f; cam.fieldOfView = 68f; cam.clearFlags = CameraClearFlags.SolidColor;
+            var eye = Child(player, "Eye"); eye.transform.localPosition = Vector3.up * 1.6f; var cam = eye.AddComponent<Camera>(); cam.nearClipPlane = .03f; cam.farClipPlane = 200f; cam.fieldOfView = 68f; cam.clearFlags = CameraClearFlags.SolidColor;
             player.AddComponent<VillageWalker>().eye = cam;
-            BuildSlab(root, L.slab, ax, nodes); BuildStory(root, L.story, ax, nodes, byId, player.transform, cam);
+            var sl = BuildSlab(root, L.slab, ax, nodes); BuildStory(root, L.story, ax, nodes, byId, player.transform, cam, sl, cond);
             var fogc = new Color(.40f, .43f, .42f); cam.backgroundColor = fogc;
             RenderSettings.fog = true; RenderSettings.fogMode = FogMode.ExponentialSquared; RenderSettings.fogColor = fogc; RenderSettings.fogDensity = .06f;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight; RenderSettings.ambientSkyColor = new Color(.42f, .46f, .47f); RenderSettings.ambientEquatorColor = new Color(.24f, .26f, .25f); RenderSettings.ambientGroundColor = new Color(.10f, .10f, .09f);
@@ -76,7 +78,7 @@ namespace WuCun.EditorTools
             if (views == null) { EditorUtility.DisplayDialog("雾村", "先执行“1 搭建灰盒场景”。", "好"); return; }
             string dir = EditorUtility.SaveFolderPanel("选仓库里的 reviews 目录", "", ""); if (string.IsNullOrEmpty(dir)) return;
             dir = Path.Combine(dir, System.DateTime.Now.ToString("yyyyMMdd_HHmm")); Directory.CreateDirectory(dir);
-            var tmp = new GameObject("tmpcam"); var cam = tmp.AddComponent<Camera>(); cam.nearClipPlane = .06f; cam.farClipPlane = 200f; cam.fieldOfView = 68f; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = RenderSettings.fogColor;
+            var tmp = new GameObject("tmpcam"); var cam = tmp.AddComponent<Camera>(); cam.nearClipPlane = .03f; cam.farClipPlane = 200f; cam.fieldOfView = 68f; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = RenderSettings.fogColor;
             var fog = root.GetComponent<VillageFog>(); float keep = RenderSettings.fogDensity; var rt = new RenderTexture(1600, 900, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB); var tex = new Texture2D(1600, 900, TextureFormat.RGB24, false);
             try
             {
@@ -90,9 +92,6 @@ namespace WuCun.EditorTools
             Debug.Log("[雾村] 截图已写到 " + dir + "，提交后就能评审。");
         }
 
-        // 挡人的状态物件加碰撞；拖痕、踏板、墙眼里的光不加
-        static bool Solid(string n) { return n == "ST_SLAB" || n == "ST_cofA" || n == "ST_cofB" || n == "ST_panels" || n == "ST_bench"; }
-
         static Transform Leaf(GameObject door, float hingeX, float width, float height)
         {
             var hinge = Child(door, "Hinge"); hinge.transform.localPosition = Vector3.right * hingeX;
@@ -100,36 +99,41 @@ namespace WuCun.EditorTools
             var dm = AssetDatabase.LoadAssetAtPath<Material>(Root + "/Materials/M_wood.mat"); if (dm != null) leaf.GetComponent<MeshRenderer>().sharedMaterial = dm; return hinge.transform;
         }
 
-        static void BuildSlab(GameObject root, VillageLayout.Slab q, VillageAxes ax, Dictionary<string, Transform> nodes)
+        static VillageSlab BuildSlab(GameObject root, VillageLayout.Slab q, VillageAxes ax, Dictionary<string, Transform> nodes)
         {
-            Transform board; if (q == null || string.IsNullOrEmpty(q.node)) return; if (!nodes.TryGetValue(q.node, out board)) { Debug.LogWarning("[雾村] 模型里没有闸板 " + q.node); return; }
+            Transform board; if (q == null || string.IsNullOrEmpty(q.node)) return null; if (!nodes.TryGetValue(q.node, out board)) { Debug.LogWarning("[雾村] 模型里没有闸板 " + q.node); return null; }
             var go = Child(root, "闸板"); go.transform.localPosition = ax.To(q.x, 0f, q.z); go.transform.localRotation = Quaternion.LookRotation(ax.To(q.fx, 0f, q.fz));
             var s = go.AddComponent<VillageSlab>(); s.board = board; s.upY = q.up; s.downY = q.down; s.floorY = q.floor; s.up = q.startUp;
             var rb = board.gameObject.AddComponent<Rigidbody>(); rb.isKinematic = true; rb.useGravity = false;
+            if (q.handles != null) { s.handles = new Vector3[q.handles.Length]; for (int i = 0; i < q.handles.Length; i++) s.handles[i] = ax.To(q.handles[i].x, q.handles[i].y, q.handles[i].z); }
+            s.hole = ToArea(q.hole, ax); var k = q.ladder; if (k == null) return s; Transform t; if (nodes.TryGetValue(k.top, out t)) s.ladderTop = t; if (nodes.TryGetValue(k.low, out t)) s.ladderLow = t; if (s.ladderTop == null || s.ladderLow == null) Debug.LogWarning("[雾村] 模型里没有吊梯");
+            if (nodes.TryGetValue(k.walk, out t)) { s.ladderWalk = t.GetComponentInChildren<Collider>(true); if (s.ladderWalk != null) s.ladderWalk.enabled = !q.startUp; } if (nodes.TryGetValue(k.hatch, out t)) { s.hatchWalk = t.GetComponentInChildren<Collider>(true); if (s.hatchWalk != null) s.hatchWalk.enabled = q.startUp; }
+            s.ladderDir = ax.To(k.dx, 0f, k.dz); s.ladderAngle = k.angle; s.ladderSlide = k.slide; return s;
         }
 
-        static void BuildStory(GameObject root, VillageLayout.Story q, VillageAxes ax, Dictionary<string, Transform> nodes, Dictionary<string, VillageDoor> doors, Transform player, Camera cam)
+        static void BuildStory(GameObject root, VillageLayout.Story q, VillageAxes ax, Dictionary<string, Transform> nodes, Dictionary<string, VillageDoor> doors, Transform player, Camera cam, VillageSlab slab, List<VillageStory.Item> it)
         {
             if (q == null || q.items == null || q.groups == null) return; var st = root.AddComponent<VillageStory>(); st.player = player; st.eye = cam; VillageDoor d; if (doors.TryGetValue(q.topDoor, out d)) st.topDoor = d;
-            st.stage = ax.To(q.stage.x, q.stage.y, q.stage.z); st.stageHalfWidth = ax.To(q.stage.width * .5f, 0f, 0f); st.stageHalfDepth = ax.To(0f, 0f, q.stage.depth * .5f);
+            if (doors.TryGetValue(q.shutDoor, out d)) st.shutDoor = d; st.slab = slab; st.stage = ToArea(q.stage, ax); st.shrine = ToArea(q.shrine, ax); st.shut = ToArea(q.shut, ax);
+            var rs = new List<VillageStory.Room>(); if (q.rooms != null) foreach (var r in q.rooms) { var l = new List<VillageStory.Area>(); foreach (var a in r.areas) l.Add(ToArea(a, ax)); rs.Add(new VillageStory.Room { name = r.name, areas = l.ToArray() }); } st.rooms = rs.ToArray();
             var gs = new List<VillageStory.Group>();
             foreach (var g in q.groups)
             {
                 var h = new List<Vector3>(); if (g.hidden != null) foreach (var p in g.hidden) h.Add(ax.To(p.x, p.y, p.z));
-                VillageDoor o = null; if (!string.IsNullOrEmpty(g.opensDoor)) doors.TryGetValue(g.opensDoor, out o); gs.Add(new VillageStory.Group { id = g.id, needs = g.needs, flag = g.flag, hidden = h.ToArray(), opensDoor = o });
+                VillageDoor o = null; if (!string.IsNullOrEmpty(g.opensDoor)) doors.TryGetValue(g.opensDoor, out o); gs.Add(new VillageStory.Group { id = g.id, needs = g.needs ?? new string[0], room = g.room, behind = g.behind, flag = g.flag, hidden = h.ToArray(), opensDoor = o });
             }
-            var it = new List<VillageStory.Item>();
-            foreach (var i in q.items) { Transform t; if (nodes.TryGetValue(i.node, out t)) it.Add(new VillageStory.Item { target = t.gameObject, group = i.group, after = i.after }); else Debug.LogWarning("[雾村] 模型里没有状态物件 " + i.node); }
+            foreach (var i in q.items) { Transform t; if (nodes.TryGetValue(i.node, out t)) it.Add(new VillageStory.Item { target = t.gameObject, groups = i.groups ?? new string[0], table = i.table }); else Debug.LogWarning("[雾村] 模型里没有状态物件 " + i.node); }
             // 墙眼里透的光：灰盒贴图没有深浅，补一盏小灯，跟着墙眼那组一起亮
-            if (q.eyeLight != null && q.eyeLight.range > 0f) { var go = Child(root, "墙眼的光"); go.transform.localPosition = ax.To(q.eyeLight.x, q.eyeLight.y, q.eyeLight.z); var li = go.AddComponent<Light>(); li.type = LightType.Point; li.range = q.eyeLight.range; li.intensity = .6f; Color c; if (ColorUtility.TryParseHtmlString(q.eyeLight.color, out c)) li.color = c; it.Add(new VillageStory.Item { target = go, group = "eye", after = true }); }
+            if (q.eyeLight != null && q.eyeLight.range > 0f) { var go = Child(root, "墙眼的光"); go.transform.localPosition = ax.To(q.eyeLight.x, q.eyeLight.y, q.eyeLight.z); var li = go.AddComponent<Light>(); li.type = LightType.Point; li.range = q.eyeLight.range; li.intensity = .6f; Color c; if (ColorUtility.TryParseHtmlString(q.eyeLight.color, out c)) li.color = c; it.Add(new VillageStory.Item { target = go, groups = q.eyeLight.groups, table = q.eyeLight.table }); }
             st.groups = gs.ToArray(); st.items = it.ToArray(); st.Apply();
         }
 
+        static VillageStory.Area ToArea(VillageLayout.Area q, VillageAxes ax) { if (q == null) return new VillageStory.Area(); return new VillageStory.Area { center = ax.To(q.x, 0f, q.z), side = ax.To(q.fz, 0f, -q.fx) * (q.width * .5f), fwd = ax.To(q.fx, 0f, q.fz) * (q.depth * .5f), y0 = q.y0, y1 = q.y1 }; }
         static float DensityAt(VillageFog f, Vector3 p) { float k = 1f; foreach (var z in f.zones) { var d = p - z.center; d.y = 0f; k = Mathf.Min(k, Mathf.Lerp(z.scale, 1f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(z.inner, z.outer, d.magnitude)))); } return f.baseDensity * k; }
         static VillageLayout Load() { return JsonUtility.FromJson<VillageLayout>(File.ReadAllText(Root + "/layout.json")); }
         static GameObject Child(GameObject p, string n) { var g = new GameObject(n); g.transform.SetParent(p.transform, false); return g; }
         // 多材质部件可能被导入器拆成子物体，往上找到直属 Geometry 场景节点的那一层
-        static string OwnerName(Transform t, Transform top) { for (; t != null && t != top; t = t.parent) if (t.name.StartsWith("COL_") || t.name.StartsWith("OVER_") || t.name.StartsWith("CX_") || t.name.StartsWith("ST_") || t.name.StartsWith("GATE_") || t.name == "SLIDE" || t.name == "STORY" || t.name == "UNDER" || t.name == "PASS" || t.name == "WALL" || t.name == "PATH" || t.name == "TERRAIN" || t.name == "PROP" || (t.name.Length > 5 && t.name[0] == 'H' && char.IsDigit(t.name[1]))) return t.name; return ""; }
+        static string OwnerName(Transform t, Transform top, Dictionary<string, bool> known) { for (; t != null && t != top; t = t.parent) if (known.ContainsKey(t.name)) return t.name; return ""; }
 
         // 同名材质只建一次。之后直接改 Materials/M_xxx.mat，重建灰盒不会覆盖
         static Material Mat(Material src, Dictionary<string, Material> cache)
