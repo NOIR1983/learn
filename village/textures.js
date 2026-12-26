@@ -97,7 +97,7 @@ const TEX = {};
       return [1.6 * f + id * .3, ...c];
     }],
     ['ground', 512, 5, (u, v) => { const f = fbm(u, v, 20, 101, 5), b = fbm(u, v, 5, 103); return [f, ...col([48, 40, 30], [84, 78, 54], b * .7 + f * .5 - .1, .6 + .6 * f)]; }],
-  ].map(([k, n, b, f]) => () => { TEX[k] = make(n, f, b); });
+  ].filter(q => !(typeof MATLIB !== 'undefined' && MATLIB[q[0]])).map(([k, n, b, f]) => () => { TEX[k] = make(n, f, b); });
 
   // 透明贴片
   const card = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
