@@ -3,6 +3,7 @@ const V = {};
 {
   let seed = 20431;
   const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  V.quiet = f => { const s = seed; f(); seed = s; };      // 里面怎么用 rnd 都不影响外面，村里的摆设不会错位
   const rr = (a, b) => a + (b - a) * rnd();
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   const mix = (a, b, t) => a + (b - a) * t;
@@ -464,7 +465,7 @@ const V = {};
     // [x, z, 半宽, 路面高]。back 是停车坪背后那段机耕路，拐过山脚就看不见了
     const back = sample(chain([[44, 74, 1.6, 9.6], [38.5, 71, 1.6, 9.1], [33.6, 66, 1.6, 8.4], [31, 60, 1.7, 7.7], [30.4, 56.5, 1.8, 7.5]]), { road: 'back' }, -21);
     const road = sample(chain([[30.4, 56.5, 1.8, 7.5], [33, 53.6, 1.6, 7.4], [37.6, 50, 1.45, 7.0], [39.4, 45.6, 1.4, 6.7], [39.2, 41.2, 1.45, 6.4], [36.4, 37.2, 1.8, 6.2], [31, 34.6, 1.5, 5.4], [26, 32, 1.4, 4.4], [20.8, 28.6, 1.35, 3.0], [16, 25, 1.6, 1.6], [8.6, 22.4, 1.3, .2], [2.4, 21, 1.35, -.8], [.9, 18.6, 1.2, -1.1], [.8, 16, 1.12, -1.15], [.8, 11.9, 1.4, -1.2]]), { road: 'road' });
-    const ford = sample(chain([[3.95, 2.3, .55, -1.4], [4.4, 3.1, .5, -1.95], [4.6, 3.7, .48, -2.4], [4.7, 5.4, .46, -2.42], [4.6, 7.0, .48, -2.4], [4.5, 7.7, .5, -1.95], [4.1, 8.8, .6, -1.3], [2.8, 11, .7, -1.2], [1.2, 12.4, .8, -1.17]], 1), { road: 'ford' });
+    const ford = sample(chain([[3.95, 2.3, .55, -1.4], [4.4, 3.1, .5, -1.95], [4.6, 3.7, .48, -2.4], [4.7, 5.4, .46, -2.42], [4.6, 7.0, .48, -2.4], [4.5, 7.7, .5, -1.95], [4.1, 8.8, .6, -1.3], [2.8, 11, .7, -1.2], [1.2, 12.4, .8, -1.17]], 1), { road: 'ford' }).flatMap((q, i, L) => { const n = L[i + 1]; if (!n) return [q]; const h = { ...q }; for (const k in q) if (typeof q[k] === 'number') h[k] = (q[k] + n[k]) / 2; return [q, h]; });      // 窄，中间补一点，免得两圆之间断开
     const yards = [{ id: 'park', x: 30.4, z: 56.8, r: 3.3, y: 7.5 }, { id: 'look', x: 35.9, z: 37.0, r: 3.2, y: 6.2 }, { id: 'lookN', x: 35.2, z: 34.2, r: 2.6, y: 6.2 }, { id: 'camphor', x: 16.2, z: 25.2, r: 2.2, y: 1.6 }, { id: 'bridgeS', x: .9, z: 10.4, r: 2.1, y: -1.2 }];
     const all = [...back, ...road, ...ford, ...yards.map(y => ({ ...y, yard: y.id, tx: 0, tz: -1 }))];
     const rb = new Map(), rnear = (x, z) => { const i = Math.floor(x / 4), j = Math.floor(z / 4), k = i * 1000 + j; let b = rb.get(k); if (!b) rb.set(k, b = all.filter(q => Math.hypot(q.x - i * 4 - 2, q.z - j * 4 - 2) < q.r + 7)); return b; };
@@ -512,7 +513,7 @@ const V = {};
       for (const q of A.benches) for (const o of [-.55, 0, .55]) obst.push({ x: q.x + q.nz * o, z: q.z - q.nx * o, y: q.y, r: .3, tag: 'benchCar' }); story.set(0); }
     V.roadSd = sd; V.roadY = y;
   }
-  V.leave = { x: .8, fade: 2.6, fog: 8, full: 7, turn: 8, out: (x, z) => z > 8 ? Math.max(z - 8, (Math.abs(x - .8) - 2) * 1.5) : 0 };      // 出村：到过社坛走过 fade 就收场；没到过，out 到 turn 就原地转回来
+  V.leave = { x: .8, fade: 2.6, fog: 8, full: 7, turn: 8, out: (x, z) => { if (z < 58) return 0; let m = 1e9, s = 0; for (const q of V.approach.back) { const d = Math.hypot(q.x - x, q.z - z); if (d < m) { m = d; s = q.s; } } return Math.max(0, -s - 4); }, end: P => { const c = V.approach.car.look; return story.shrine && story.now.bench === 'car' && story.now.lit && Math.hypot(P.x - c.x - c.nx * .8, P.z - c.z - c.nz * .8) < 3.6; }, stay: 2 };      // 出村：到过社坛，走到山嘴的车旁待上 stay 秒就收场；往停车坪背后走，out 到 turn 就原地转回来
   Object.assign(V, { story, onTop, homesAt, vols, doors, bars, slides, inSlide, links, under, CX, volY, underSd, underAt, inHole, floorAt, layersAt, pickLayer, frame, laneAt, isStair, rnd, rr, clamp, mix, smooth, hash, noise, H, YARDS, LANES, S, B, OVER, segs, rects, obst, rectSd, laneSd, walkSd, laneY, walkY, corners });
 
   V.metrics = () => {

@@ -108,7 +108,7 @@
   // ---------- 人 ----------
   const P = { x: 0, z: 0, y: 0, yaw: 0, pitch: 0, bob: 0, crouch: 0, spd: 0, fy: 0, eye: 1.6, dark: 0 }, keys = {}, joy = { x: 0, y: 0 };
   let auto = false, autoS = 0, started = false, last = 0, stepAcc = 0;
-  const route = ['main'].flatMap(k => LANES[k].S);
+  const AP = V.approach, route = [...AP.S.filter(q => q.z > 12.2).map(q => ({ x: q.x, z: q.z, s: q.s - AP.len })), ...LANES.main.S];      // 自动走从停车处开始，来路那段 s 为负
   { const l = route[route.length - 1]; let s = l.s; for (const z of [-73.5, -75.8, -77, -78.2]) { const p = route[route.length - 1]; s += Math.hypot(p.x, p.z - z); route.push({ x: 0, z, s }); } }
   const endS = route[route.length - 1].s, near = s => route.reduce((a, b) => Math.abs(b.s - s) < Math.abs(a.s - s) ? b : a);
   const lerpAt = s => { let i = route.findIndex(q => q.s >= s); if (i < 0) i = route.length - 1; if (!i) return route[0]; const a = route[i - 1], b = route[i], f = clamp((s - a.s) / (b.s - a.s || 1), 0, 1); return { x: mix(a.x, b.x, f), z: mix(a.z, b.z, f) }; };
@@ -140,8 +140,12 @@
     { n: '祠堂', f: inn(V.CX.G, -2.9, -1.7, V.CX.G.L, -3.6, .9, .02), t: '从后墙的小门进来，牌位在手边。大门闩在里头，一推开正对着戏台坪的条凳。' },
     { n: '社坛', f: () => ({ x: V.shrine.x - .3, z: V.shrine.z + .9, y: V.shrine.y, yaw: Math.PI + .25, pitch: -.2 }), t: '全村最高处。绳的另一头拴在坛前木桩上，回头能看见一路走上来的屋顶。' },
     { n: '墙眼', f: () => { const e = V.CX.eye, k = .33 / .31, a = C.at(e.a[0] + .33, e.a[2] + (e.a[2] - e.b[2]) * k), b = C.at(e.b[0], e.b[2]); return { x: a[0], z: a[1], y: V.floorAt(a[0], a[1], 11.7, .1) ?? 11.7, yaw: Math.atan2(a[0] - b[0], a[1] - b[1]), pitch: -.58 }; }, t: '大屋上顶层的楼梯边，墙上有个斜凿的眼，正对隔壁那张饭桌。' },
+    { n: '停车处', k: -4, f: () => ({ ...AP.spawn, pitch: .02 }), t: '机耕路只修到这儿。村子在崖那头，从这里一栋房也看不见。' },
+    { n: '山嘴', k: -3, f: () => ({ ...AP.look, yaw: Math.atan2(AP.look.x - 4, AP.look.z + 60), pitch: .02 }), t: '拐过崖鼻，全村第一次摊开在面前。灯一盏接一盏往上，最高那点是社坛。' },
+    { n: '梯田弯', k: -2, f: () => ({ x: 25, z: 31.4, yaw: Math.atan2(25 - 8, 31.4 + 50), pitch: -.04 }), t: '蓄着水的那块田把山坡倒过来给你看了一遍。' },
+    { n: '石板桥', k: -1, f: () => ({ x: .8, z: 13, yaw: 0, pitch: .04 }), t: '两跨石板，没有栏杆。上游那边一步一块的碇步，通到村脚的排水口。' },
   ];
-  const go = v => { P.x = v.x; P.z = v.z; P.yaw = v.yaw; P.pitch = v.pitch; P.y = P.fy = v.y ?? V.walkY(P.x, P.z); };
+  const HOME = VIEWS.find(v => v.n === '停车处'), go = v => { P.x = v.x; P.z = v.z; P.yaw = v.yaw; P.pitch = v.pitch; P.y = P.fy = v.y ?? V.walkY(P.x, P.z); };
   const say = t => { $('say').textContent = t; $('say').classList.toggle('on', !!t); clearTimeout(say.t); say.t = setTimeout(() => $('say').classList.remove('on'), 9000); };
   const MARGIN = .24;
   // 多层行走：同一平面位置可能有几层地面，按当前脚高选
@@ -185,6 +189,14 @@
     if (e > 0 || fell) { const y = e > 0 ? -1.9 * (e / .45) ** 2 : 0; for (const [m, t] of tagged) if (/^ropeTaut\d/.test(t)) { m.position.y = y; m.updateMatrix(); } } fell = e;
     const near = air ? 0 : smooth(6, 2.4, Math.hypot(P.x - V.shrine.x, P.z - V.shrine.z)) * smooth(-3, -1, P.fy - V.shrine.y); for (const m of mist) { m.lit += clamp((st.vis(m.tag) ? 1 : 0) - m.lit, -Math.max(0, dt) * 3.5, 1); m.o.visible = near * m.lit > .01; if (m.o.visible) { m.o.quaternion.copy(cam.quaternion); m.o.material.opacity = near * m.lit * m.a * (mode === 'night' ? .8 : 1); } }
   };
+  // 惊吓与环境：物件在 scare.js；这里管什么时候开了顶门、电视和井口的明暗、车灯、虫声
+  let dim = 0; const shade = document.createElement('div'); shade.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:1'; document.body.insertBefore(shade, document.body.children[1] || null);      // 井口被堵住：井底那点光一下没了
+  let scare = null; const wasOpen = new Set(), beams = [], scareTick = dt => { for (const d of V.doors) if (d.open && !wasOpen.has(d)) { wasOpen.add(d); if (d.id === '大屋顶门' && Math.hypot(P.x - d.px, P.z - d.pz) < 2.6) scare.opened(d); } scare.tick(dt); const hush = P.fy < 1 && Math.hypot(P.x - 13.25, P.z + 16.15) < 6 ? .9 * (1 - scare.well / .62) : 0; if (dim || hush > 0) { shade.style.opacity = dim = Math.max(0, hush); } if (wellSky) wellSky.material.color.copy(scene.background).multiplyScalar(.8 * scare.well);
+    if (ac) { const f = P.z > 9 ? 1 : mix(.0, 1, smooth(-16, 9, P.z)); bug.gain.value += ((f * (mode === 'night' ? 1.2 : .8) * (1 - .8 * smooth(0, 3, over))) - bug.gain.value) * Math.min(1, dt * .8); if ((birdT -= dt) < 0) { birdT = 2.5 + Math.random() * 6; if (P.z > 4 && !over && mode !== 'night') chirp(f); } } };
+  let bug = null, birdT = 2; const bugs = () => { bug = ac.createGain(); bug.gain.value = 0; bug.connect(audio.m); for (const [f, r, g] of [[4300, 13, .5], [5200, 19, .35], [3600, 7.3, .3]]) { const s = ac.createBufferSource(), b = ac.createBiquadFilter(), a = ac.createGain(), l = ac.createOscillator(), k = ac.createGain(); s.buffer = audio.b; s.loop = true; b.type = 'bandpass'; b.frequency.value = f; b.Q.value = 18; a.gain.value = g; l.frequency.value = r; k.gain.value = g; l.connect(k).connect(a.gain); s.connect(b).connect(a).connect(bug); s.start(0, r % 3); l.start(); } };
+  const chirp = f => { if (mute) return; const w = ac.currentTime, n = 2 + Math.random() * 4 | 0, f0 = 2300 + Math.random() * 1500, pn = ac.createStereoPanner(); pn.pan.value = Math.random() * 1.6 - .8; pn.connect(audio.m); for (let i = 0; i < n; i++) { const o = ac.createOscillator(), g = ac.createGain(), t = w + i * .17; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f0 * 1.35, t + .05); o.frequency.exponentialRampToValueAtTime(f0 * .85, t + .11); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.028 * f, t + .02); g.gain.linearRampToValueAtTime(0, t + .12); o.connect(g).connect(pn); o.start(t); o.stop(t + .14); } };
+  const mkBeams = tex => { const c = AP.car.look; for (const s of [-.52, .52]) { const o = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: tex, color: 0xffe9c4, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); o.position.set(c.x + c.nx * (AP.car.l / 2 + .12) + c.nz * s, c.y + .72, c.z + c.nz * (AP.car.l / 2 + .12) - c.nx * s); o.visible = false; scene.add(o); beams.push(o); } };
+  const beamTick = () => { const lit = V.story.now.lit && !air, c = AP.car.look; for (const o of beams) { o.visible = lit; if (!lit) continue; const D = o.position.distanceTo(cam.position), f = ((cam.position.x - o.position.x) * c.nx + (cam.position.z - o.position.z) * c.nz) / D; o.quaternion.copy(cam.quaternion); o.scale.setScalar(.22 + D * .011); o.material.opacity = smooth(-.1, .5, f); } };
   const mkMist = tex => {                                          // 巷子里的灯被屋顶挡着，把晕抬到从山顶刚好看得见的高度
     const e = [V.shrine.x - .3, V.shrine.y + 1.6, V.shrine.z + .9], roof = (x, z) => { let h = V.H(x, z); for (const b of V.B) { const dx = x - b.x, dz = z - b.z, lz = Math.abs(dx * b.nx + dz * b.nz), lx = Math.abs(dx * b.nz - dz * b.nx); if (lx < b.w / 2 + .5 && lz < b.d / 2 + .6) h = Math.max(h, b.y + b.wall + (b.pitch || .6) * b.d / 2 * Math.max(0, 1 - lz / (b.d / 2)) + .35); } return h; };
     const near = [];   // 就在脚边的几盏本来就看得见，不用另加晕
@@ -204,13 +216,13 @@
   // ---------- 出村 ----------
   let over = 0; const end = document.createElement('div'); end.style.cssText = 'position:fixed;inset:0;z-index:5;background:#000;opacity:0;pointer-events:none;display:flex;flex-direction:column;gap:28px;align-items:center;justify-content:center'; end.innerHTML = '<h1 style="opacity:0;transition:opacity 2.5s">雾中老村</h1><button hidden style="background:#8c3323;color:#fff;padding:0 26px">再走一次</button>'; document.body.append(end); const [endT, endB] = end.children;
   const drag = () => { if (!ac || mute) return; const w = ac.currentTime; for (let i = 0; i < 7; i++) { const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), t = w + 2.6 + i * .62 + Math.random() * .12, l = .42; s.buffer = audio.b; f.type = 'bandpass'; f.frequency.setValueAtTime(900 + Math.random() * 500, t); f.frequency.linearRampToValueAtTime(420, t + l); f.Q.value = 1.4; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.9 * (1 - i * .09), t + .12); g.gain.linearRampToValueAtTime(.0001, t + l); s.connect(f).connect(g).connect(audio.m); s.start(t, Math.random() * 3, l + .05); const h = ac.createBufferSource(), q = ac.createBiquadFilter(), k = ac.createGain(); h.buffer = audio.b; q.type = 'lowpass'; q.frequency.value = 230; k.gain.setValueAtTime(.7 * (1 - i * .1), t + l); k.gain.exponentialRampToValueAtTime(.001, t + l + .13); h.connect(q).connect(k).connect(audio.m); h.start(t + l, Math.random() * 3, .16); } };
-  const leaveTick = dt => {
-    if (!over && !auto && V.story.shrine && P.z > V.leave.fade && Math.abs(P.x - V.leave.x) < 1.8) { over = .001; drag(); }
+  let atCar = 0; const leaveTick = dt => {
+    atCar = !over && !auto && V.leave.end(P) ? atCar + dt : 0; if (atCar > V.leave.stay) { over = .001; drag(); }
     if (over) { over += dt; end.style.opacity = smooth(0, 4, over); if (wind && ac) wind.gain.value *= 1 - .9 * smooth(1, 4, over); if (over > 4) for (const k in keys) keys[k] = 0; if (over > 7 && endB.hidden) { document.exitPointerLock?.(); end.style.pointerEvents = 'auto'; endT.style.opacity = 1; endB.hidden = false; } return; }
     const o = V.leave.out(P.x, P.z); if (o > V.leave.turn) { const vx = Math.abs(P.x - .8) > 2 && (Math.abs(P.x - .8) - 2) * 1.5 > P.z - 8 ? Math.sign(P.x - .8) : 0, dx = P.x - P.px, dz = P.z - P.pz; if (vx ? dx * vx > 0 : dz > 0) { P.yaw += Math.PI; keys.turn = 0; } }   // 浓雾里原地掉个头：一直往前走，出来还是村口
     P.px = P.x; P.pz = P.z;
   };
-  const restart = () => { V.story.set(0); V.doors.forEach(d => d.open = false); leaves.forEach(h => h.rotation.y = 0); storyTick(99); mist.forEach(m => m.lit = 1); fell = 0; ghost.reset(); red.visible = false; ri = 0; seen = 0; redPlace(); over = 0; end.style.opacity = 0; end.style.pointerEvents = 'none'; endT.style.opacity = 0; endB.hidden = true; for (const k in keys) keys[k] = 0; joy.x = joy.y = 0; flashOn = true; setAuto(false); setAir(false); setPlan(false); setMode('dawn'); go(VIEWS[0].f()); P.crouch = P.dark = P.bob = P.speed = stepAcc = 0; P.eye = 1.6; P.px = P.x; P.pz = P.z; hot = null; clearTimeout(say.t); $('say').classList.remove('on'); endB.blur(); };
+  const restart = () => { V.story.set(0); V.doors.forEach(d => d.open = false); leaves.forEach(h => h.rotation.y = 0); storyTick(99); mist.forEach(m => m.lit = 1); fell = 0; ghost.reset(); red.visible = false; ri = 0; seen = 0; redPlace(); over = 0; end.style.opacity = 0; end.style.pointerEvents = 'none'; endT.style.opacity = 0; endB.hidden = true; for (const k in keys) keys[k] = 0; joy.x = joy.y = 0; flashOn = true; setAuto(false); setAir(false); setPlan(false); setMode('dawn'); scare.reset(); wasOpen.clear(); go(HOME.f()); atCar = 0; P.crouch = P.dark = P.bob = P.speed = stepAcc = 0; P.eye = 1.6; P.px = P.x; P.pz = P.z; hot = null; clearTimeout(say.t); $('say').classList.remove('on'); endB.blur(); };
   endB.onclick = restart;
   const storyTick = dt => { if (dt >= 0 && !air && started) V.story.tick({ x: P.x, y: P.y + P.eye, z: P.z, yaw: P.yaw, dt: Math.min(dt, .1), speed: P.speed || 0 }); topTick(dt); tagged.forEach(([m, t]) => m.visible = V.story.vis(t) && (t !== 'eyeL' || (P.x - C.x) * C.nz - (P.z - C.z) * C.nx < V.CX.eye.a[0])); const g = V.CX.E.gate, y = V.story.gate === 'up' ? g.hi : g.lo; slab.position.y += clamp(y - slab.position.y, -dt * 2.4, dt * 2.2); const L1 = V.story.gate === 'up' ? 0 : 1; lad.t += clamp(L1 - lad.t, -dt, dt); const e = smooth(0, 1, lad.t); lad.tilt.rotation.z = -lad.a * e; lad.low.position.x = lad.s * e; };
   // 朝着它、中间没墙，才算“够得着”。(x, z) 是要碰的点，far 是最后留给墙厚的距离
@@ -260,7 +272,7 @@
     const add = (x, z, a, tt) => { const r = { x, z, a, t: tt }; rec.push(r); print(r, rec.length); };
     const play = () => { st = 'play'; t = -.7; k = 0; };
     return {
-      get state() { return st; }, get rec() { return rec; }, get hush() { return hush; }, prints, reset: () => { st = 'wait'; rec = []; t = k = hush = 0; prints.clear(); }, knock: (s, w = 1) => { ear(); thud({ x: s[0], z: s[1], w, y: s[2] }, .85); },
+      get state() { return st; }, get rec() { return rec; }, get hush() { return hush; }, prints, reset: () => { st = 'wait'; rec = []; t = k = hush = 0; prints.clear(); }, ear: () => ear(), knock: (s, w = 1) => { ear(); thud({ x: s[0], z: s[1], w, y: s[2] }, .85); },
       init: () => { scene.add(prints); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(dust.p, 3)); pts = new THREE.Points(g, new THREE.PointsMaterial({ color: 0x9d9a8c, size: .02, map: (() => { const c = document.createElement('canvas'); c.width = c.height = 16; const x = c.getContext('2d'), q = x.createRadialGradient(8, 8, 0, 8, 8, 8); q.addColorStop(0, '#fff'); q.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = q; x.fillRect(0, 0, 16, 16); return new THREE.CanvasTexture(c); })(), transparent: true, opacity: .7, depthWrite: false, fog: false })); pts.frustumCulled = false; pts.visible = false; scene.add(pts); },
       step: () => { if (st === 'rec' && on()) add(P.x, P.z, Math.atan2(-(P.x - ghost.lx), -(P.z - ghost.lz)), t); if (on()) thud({ x: P.x, z: P.z, w: 0 }, .3); },
       tick: dt => {
@@ -277,13 +289,15 @@
   })();
 
   // ---------- 同比例平面 ----------
+  const land = (poly, g) => { const A = AP, c = (q, col, r) => { g.fillStyle = col; g.beginPath(); g.arc(q.x, q.z, r ?? q.r, 0, 7); g.fill(); }; poly(V.cliff.poly.filter(p => p[1] < 80), '#474c49'); for (let x = -34; x < 46; x += 1) for (let z = 8; z < 62; z += 1) { const l = V.land(x + .5, z + .5); if (l.kind === 'riser' || l.wet) { g.fillStyle = l.wet ? '#54707c' : '#3d443f'; g.fillRect(x, z, 1.05, 1.05); } }
+    g.strokeStyle = '#3f6472'; g.lineWidth = 4; g.beginPath(); for (let x = -40; x <= 46; x += 2) g.lineTo(x, V.stream.z(x)); g.stroke(); A.all.forEach(q => c(q, q.road === 'ford' ? '#a08f68' : q.road === 'bridge' ? '#c9cfc8' : '#d9c48f')); poly([[-1.2, 13.9], [2.8, 13.9], [2.8, 18.1], [-1.2, 18.1]], '#54706ecc'); const o = V.story.now.car === 'park' ? A.car.park : A.car.look, f = (a, b) => [o.x + o.nz * a + o.nx * b, o.z - o.nx * a + o.nz * b]; poly([f(-.8, -1.8), f(.8, -1.8), f(.8, 1.8), f(-.8, 1.8)], '#e4e0d4'); };
   const plan = () => {
     const c = $('plan'), w = c.clientWidth, h = c.clientHeight, d = Math.min(devicePixelRatio || 1, 2); c.width = w * d; c.height = h * d; const g = c.getContext('2d'); g.scale(d, d);
-    const side = w > h * .95, pw = side ? w / 2 : w, ph = side ? h : h / 2, k = Math.min((pw - 24) / 90, (ph - 50) / 122);
+    const side = w > h * .95, pw = side ? w / 2 : w, ph = side ? h : h / 2, k = Math.min((pw - 24) / 98, (ph - 50) / 172);
     const draw = (ox, oy, cx, cz, title, f) => { g.save(); g.translate(ox + pw / 2, oy + ph / 2 + 14); g.scale(k, k); g.translate(-cx, -cz); f(); g.restore(); g.fillStyle = '#e4e0d4'; g.font = '16px sans-serif'; g.textAlign = 'center'; g.fillText(title, ox + pw / 2, oy + 22); };
     const poly = (p, col) => { g.fillStyle = col; g.beginPath(); p.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.fill(); };
-    draw(0, 0, 0, -56, 'v7：18 栋，房子之间是空地', () => { g.strokeStyle = '#b9a67a'; V7.street.forEach((q, i) => { if (!i) return; const p = V7.street[i - 1]; g.lineWidth = q[2]; g.lineCap = 'round'; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke(); }); V7.polys.forEach(p => poly(p, '#7d8480')); });
-    draw(side ? pw : 0, side ? 0 : ph, -1, -39, `v11：红=险路，蓝=地下，黄=能进的多层屋`, () => { S.forEach(q => { g.fillStyle = q.lane && LANES[q.lane].tier === 'one' ? '#e0563c' : q.lane && LANES[q.lane].tier === 'mid' ? '#a08f68' : '#d9c48f'; g.beginPath(); g.arc(q.x, q.z, q.r, 0, 7); g.fill(); }); V.B.forEach(b => poly(V.corners(b), b.id || b.kind === 'stage' ? '#54706e' : b.infill ? '#5e6562' : '#7d8480')); V.OVER.forEach(b => poly(V.corners(b), '#c9cfc8aa')); V.vols.forEach(v => { if (v.cover) poly(V.corners(v), v.bridge ? '#e8c04a' : '#b8923a66'); }); V.under.forEach(u => { if (u.c) { g.fillStyle = '#4b8fc4'; g.beginPath(); g.arc(u.x, u.z, u.r, 0, 7); g.fill(); } else poly(V.corners(u), '#4b8fc4aa'); }); g.fillStyle = '#fff'; g.beginPath(); g.arc(P.x, P.z, .9, 0, 7); g.fill(); });
+    draw(0, 0, 0, -11, 'v7：18 栋，房子之间是空地', () => { g.strokeStyle = '#b9a67a'; V7.street.forEach((q, i) => { if (!i) return; const p = V7.street[i - 1]; g.lineWidth = q[2]; g.lineCap = 'round'; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke(); }); V7.polys.forEach(p => poly(p, '#7d8480')); });
+    draw(side ? pw : 0, side ? 0 : ph, 3, -11, `v12：红=险路，蓝=地下，黄=能进的多层屋；南边是来路`, () => { land(poly, g); S.forEach(q => { g.fillStyle = q.lane && LANES[q.lane].tier === 'one' ? '#e0563c' : q.lane && LANES[q.lane].tier === 'mid' ? '#a08f68' : '#d9c48f'; g.beginPath(); g.arc(q.x, q.z, q.r, 0, 7); g.fill(); }); V.B.forEach(b => poly(V.corners(b), b.id || b.kind === 'stage' ? '#54706e' : b.infill ? '#5e6562' : '#7d8480')); V.OVER.forEach(b => poly(V.corners(b), '#c9cfc8aa')); V.vols.forEach(v => { if (v.cover) poly(V.corners(v), v.bridge ? '#e8c04a' : '#b8923a66'); }); V.under.forEach(u => { if (u.c) { g.fillStyle = '#4b8fc4'; g.beginPath(); g.arc(u.x, u.z, u.r, 0, 7); g.fill(); } else poly(V.corners(u), '#4b8fc4aa'); }); g.fillStyle = '#fff'; g.beginPath(); g.arc(P.x, P.z, .9, 0, 7); g.fill(); });
     g.strokeStyle = g.fillStyle = '#e4e0d4'; g.lineWidth = 2; g.beginPath(); g.moveTo(16, h - 14); g.lineTo(16 + 20 * k, h - 14); g.stroke(); g.textAlign = 'left'; g.font = '13px sans-serif'; g.fillText('20 米', 16, h - 21);
   };
 
@@ -299,7 +313,7 @@
       if (auto) { autoS += dt * 1.25; if (autoS > endS + 7) { setAuto(false); say(VIEWS.find(v => v.n === '台上回望').t); } const q = lerpAt(autoS), a = lerpAt(autoS + 2.6); P.x = q.x; P.z = q.z; P.fy = V.walkY(P.x, P.z); for (const d of V.bars) if (Math.hypot(d.x - P.x, d.z - P.z) < 3 && d.big) d.open = true; const ty = autoS > endS - .4 ? Math.PI : Math.atan2(-(a.x - q.x), -(a.z - q.z)); let dy = ty - P.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); P.yaw += dy * Math.min(1, dt * 2.1); P.pitch += (.06 + .05 * Math.sin(now / 2600) - P.pitch) * dt; }
       else if (l > .05) { const s = Math.sin(P.yaw), c = Math.cos(P.yaw); move((-s * f + c * r) * v * dt, (-c * f - s * r) * v * dt); }
       const moved = Math.hypot(P.x - ox, P.z - oz); P.speed = moved / Math.max(dt, .001); P.bob += moved * 4.3; stepAcc += moved; if (stepAcc > .74) { stepAcc = 0; step(); ghost.step(); } ghost.tick(dt);
-      P.y += (P.fy - P.y) * Math.min(1, dt * 9); doorTick(dt); storyTick(dt); strandTick(dt); leaveTick(dt);
+      P.y += (P.fy - P.y) * Math.min(1, dt * 9); doorTick(dt); storyTick(dt); strandTick(dt); leaveTick(dt); scareTick(dt);
       const hr = G.headroom(P.x, P.z, P.fy), dk = G.indoor(P.x, P.y + 1.4, P.z), eye = Math.min(mix(1.6, .95, P.crouch), hr === null ? 9 : hr - .2); P.eye += (eye - P.eye) * Math.min(1, dt * 8); P.dark += ((hr !== null ? 1 : dk === null ? 0 : clamp(1.1 - dk * 1.8, 0, .6)) - P.dark) * Math.min(1, dt * (window.__snap ? 60 : 2.5)); flash.intensity = flashOn ? Math.max(MODES[mode].flash, P.dark * 15) : 0;
       cam.position.set(P.x + Math.cos(P.yaw) * Math.sin(P.bob / 2) * .012, P.y + P.eye + Math.sin(P.bob) * .022, P.z); cam.rotation.set(P.pitch + .003 * Math.sin(now / 1700), P.yaw, .004 * Math.sin(P.bob / 2) + .003 * Math.sin(now / 2300));
       // 雾是关卡工具：两处远眺变薄，屋里几乎没有，巷子里封死
@@ -307,22 +321,22 @@
       scene.fog.density += (want - scene.fog.density) * Math.min(1, dt * (window.__snap ? 60 : thick ? 4 : 1.4)); air2(ap, scene.fog.density / base);
       redTick(dt); if (ac) { wind.gain.value = (1 - .6 * ghost.hush) * (.17 + .1 * Math.sin(now / 3100) + .05 * Math.sin(now / 1130)); audio.f.frequency.value = 230 + 90 * Math.sin(now / 4700); }
     }
-    const gl = G.glow, tvf = .6 + .4 * Math.sin(now * .013) * Math.sin(now * .0071) + .25 * (Math.sin(now * .037) > .7);
+    beamTick(); const gl = G.glow, tvf = (scare ? scare.tv : 1) * ( .6 + .4 * Math.sin(now * .013) * Math.sin(now * .0071) + .25 * (Math.sin(now * .037) > .7));
     gl.forEach(g => { g.d = Math.hypot(g.p[0] - cam.position.x, g.p[1] - cam.position.y, g.p[2] - cam.position.z); g.o = g.d * (g.pr || 1) + (g.tag && !V.story.vis(g.tag) ? 99 : 0); }); const so = gl.slice().sort((a, b) => a.o - b.o), gm = MODES[air ? 'air' : mode].glow;
-    pts.forEach((p, i) => { const g = so[i]; if (!g) return; p.position.set(...g.p); p.color.set(g.c); p.distance = g.r; p.intensity = g.i * gm * 1.6 * (g.tv ? tvf * 2.4 : 1) * smooth(24, 14, g.d); });
+    pts.forEach((p, i) => { const g = so[i]; if (!g) return; p.position.set(...g.p); p.color.set(g.c); p.distance = g.r; p.intensity = g.i * gm * 1.6 * (g.tv ? tvf * 2.4 : 1) * (g.well && scare ? scare.well : 1) * smooth(24, 14, g.d); });
     shafts.forEach(m => { m.quaternion.copy(cam.quaternion); m.visible = V.story.vis(m.name); });
-    halos.forEach((h, i) => { h.quaternion.copy(cam.quaternion); h.material.opacity = (air ? .25 : mode === 'night' ? .32 : .16) * smooth(26, 9, gl[i].d) * (gl[i].tv ? tvf * .8 : 1) * (gl[i].tag && !V.story.vis(gl[i].tag) ? 0 : 1); });
+    halos.forEach((h, i) => { h.quaternion.copy(cam.quaternion); h.material.opacity = (air ? .25 : mode === 'night' ? .32 : .16) * smooth(26, 9, gl[i].d) * (gl[i].tv ? tvf * .8 : 1) * (gl[i].well && scare ? scare.well : 1) * (gl[i].tag && !V.story.vis(gl[i].tag) ? 0 : 1); });
     if (M.tv) M.tv.color.setRGB(.55 * tvf, .75 * tvf, 1.1 * tvf);
     dome.position.copy(cam.position); mirror(); renderer.setRenderTarget(rt); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.render(ps, pc);
     if (started && !document.hidden) { perf += dt; pn++; if (perf > 3) { const ms = perf / pn; if (ms > .034 && scale > .55) { scale *= .8; size(); } perf = pn = 0; } }
   };
 
   // ---------- 控件 ----------
-  const setAuto = v => { auto = v; $('auto').setAttribute('aria-pressed', v); if (v) { V.story.setGate('up'); let m = 1e9; route.forEach(q => { const d = Math.hypot(q.x - P.x, q.z - P.z); if (d < m) { m = d; autoS = q.s; } }); if (m > 3 || autoS > endS - 3) autoS = 1.5; } };
+  const setAuto = v => { auto = v; $('auto').setAttribute('aria-pressed', v); if (v) { V.story.setGate('up'); let m = 1e9; route.forEach(q => { const d = Math.hypot(q.x - P.x, q.z - P.z); if (d < m) { m = d; autoS = q.s; } }); if (m > 3 || autoS > endS - 3) autoS = route[0].s + .5; } };
   const setAir = v => { air = v; $('air').setAttribute('aria-pressed', v); red.visible = !v && red.visible; if (v) say('拖动旋转，滚轮拉远拉近。注意看屋顶：没有两栋是对齐的。'); apply(); };
   const setMode = m => { mode = m; $('mode').textContent = m === 'dawn' ? '入夜' : '回到雾晨'; apply(); };
   const setPlan = v => { $('planbox').hidden = !v; $('planb').setAttribute('aria-pressed', v); if (v) { document.exitPointerLock?.(); plan(); } };
-  $('views').innerHTML = VIEWS.map((v, i) => `<button data-i="${i}">${v.n}</button>`).join('');
+  $('views').innerHTML = VIEWS.map((v, i) => [v.k || 0, i, `<button data-i="${i}">${v.n}</button>`]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(q => q[2]).join('');
   $('views').onclick = e => { const i = e.target.dataset.i; if (i === undefined) return; setAir(false); setAuto(false); setPlan(false); go(VIEWS[i].f()); say(VIEWS[i].t); e.target.blur(); };
   $('auto').onclick = e => { setAir(false); setPlan(false); setAuto(!auto); e.currentTarget.blur(); }; $('air').onclick = e => { setPlan(false); setAuto(false); setAir(!air); e.currentTarget.blur(); }; $('mode').onclick = e => { setMode(mode === 'dawn' ? 'night' : 'dawn'); e.currentTarget.blur(); }; $('planb').onclick = () => setPlan($('planbox').hidden); $('planx').onclick = () => setPlan(false);
   $('sound').onclick = e => { mute = !mute; if (audio.m) audio.m.gain.value = mute ? 0 : .8; e.currentTarget.textContent = mute ? '开声音' : '静音'; e.currentTarget.blur(); };
@@ -346,17 +360,17 @@
     mats(); for (const k in G.geo) { const [kk, tag] = k.split('@'); if (!M[kk]) { console.warn('no material', k); continue; } const m = new THREE.Mesh(G.geo[k], M[kk]); m.matrixAutoUpdate = false; scene.add(m); if (tag) tagged.push([m, tag]); }
     const hc = document.createElement('canvas'); hc.width = hc.height = 128; const hg = hc.getContext('2d'), gr = hg.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, '#fff'); gr.addColorStop(.25, '#777'); gr.addColorStop(1, '#000'); hg.fillStyle = gr; hg.fillRect(0, 0, 128, 128); const ht = new THREE.CanvasTexture(hc);
     (G.shaft || []).forEach(g => { const m = new THREE.Mesh(new THREE.PlaneGeometry(g.w, g.h), new THREE.MeshBasicMaterial({ map: ht, color: 0xd8b468, transparent: true, opacity: .3, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); m.position.set(...g.p); m.name = g.tag; scene.add(m); shafts.push(m); });
-    G.glow.forEach(g => { const m = new THREE.Mesh(new THREE.PlaneGeometry(g.s * 2, g.s * 2), new THREE.MeshBasicMaterial({ map: ht, color: g.c, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); m.position.set(...g.p); scene.add(m); halos.push(m); }); mkMist(ht); mkStrand(ht);
+    G.glow.forEach(g => { const m = new THREE.Mesh(new THREE.PlaneGeometry(g.s * 2, g.s * 2), new THREE.MeshBasicMaterial({ map: ht, color: g.c, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); m.position.set(...g.p); scene.add(m); halos.push(m); }); mkMist(ht); mkStrand(ht); mkBeams(ht);
     // 井口天光：地下唯一能看见天的地方
     wellSky = new THREE.Mesh(new THREE.CircleGeometry(.5, 32), new THREE.MeshBasicMaterial({ fog: false })); wellSky.rotation.x = Math.PI / 2; wellSky.position.set(13.25, 2.62, -16.15); scene.add(wellSky);
-    mkDoors(); mkSlab(); storyTick(-1); ghost.init(); redMesh(); redPlace(); apply(); size(); go(VIEWS[0].f()); cam.position.set(P.x, P.y + 1.6, P.z); cam.rotation.set(P.pitch, P.yaw, 0);
-    V.story.set(0); storyTick(99);   // 后加进来的障碍也按开局状态收好
+    mkDoors(); mkSlab(); storyTick(-1); ghost.init(); redMesh(); redPlace(); apply(); size(); go(HOME.f()); cam.position.set(P.x, P.y + 1.6, P.z); cam.rotation.set(P.pitch, P.yaw, 0);
+    scare = G.scare({ P, M, scene, audio: () => ({ ac, b: audio.b, m: audio.m }), muted: () => mute, ear: ghost.ear }); V.story.set(0); storyTick(99);   // 后加进来的障碍也按开局状态收好
     const m = V.metrics(); window.__m = m; const T = [['建筑覆盖率', '38%', Math.round(m.cover * 100) + '%'], ['街上视距（中位）', '16.8 米', m.sight.toFixed(1) + ' 米'], ['每处最远能看到（中位）', '60 米以上', Math.round(m.far) + ' 米'], ['主巷净宽', '5.6 米', m.wideW[0].toFixed(1) + '～' + m.wideW[2].toFixed(1) + ' 米'], ['只容一人的险路', '无', Math.round(m.one) + ' 米，宽 ' + m.oneW[0].toFixed(1) + '～' + m.oneW[1].toFixed(1) + ' 米'], ['村口到戏台抬升', '4.2 米', m.rise.toFixed(1) + ' 米'], ['能走的最低处到最高处', '4.2 米', (V.stage.eye - 1.6 - Math.min(...V.under.map(u => u.y0)) ).toFixed(1) + ' 米'], ['单向捷径门', '0', V.doors.filter(d => d.side).length + ' 处，另有一口能下的井和一块跳落活板']];
-    $('nums').innerHTML = '<tr><th></th><th>v7</th><th>v11</th></tr>' + T.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+    $('nums').innerHTML = '<tr><th></th><th>v7</th><th>v12</th></tr>' + T.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
     requestAnimationFrame(frame); $('bar').hidden = true; $('go').hidden = false; $('msg').textContent = touch ? '左手拖动走路，右手拖动看。' : 'WASD 走，鼠标看，Shift 快走，C 蹲下，E 开门或下井。'; window.__ready = 1;
   };
-  const start = a => { if (started) return; started = true; document.body.classList.add('in'); audio(); if (a) setAuto(true); say(VIEWS[0].t); };
+  const start = a => { if (started) return; started = true; document.body.classList.add('in'); audio(); if (ac && !bug) bugs(); if (a) setAuto(true); say(HOME.t); };
   $('walk').onclick = () => start(false); $('tour').onclick = () => start(true);
   let i = 0; const next = () => { if (i >= tasks.length) return finish(); $('msg').textContent = tasks[i][0] + '……'; $('fill').style.width = i / tasks.length * 100 + '%'; setTimeout(() => { tasks[i++][1](); next(); }, 16); }; next();
-  window.__dbg = { slab, restart, mist, strand, leaveTick, storyTick, get over() { return over; }, end, story: (k, g) => { V.story.set(k, g); storyTick(99); }, SPOTS, P, go, VIEWS, setMode, setAir, start, cam, at, setAuto, G, footAt, use, findHot, move, renderer, setPlan, red, scene, M, hemi, key, ghost };
+  window.__dbg = { get scare() { return scare; }, scareTick, beams, beamTick, HOME, slab, restart, mist, strand, leaveTick, storyTick, get over() { return over; }, end, story: (k, g) => { V.story.set(k, g); storyTick(99); }, SPOTS, P, go, VIEWS, setMode, setAir, start, cam, at, setAuto, G, footAt, use, findHot, move, renderer, setPlan, red, scene, M, hemi, key, ghost };
 }

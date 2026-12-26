@@ -303,8 +303,9 @@
   // 挖地基、堆出排水口上方的土坡
   G.dig = (x, z, y) => {
     for (const [F, x0, x1, z0, z1, h] of [[CX.A, -5.5, 5.5, -5.9, 5.9, CX.A.L0], [CX.C, -5, 5, -7.5, 7.5, CX.C.L0], [CX.G, -CX.G.W, CX.G.W, -CX.G.D, CX.G.D, CX.G.L]]) { const dx = x - F.x, dz = z - F.z, lx = dx * F.nz - dz * F.nx, lz = dx * F.nx + dz * F.nz; if (lx > x0 - 2.1 && lx < x1 + 2.1 && lz > z0 - 2.1 && lz < z1 + 2.1) y = Math.min(y, h - .35); }
-    if (z > .9) { for (const q of CX.bank) { const d = Math.hypot(x - q.x, z - q.z); if (d < 1.9) y = Math.min(y, q.y - .06 + Math.max(0, d - .8) * .9); } }
+    if (z > .9) { for (const q of CX.bank) { const d = Math.hypot(x - q.x, z - q.z); if (d < 1.2) y = Math.min(y, q.y - .1 + Math.max(0, d - .8) * .9); } }
     else if (z > -9) { const s = underSd(x, z); if (s < 2.2) y = Math.max(y, underAt(x, z) + 1.95 - Math.max(0, s - 1.5) * .6); }
+    if (z > .4 && z < 13) { const A = V.approach, s = A.sd(x, z); if (s < 1.1 && V.land(x, z).kind !== 'bed') y = Math.min(y, A.y(x, z) - .2 + .25 * Math.max(0, s - .3)); }
     if (z < -80) { const h = CX.H, s = rectSd({ ...h, w: 4, d: 4 }, x, z); if (s < .9) y = Math.min(y, h.L - .3); for (const q of LANES.altar.S) if (Math.hypot(q.x - x, q.z - z) < q.r + 1.1) y = Math.min(y, q.y - .35); }
     return y;
   };
@@ -319,4 +320,26 @@
   // 主巷伸到溪边那截改成了桥。铺路照旧按原来的高度铺一遍（随机数一个不差，村里的摆设不动），再把桥那段的面片拿掉
   { const f = G.steps[0][1]; G.steps[0][1] = () => { const K = G.kit.K, n0 = {}; for (const k in K) n0[k] = K[k].i.length; const y = V.oldSouth.map(([q]) => q.y); V.oldSouth.forEach(([q, o]) => q.y = o); f(); V.oldSouth.forEach(([q], i) => q.y = y[i]);
     for (const k in K) { const b = K[k], a = n0[k] || 0, t = b.i.splice(a, b.i.length - a); for (let i = 0; i < t.length; i += 3) if (Math.min(b.p[t[i] * 3 + 2], b.p[t[i + 1] * 3 + 2], b.p[t[i + 2] * 3 + 2]) < .45) b.i.push(t[i], t[i + 1], t[i + 2]); } }; }
+  // ---------- 桥、桥台、碇步、岸路、车头前的条凳 ----------（只用坐标散列，不动 rnd）
+  { const d0 = G.depth; G.depth = () => { d0(); V.quiet(south); G.owner = 'PASS'; };
+    const h = V.hash, south = () => {
+      const A = V.approach, Br = A.bridge, st = V.stream, D = Br.deck.slice().sort((a, b) => b.z - a.z), cx = z => { let j = D.findIndex(q => q.z <= z); if (j < 0) j = D.length - 1; const b = D[j], a = D[Math.max(0, j - 1)]; return a.z === b.z ? a.x : mix(a.x, b.x, clamp((a.z - z) / (a.z - b.z), 0, 1)); }, y = Br.at, w = Br.w / 2 + .12, gray = k => [k, k, k * .97]; G.owner = 'LAND_BRIDGE';
+      // 两跨石板，各四块并排；边石只高 15 厘米
+      for (const [a, b] of [[Br.z0 - .25, Br.pier], [Br.pier, Br.z1 + .3]]) for (let i = 0; i < 4; i++) { const m = (a + b) / 2, l = b - a - .03, x = (i - 1.5) * w / 2, k = .82 + .22 * h(i, a), sl = (y(b) - y(a)) / (b - a), sk = (cx(b) - cx(a)) / (b - a), dy = .012 * (h(i, a + 3) - .5); box('pave', x, -.15 + dy, 0, w / 2 - .025, .3, l, gray(k), (X, Y, Z) => [cx(m) + X + sk * Z, y(m) + Y + sl * Z, m + Z], .4); }
+      for (const s of [-1, 1]) for (let z = .75, i = 0; z < Br.z1 + .3; i++) { const l = .95 + .3 * h(i, s), e = Math.min(z + l, Br.z1 + .3), m = (z + e) / 2, o = m < Br.z0 ? 1.42 : w - .09; if (s > 0 && m > 1.6 && m < 3.05) { z = e; continue; } box('stone', cx(m) + s * o, y(m) + .06, m, .18, .2, e - z - .03, gray(.85 + .2 * h(i, 5 + s)), undefined, .5); z = e; }
+      // 分水墩：迎水那头（西边）砌成尖的
+      { const x = cx(Br.pier), z = Br.pier, b = st.bed(x) - .3, t = y(z) - .3, P = [[-2.15, 0], [-1.45, .42], [1.5, .42], [1.5, -.42], [-1.45, -.42]], n = P.length; surf('stone', n, 3, (u, v) => { const p = P[Math.round(u * n) % n], k = 1.08 - .08 * v; return [x + p[0] * k, mix(b, t, v), z + p[1] * k]; }, (u, v) => [u * 3.4, v * 1.1], gray(.8)); quad('pave', [x - 1.45, t, z + .42], [x + 1.5, t, z + .42], [x + 1.5, t, z - .42], [x - 1.45, t, z - .42], gray(.8)); quad('pave', [x - 2.15, t, z], [x - 1.45, t, z + .42], [x - 1.45, t, z - .42], [x - 2.15, t, z], gray(.8)); box('stone', x, t - .06, z, 3.2, .14, 1.02, gray(.9), undefined, .5); }
+      // 南北桥台：北台宽出一截，让岸路从东侧接上来
+      { const n0 = .45, n1 = Br.z0, m = (n0 + n1) / 2, x = cx(m), b = st.bed(x) - .3; box('stone', x, (b + y(m)) / 2 - .16, m, 2.9, y(m) - b - .2, n1 - n0, gray(.85), undefined, .45); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const z = n0 + (j + .5) * (n1 - n0) / 4, X = cx(z) - 1.45 + (i + .5) * .73, k = .78 + .3 * h(i, j + 40); box('pave', X, y(z) - .05, z, .715, .12, (n1 - n0) / 4 - .015, gray(k), undefined, .4); }
+        const z = Br.z1 + .55, X = cx(z), b2 = st.bed(X) - .2; box('stone', X, (b2 + y(z)) / 2 - .13, z, 3.0, y(z) - b2 - .16, 1.3, gray(.85), undefined, .45); for (const s of [-1, 1]) box('stone', X + s * 2.0, (b2 - 1.0) / 2 - .35, z + .35, 1.3, -1.0 - b2 - .3, .7, gray(.78), (a, c, e) => [a, c - .25 * Math.abs(a - X - s * 1.4), e + .35 * Math.abs(a - X - s * 1.4)], .45); for (let i = 0; i < 4; i++) for (let j = 0; j < 7; j++) { const q = Br.z1 + .3 + (j + .5) * .52, k = .75 + .3 * h(i, j + 60); box('pave', cx(q) - 1.3 + (i + .5) * .65, y(q) - .06 + .015 * h(j, i), q, .63, .12, .5, gray(k), undefined, .4); } }
+      // 碇步：两头是石级，中间一步一块，缝里走水
+      { const F = A.ford; let s = .1, i = 0; const L = F[F.length - 1].s, at = q => { let j = F.findIndex(p => p.s >= q); if (j < 0) j = F.length - 1; const b = F[j], a = F[Math.max(0, j - 1)], f = b.s > a.s ? (q - a.s) / (b.s - a.s) : 0, o = {}; for (const k of ['x', 'z', 'r', 'y', 'tx', 'tz']) o[k] = mix(a[k], b[k], clamp(f, 0, 1)); return o; };
+        while (s < L - .2) { const q = at(s + .25), a = at(s), b = at(s + .5), wet = V.land(q.x, q.z).kind === 'bed' || q.y < -2.2, run = wet ? .52 : Math.abs(b.y - a.y) > .12 ? .3 : .55, m = at(s + run / 2), l = Math.hypot(m.tx, m.tz) || 1, tx = m.tx / l, tz = m.tz / l, k = .8 + .3 * h(i, 71), W = m.r * 2 + (wet ? .02 : .12), bot = wet ? st.bed(m.x) - .2 : m.y - .5, tw = .1 * (h(i, 72) - .5); box('stone', 0, (m.y + bot) / 2, 0, W, m.y - bot, run - (wet ? .09 : .02), gray(k), (X, Y, Z) => { const o = X, f = Z + X * tw; return [m.x - tz * o + tx * f, Y + .012 * (h(i, 73) - .5), m.z + tx * o + tz * f]; }, .5); s += run; i++; } }
+      // 岸路外沿护石
+      { const B = CX.bank; for (let i = 0; i < B.length; i += 2) { const q = B[i], n = B[Math.min(i + 1, B.length - 1)], p = B[Math.max(0, i - 1)], l = Math.hypot(n.x - p.x, n.z - p.z) || 1, tx = (n.x - p.x) / l, tz = (n.z - p.z) / l; box('stone', 0, q.y - 1.0, 0, 1.5, 2.0, .62, gray(.78 + .15 * h(i, 81)), (X, Y, Z) => [q.x - tz * X + tx * Z, Y, q.z + tx * X + tz * Z], .5); } }
+      // 车头前那对条凳
+      G.owner = 'STORY'; G.tag = 'benchCar'; for (const q of A.benches) { const f = (x, Y, z) => [q.x + q.nz * x + q.nx * z, q.y + Y, q.z - q.nx * x + q.nz * z]; box('wood', 0, .46, 0, 1.7, .06, .27, [.8, .66, .54], f); for (const s of [-.7, .7]) box('wood', s, .22, 0, .07, .46, .22, [.55, .45, .38], f); } G.tag = 0;
+      // 车灯：两团光晕由 main.js 画，这里只登记照到条凳上的光
+      const c = A.car.look; G.glow.push({ p: [c.x + c.nx * 2.7, c.y + .8, c.z + c.nz * 2.7], c: 0xffe2b0, i: 5, r: 9, s: .01, pr: .5, tag: 'carLit' }, { p: [c.x + c.nx * 5.6, c.y + .7, c.z + c.nz * 5.6], c: 0xffe2b0, i: 3, r: 8, s: .01, pr: .6, tag: 'carLit' });
+    }; }
 }
