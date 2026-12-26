@@ -92,7 +92,7 @@
   const flash = new THREE.SpotLight(0xc8d0cc, 0, 7, .75, 1, 1.25); flash.position.set(.22, -.2, .1); const ft = new THREE.Object3D(); ft.position.set(0, -1.4, -2.5); cam.add(flash, ft); flash.target = ft;
   const pts = []; for (let i = 0; i < 3; i++) { const p = new THREE.PointLight(0, 0, 8, 1.6); scene.add(p); pts.push(p); }
   // 全图只有这几个灯光系数，谁也不许逐处调：room 屋里的灯火，sky 窗洞天光，dark 暗处随身微光，torch 近夜随身光
-  const LT = { room: 7, sky: 2, dark: 16, torch: 10 };
+  const LT = { room: 7, sky: 2, dark: 16, torch: 9 };
   const halos = [], shafts = [];
 
   // ---------- 后期 ----------
