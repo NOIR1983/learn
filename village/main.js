@@ -12,11 +12,14 @@
   const BACK = `uniform sampler2D uRidge; uniform float uMt;
     vec4 behind(vec3 cp, vec3 d, vec3 fc){ float up = clamp(d.y, -1., 1.); vec3 c = fc * (.92 + .36*up); float cover = 0.; float hl = max(length(d.xz), 1e-3); vec2 h = d.xz / hl, o = cp.xz - vec2(${V.RING[0].toFixed(1)}, ${V.RING[1].toFixed(1)}); float b = dot(o, h), oo = dot(o, o);
       for (int i = 2; i >= 0; i--) { float R = i == 0 ? ${V.RING[2].toFixed(1)} : i == 1 ? ${V.RING[3].toFixed(1)} : ${V.RING[4].toFixed(1)}, D = b*b - oo + R*R; if (D < 0.) continue; float t = -b + sqrt(D); if (t < 0.) continue; vec2 p = o + h*t; float y = cp.y + d.y / hl * t; vec4 q = texture2D(uRidge, vec2(atan(p.x, p.y) / 6.2831853 + .5, .5)); float top = i == 0 ? q.x : i == 1 ? q.y : q.z, sp = i == 0 ? 22. : i == 1 ? 46. : 120., y0 = i == 0 ? q.w : i == 1 ? 8. : 24., ed = i == 0 ? .5 : i == 1 ? 1. : 2.2;
-        float e = smoothstep(top + ed, top - ed, y), f = smoothstep(y0, y0 + sp, y) * e, k = i == 0 ? .64 : i == 1 ? .80 : .92; k = mix(1., k, uMt); vec3 lc = fc * k * mix(vec3(1.), i == 0 ? vec3(.95, 1.02, .97) : vec3(.97, 1.0, 1.03), uMt); c = mix(c, lc, f); cover = max(cover * (1. - e), f); }
+        float e = smoothstep(top + ed, top - ed, y), f = smoothstep(y0, y0 + sp, y) * e, k = i == 0 ? .42 : i == 1 ? .56 : .72; k = mix(1., k, uMt); vec3 lc = fc * k * mix(vec3(1.), i == 0 ? vec3(.95, 1.02, .97) : vec3(.97, 1.0, 1.03), uMt); c = mix(c, lc, f); cover = max(cover * (1. - e), f); }
       return vec4(c, cover); }`;
   THREE.ShaderChunk.fog_pars_vertex = 'attribute vec2 aE; varying vec2 vE; varying vec3 vFW;';
   THREE.ShaderChunk.fog_vertex = 'vE = aE; vFW = (inverse(viewMatrix) * mvPosition).xyz;';
-  THREE.ShaderChunk.fog_pars_fragment = BACK + `uniform vec3 fogColor; uniform float fogDensity; uniform float uT; uniform float uFogK; varying vec3 vFW; varying vec2 vE;
+  THREE.ShaderChunk.fog_pars_fragment = `#ifndef MTK
+    #define MTK 1.
+    #endif
+` + BACK + `uniform vec3 fogColor; uniform float fogDensity; uniform float uT; uniform float uFogK; varying vec3 vFW; varying vec2 vE;
     float fh(vec3 p){ return fract(sin(dot(p, vec3(17.1,113.5,71.7)))*43758.5); }
     float fn(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(fh(i),fh(i+vec3(1,0,0)),f.x),mix(fh(i+vec3(0,1,0)),fh(i+vec3(1,1,0)),f.x),f.y),mix(mix(fh(i+vec3(0,0,1)),fh(i+vec3(1,0,1)),f.x),mix(fh(i+vec3(0,1,1)),fh(i+vec3(1,1,1)),f.x),f.y),f.z); }`;
   THREE.ShaderChunk.fog_fragment = `vec3 fr = vFW - cameraPosition; float fd = length(fr); vec3 fm = cameraPosition + fr * .62;
@@ -27,14 +30,14 @@
     float fa = 1. - exp(-pow(fd * fd / (fd + 4.) * fogDensity * k, 1.35) * mix(1., .45 + 1.15*fnz, uFogK));
     fa = max(fa, ring);
     if (vE.x > 1.5) fa *= vE.x > 3.5 ? 1. : vE.x > 2.5 ? 0. : mix(1., 0., 1. - smoothstep(16., 42., fd));   // 灯点比别的晚一点没进雾里，亮瓦不吃雾
-    if (vE.x > 3.5) gl_FragColor.rgb = bd.rgb * mix(vec3(1.), gl_FragColor.rgb * 2., bd.a * uMt);   // 山不吃距离雾，只在自己那层的颜色上压一点起伏
+    if (vE.x > 3.5) gl_FragColor.rgb = bd.rgb * mix(vec3(1.), gl_FragColor.rgb * MTK, bd.a * uMt * .6);   // 山不吃距离雾，只在自己那层的颜色上压一点起伏
     else gl_FragColor.rgb = mix(gl_FragColor.rgb, bd.rgb * mix(1., .5, inn * (1. - far)), fa);`;
   THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= 1. - clamp(vE.y, 0., 1.);').replace('getPointLightInfo( pointLight, geometryPosition, directLight );', 'getPointLightInfo( pointLight, geometryPosition, directLight ); directLight.color *= 1. + 3. * clamp(vE.x, 0., 1.);');
   scene.fog = new THREE.FogExp2(0x8b9592, .06);
   const M = {}, std = (k, o) => { const m = new THREE[o.basic ? 'MeshBasicMaterial' : o.matte ? 'MeshLambertMaterial' : 'MeshStandardMaterial']({ vertexColors: true, ...(o.basic || o.matte ? {} : { roughness: .93, metalness: 0 }), ...Object.fromEntries(Object.entries(o).filter(e => e[0] !== 'basic' && e[0] !== 'matte')) }); m.onBeforeCompile = s => { Object.assign(s.uniforms, U); }; return M[k] = m; };
   const mats = () => {
     const t = (k, o = {}) => std(k, { map: TEX[k].map, normalMap: TEX[k].normalMap, ...o });
-    const soft = { matte: 1, normalScale: new THREE.Vector2(.55, .55) }; t('earth', soft); t('plaster', soft); t('brick', soft); t('stone', { roughness: .8 }); t('cobble', { roughness: .6 }); t('pave', { roughness: .5, normalScale: new THREE.Vector2(.8, .8) }); t('wood', { matte: 1 }); t('tile', { roughness: .72 }); t('ground', { matte: 1 }); t('crag', { matte: 1, normalScale: new THREE.Vector2(.8, .8) }); t('field', { matte: 1 }); t('gravel', { matte: 1 }); TEX.canopy.map.colorSpace = THREE.NoColorSpace; std('mount', { basic: 1, map: TEX.canopy.map }); U.uRidge.value = V.ridgeTex(); M.mirror = M.mirror || mirrorMat();
+    const soft = { matte: 1, normalScale: new THREE.Vector2(.55, .55) }; t('earth', soft); t('plaster', soft); t('brick', soft); t('stone', { roughness: .8 }); t('cobble', { roughness: .6 }); t('pave', { roughness: .5, normalScale: new THREE.Vector2(.8, .8) }); t('wood', { matte: 1 }); t('tile', { roughness: .72 }); t('ground', { matte: 1 }); t('crag', { matte: 1, normalScale: new THREE.Vector2(.8, .8) }); t('field', { matte: 1 }); t('gravel', { matte: 1 }); TEX.canopy.map.colorSpace = THREE.NoColorSpace; std('mount', { basic: 1, map: TEX.canopy.map }); { const d = TEX.canopy.map.image.getContext('2d').getImageData(0, 0, 512, 512).data; let a = 0; for (let i = 0; i < d.length; i += 4) a += d[i]; M.mount.defines = { MTK: (2 / (a / 262144 / 255)).toFixed(3) }; } U.uRidge.value = V.ridgeTex(); M.mirror = M.mirror || mirrorMat();
     std('bark', { map: TEX.wood.map, normalMap: TEX.wood.normalMap, matte: 1 }); std('prop', { roughness: .55 }); std('cloth', { matte: 1, side: THREE.DoubleSide }); std('dark', { color: 0x040504, roughness: 1 });
     for (const k of ['grass', 'vine', 'bamboo', 'leaf']) std(k, { matte: 1, map: TEX[k], alphaTest: .4, side: THREE.DoubleSide });
     std('paper', { map: TEX.text, transparent: true, alphaTest: .05, polygonOffset: true, polygonOffsetFactor: -2 });
