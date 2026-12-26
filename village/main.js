@@ -78,7 +78,7 @@
         float fr = mix(.42, .96, pow(1. - abs(d.y), 3.)); c = mix(fc * vec3(.16,.15,.12), c, fr * (1. - .6 * mud)); float fa = 1. - exp(-pow(fd * fd / (fd + 4.) * den, 1.35)); gl_FragColor = vec4(mix(c, behind(cameraPosition, d, fc).rgb, fa), 1.); }` });
   const mirror = () => {
     const pd = V.fields && V.fields.pond; if (!pd || !M.mirror) return; M.mirror.uniforms.den.value = scene.fog.density; if (LOW || air) return;
-    const d = pd.sd(P.x, P.z); if (P.z < 11 || d > 24 || (++MR.n & 1 && !window.__snap)) return; const y = pd.y - .04, c = MR.cam, p = cam.position; if (p.y < y + .2) return;
+    const d = pd.sd(P.x, P.z); if (P.z < 11 || d > 24 || (++MR.n & (MATS.tier === 'low' ? 3 : 1) && !window.__snap)) return; const y = pd.y - .04, c = MR.cam, p = cam.position; if (p.y < y + .2) return;
     c.position.set(p.x, 2 * y - p.y, p.z); const f = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion), up = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion); f.y *= -1; up.y *= -1; up.negate(); c.up.copy(up).negate(); c.lookAt(c.position.x + f.x, c.position.y + f.y, c.position.z + f.z);
     c.fov = cam.fov; c.aspect = cam.aspect; c.near = .1; c.far = 900; c.updateProjectionMatrix(); c.updateMatrixWorld();
     MR.mat.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);
@@ -394,7 +394,7 @@
   // ---------- 画质三档 ----------
   // 自动：连着三秒跑不到 30 帧就降一档，降到低还不够再缩分辨率。手动选过就不再自动换档
   const QN = { high: '高', mid: '中', low: '低' }, QS = ['high', 'mid', 'low']; let qAuto = true, qHold = 0;
-  const quality = (q, auto) => { qAuto = !!auto; MATS.tier = q; scale = 1; POST.tier(q); const sw = new Map(); for (const k in MATLIB) if (MATS.has(k) && M[k]) { const m = MATS.make(k, U); sw.set(M[k], m); M[k] = m; } for (const [k, o] of [['prop'], ['cloth', { side: THREE.DoubleSide }]]) { const m = MATS.plain(k, U, o); sw.set(M[k], m); M[k] = m; } M.rock = M.stone; scene.traverse(o => { const m = sw.get(o.material); if (m) o.material = m; }); sw.forEach((_, m) => m.dispose()); size(); perf = pn = 0; qHold = performance.now() + 2500; $('qual').textContent = '画质：' + QN[q] + (auto ? '（自动）' : ''); };
+  const quality = (q, auto) => { qAuto = !!auto; MATS.tier = q; MATS.aniso(q === 'low' ? 2 : q === 'mid' ? 4 : 8); scale = 1; POST.tier(q); const sw = new Map(); for (const k in MATLIB) if (MATS.has(k) && M[k]) { const m = MATS.make(k, U); sw.set(M[k], m); M[k] = m; } for (const [k, o] of [['prop'], ['cloth', { side: THREE.DoubleSide }]]) { const m = MATS.plain(k, U, o); sw.set(M[k], m); M[k] = m; } M.rock = M.stone; scene.traverse(o => { const m = sw.get(o.material); if (m) o.material = m; }); sw.forEach((_, m) => m.dispose()); size(); perf = pn = 0; qHold = performance.now() + 2500; $('qual').textContent = '画质：' + QN[q] + (auto ? '（自动）' : ''); };
   const stepDown = () => { const i = QS.indexOf(MATS.tier); if (i > 1) return false; quality(QS[i + 1], true); return true; };
 
   // ---------- 循环 ----------
