@@ -414,7 +414,7 @@ const G = {};
         if (['dark', 'lit', 'water', 'mirror', 'paper'].includes(kk)) for (let i = 0; i < N; i++) { const x = b.p[i * 3], y = b.p[i * 3 + 1], z = b.p[i * 3 + 2]; e2[i * 2] = /@lamp/.test(k) ? 2 : /@roof/.test(k) ? 3 : G.inside(x, y + .1, z); e2[i * 2 + 1] = Math.max(e2[i * 2], kk === 'dark' ? 1 : G.sun(x, y + .3, z)); }
         if (kk === 'mount') for (let i = 0; i < N; i++) e2[i * 2] = 4;   // 山：雾里另算
         if (!['bamboo', 'leaf', 'lit', 'tv', 'dark', 'water', 'mirror', 'paper', 'gap', 'mount'].includes(kk)) {
-          const memo = new Map(), ms = new Map();
+          const memo = new Map(), ms = new Map(), mi = new Map(), small = ['prop', 'cloth', 'bark'].includes(kk), indoor = (x, y, z) => { if (!small) return G.indoor(x, y, z); const k = `${Math.round(x / .12)},${Math.round(y / .12)},${Math.round(z / .12)}`; let q = mi.get(k); if (q === undefined) mi.set(k, q = G.indoor(x, y, z)); return q; };   // 小物件顶点密，同一小格共用一次亮度
           for (let i = 0; i < N; i++) {
             const x = b.p[i * 3], y = b.p[i * 3 + 1], z = b.p[i * 3 + 2]; let n = [nn[i * 3], nn[i * 3 + 1], nn[i * 3 + 2]], a;
             if (/@(lamp|roof)/.test(k)) { e2[i * 2] = k.includes('@lamp') ? 2 : 3; e2[i * 2 + 1] = 1; continue; }   // 灯点吃一点雾，亮瓦不吃雾
@@ -427,7 +427,7 @@ const G = {};
             // 顶点第二通道：[室内程度, 照不到斜光的程度]。室内程度管雾，见 main.js
             const inn = kk === 'tile' ? 0 : flat ? G.inside(x, y, z) : G.inside(x + n[0] * .55, y + n[1] * .25, z + n[2] * .55); e2[i * 2] = inn;
             if (!flat && n[0] * sd0[0][0] + n[1] * sd0[0][1] + n[2] * sd0[0][2] < 0) e2[i * 2 + 1] = 1; else if (big) { const key = `${Math.round(x / .5)},${Math.round(y / .5)},${Math.round(z / .5)}`; let v = ms.get(key); if (v === undefined) ms.set(key, v = G.sun(x, y + .3, z)); e2[i * 2 + 1] = v; } else if (Math.abs(x) < 50 && z < 66 && z > -92) e2[i * 2 + 1] = G.sun(x + n[0] * .35, y + n[1] * .2, z + n[2] * .35);
-            if (kk !== 'tile') { const q = G.indoor(x, y, z); if (q !== null) a = q; if (inn > 0) { const h = G.hall(x, y, z); if (h !== null) a = Math.max(h, q === null ? 0 : q); e2[i * 2 + 1] = Math.max(e2[i * 2 + 1], inn); } } c[i * 3] *= a; c[i * 3 + 1] *= a; c[i * 3 + 2] *= a;
+            if (kk !== 'tile') { const q = indoor(x, y, z); if (q !== null) a = q; if (inn > 0) { const h = G.hall(x, y, z); if (h !== null) a = Math.max(h, q === null ? 0 : q); e2[i * 2 + 1] = Math.max(e2[i * 2 + 1], inn); } } c[i * 3] *= a; c[i * 3 + 1] *= a; c[i * 3 + 2] *= a;
           }
         }
         geo.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); geo.setAttribute('aE', new THREE.BufferAttribute(e2, 2)); G.geo = G.geo || {}; G.geo[k] = geo; b.p = b.u = b.c = b.i = null;
