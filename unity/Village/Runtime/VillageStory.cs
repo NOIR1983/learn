@@ -31,10 +31,10 @@ namespace WuCun
         public Item[] items = new Item[0]; public Group[] groups = new Group[0];
         public bool topOpened, staged, shrined; public List<string> seen = new List<string>();
 
-        [Header("山顶与出村")] public Vector3 village; public float watch = 2.5f; public string[] order = new string[0]; public Area leave = new Area(); public float stay = 2f;
+        [Header("山顶与出村")] public Vector3 village; public float watch = 1.5f, idle = 10f; public string[] order = new string[0]; public Area leave = new Area(); public float stay = 2f;
         [Tooltip("停车坪背后那段路，从坪边往外排；没到过社坛走出 turnAt 米就原地掉头")] public Vector3[] turnBack = new Vector3[0]; public float turnAt = 8f;
         [Tooltip("可空：绳桩一响、黑里绳拖过石阶")] public AudioSource ropeKnock, ropeDrag;
-        bool letGo; float watched, since, dark, atCar, gone; Vector3 last;
+        bool letGo; float watched, idled, since, dark, atCar, gone; Vector3 last;
 
         void Start() { Apply(); }
 
@@ -61,7 +61,7 @@ namespace WuCun
             if (up && !letGo)
             {
                 var to = village - p; to.y = 0f; var f = transform.InverseTransformDirection(eye.transform.forward); f.y = 0f;
-                watched = speed < .25f && Vector3.Dot(f.normalized, to.normalized) > .72f ? watched + Time.deltaTime : 0f; if (watched > watch) { letGo = true; since = 0f; if (ropeKnock != null) ropeKnock.Play(); }
+                var seesVillage = speed < .25f && Vector3.Dot(f.normalized, to.normalized) > .72f; idled += Time.deltaTime; if (seesVillage) watched += Time.deltaTime; if (watched > watch || idled > idle && seesVillage) { letGo = true; since = 0f; if (ropeKnock != null) ropeKnock.Play(); }
             }
             if (!letGo) return false; since += Time.deltaTime;
             foreach (var g in groups)
@@ -131,7 +131,7 @@ namespace WuCun
         /// 0 初始，1 开过顶门，2 上过戏台，3 到过社坛（绳松）。2、3 算四处屋子都进过
         public void Set(int state)
         {
-            letGo = false; watched = since = dark = atCar = gone = 0f; topOpened = state > 0; staged = state > 1; shrined = state > 2; if (topDoor != null) topDoor.open = topOpened; seen.Clear(); if (state > 1) foreach (var r in rooms) seen.Add(r.name);
+            letGo = false; watched = idled = since = dark = atCar = gone = 0f; topOpened = state > 0; staged = state > 1; shrined = state > 2; if (topDoor != null) topDoor.open = topOpened; seen.Clear(); if (state > 1) foreach (var r in rooms) seen.Add(r.name);
             foreach (var g in groups) { if (g.flag == -1) continue; g.done = state >= g.flag && (string.IsNullOrEmpty(g.room) || state > 1); if (g.done && g.opensDoor != null) g.opensDoor.open = true; }
             Apply();
         }

@@ -38,6 +38,9 @@
     float inn = clamp(vE.x, 0., 1.), far = smoothstep(9., 24., fd), k = mix(1., mix(.25, 1., far), inn);   // 屋里的东西 9 米内只吃四分之一雾，24 米外照常吃，免得铁栅、屋影浮在白雾里
     float fa = 1. - exp(-pow(fd * fd / (fd + 4.) * fogDensity * k, 1.35) * mix(1., .45 + 1.15*fnz, uFogK));
     fa = max(fa, ring);
+    #ifdef NEARC
+    if (fd < .35 + .4 * fract(sin(dot(gl_FragCoord.xy, vec2(12.99, 78.23))) * 43758.5)) discard;      // 贴到脸上的布隐去，不糊住眼睛
+    #endif
     if (vE.x > 1.5) fa *= vE.x > 3.5 ? 1. : vE.x > 2.5 ? 0. : mix(1., 0., 1. - smoothstep(16., 42., fd));   // 灯点比别的晚一点没进雾里，亮瓦不吃雾
     vec4 bd = vec4(fogColor, 0.); if (fa > .006 || vE.x > 3.5) bd = behind(cameraPosition, fr / max(fd, .01), fogColor);   // 近处几乎不吃雾，省掉求山影
     if (vE.x > 3.5) { gl_FragColor = vec4(bd.rgb * mix(vec3(1.), gl_FragColor.rgb * MTK, bd.a * uMt * .6), mix(1., smoothstep(.1, .85, bd.a), uGr)); }   // 山不吃距离雾，只在自己那层的颜色上压一点起伏
@@ -48,7 +51,7 @@
   const mats = () => {
     const t = (k, o = {}) => std(k, { map: TEX[k].map, normalMap: TEX[k].normalMap, ...o });
     const soft = { matte: 1, normalScale: new THREE.Vector2(.55, .55) }; t('earth', soft); t('plaster', soft); t('brick', soft); t('stone', { roughness: .8 }); t('cobble', { roughness: .6 }); t('pave', { roughness: .5, normalScale: new THREE.Vector2(.8, .8) }); t('wood', { matte: 1 }); t('tile', { roughness: .72 }); t('ground', { matte: 1 }); t('crag', { matte: 1, normalScale: new THREE.Vector2(.8, .8) }); t('field', { matte: 1 }); t('gravel', { matte: 1 }); TEX.canopy.map.colorSpace = THREE.NoColorSpace; std('mount', { basic: 1, map: TEX.canopy.map, transparent: true }); { const d = TEX.canopy.map.image.getContext('2d').getImageData(0, 0, 512, 512).data; let a = 0; for (let i = 0; i < d.length; i += 4) a += d[i]; M.mount.defines = { MTK: (2 / (a / 262144 / 255)).toFixed(3) }; } U.uRidge.value = V.ridgeTex(); M.mirror = M.mirror || mirrorMat();
-    std('bark', { map: TEX.wood.map, normalMap: TEX.wood.normalMap, matte: 1 }); std('prop', { roughness: .55 }); std('cloth', { matte: 1, side: THREE.DoubleSide }); std('dark', { color: 0x040504, roughness: 1 });
+    std('bark', { map: TEX.wood.map, normalMap: TEX.wood.normalMap, matte: 1 }); std('prop', { roughness: .55 }); std('cloth', { matte: 1, side: THREE.DoubleSide }); M.cloth.defines = { NEARC: 1 }; std('dark', { color: 0x040504, roughness: 1 });
     for (const k of ['grass', 'vine', 'bamboo', 'leaf']) std(k, { matte: 1, map: TEX[k], alphaTest: .4, side: THREE.DoubleSide });
     std('paper', { map: TEX.text, transparent: true, alphaTest: .05, polygonOffset: true, polygonOffsetFactor: -2 });
     t('stone'); M.rock = M.stone; std('scum', {}); std('gap', { basic: 1, color: 0xa9c4bf }); std('lit', { basic: 1, color: 0xffb060 }); std('tv', { basic: 1, color: 0x88aadd }); std('water', { color: 0x33403c, roughness: .12 });
@@ -172,8 +175,13 @@
   const move = (dx, dz) => {
     const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / .12)); dx /= n; dz /= n;
     for (let i = 0; i < n; i++) {
+      if (P.turn) { const t = P.turn, l = Math.hypot(dx, dz) || 1, ex = t.x - P.x, ez = t.z - P.z, d = Math.hypot(ex, ez); if (d > .02 && t.n-- > 0 && (dx * t.ux + dz * t.uz) / l > .8 && d < 1) { const k = Math.min(1, l * .85 / d); if (tryTo(P.x + ex * k, P.z + ez * k)) continue; } P.turn = null; }
       if (tryTo(P.x + dx, P.z + dz)) continue;
-      let done = false; for (const a of [.35, -.35, .7, -.7, 1.05, -1.05, 1.35, -1.35]) { const c = Math.cos(a), s = Math.sin(a), k = Math.max(.25, c), x = P.x + (dx * c - dz * s) * k, z = P.z + (dx * s + dz * c) * k; if (tryTo(x, z)) { done = true; break; } } if (!done) break;
+      let done = false; for (const a of [.35, -.35, .7, -.7, 1.05, -1.05, 1.35, -1.35]) { const c = Math.cos(a), s = Math.sin(a), k = Math.max(.25, c), x = P.x + (dx * c - dz * s) * k, z = P.z + (dx * s + dz * c) * k; if (tryTo(x, z)) { done = true; break; } }
+      // 被门边、墙角挂住：旁边半米内有缝就自动侧身绕过去（先退一点也行），记住绕行点免得来回抖；真是墙就停
+      if (!done) { const l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l, clear = (x, z) => { const d = Math.hypot(x - P.x, z - P.z), k = Math.ceil(d / .08); for (let j = 1; j <= k; j++) if (footAt(P.x + (x - P.x) * j / k, P.z + (z - P.z) * j / k, P.fy) === null) return false; return true; };
+        find: for (let o = .1; o < .7; o += .1) for (const b of [0, .12, .24, .36]) for (const s of [1, -1]) { const x = P.x - uz * s * o - ux * b, z = P.z + ux * s * o - uz * b; if (footAt(x + ux * (b + .15), z + uz * (b + .15), P.fy) === null || footAt(x + ux * (b + .35), z + uz * (b + .35), P.fy) === null || !clear(x, z)) continue; P.turn = { x, z, ux, uz, n: 40 }; done = true; break find; } }
+      if (!done) break;
     }
   };
 
@@ -268,7 +276,8 @@
   const findHot = () => {
     const gh = gateHot(); if (gh) return gh;
     for (const l of V.links) for (const [m, n, t] of l.oneway ? [[l.a, l.b, l.down]] : [[l.a, l.b, l.down], [l.b, l.a, l.up]]) if (Math.hypot(P.x - m[0], P.z - m[2]) < 1.2 && Math.abs(P.fy - m[1]) < .9 && facing(m[0], m[2], .1) && reach(m[0], m[2])) return { t, go: () => { P.x = n[0]; P.z = n[2]; P.y = P.fy = n[1]; } };
-    for (const d of V.doors) { if (d.open || Math.hypot(P.x - d.px, P.z - d.pz) > 1.7 || Math.abs(P.fy - d.y) > 1.2 || !facing(d.px, d.pz) || !reach(d.px, d.pz, .5)) continue; const ok = !d.side || doorLocal(d) * d.side > 0; return ok ? { t: '打开' + d.name + (d.to ? '，' + d.to : ''), go: () => { d.open = true; say(d.name + '开了，以后两边都能走。'); } } : { t: d.name + '从里面闩着，这边打不开', no: 1 }; }
+    for (const d of V.doors) { if (d.open || Math.hypot(P.x - d.px, P.z - d.pz) > 1.7 || Math.abs(P.fy - d.y) > 1.2 || !facing(d.px, d.pz, Math.hypot(P.x - d.px, P.z - d.pz) < 1.1 ? -.1 : .4) || !reach(d.px, d.pz, .5)) continue; const ok = !d.side || doorLocal(d) * d.side > 0; return ok ? { t: '打开' + d.name + (d.to ? '，' + d.to : ''), go: () => { d.open = true; say(d.name + '开了，以后两边都能走。'); } } : { t: d.name + '从里面闩着，这边打不开', no: 1 }; }
+    { const T = V.B.find(b => b.kind === 'stage'), x = T.x - 2.4, z = T.z - T.d / 2 + 1.6; if (Math.hypot(P.x - x, P.z - z) < 1.7 && Math.abs(P.fy - 19) < .6 && facing(x, z, .5)) return { t: '“出将”钉死了', no: 1 }; }
     return null;
   };
   const use = () => { if (hot?.go) { step(); hot.go(); hot = null; } };

@@ -85,7 +85,7 @@ const { chromium } = require('playwright'), fs = require('fs'), path = require('
           // 关着大门站在祠堂里，外头什么都算看不见
           shut: area({ x: K.x, z: K.z, nx: K.nx, nz: K.nz, w: 2 * K.W - .6, d: 2 * K.D - .6 }, K.L), shutDoor: '祠堂大门',
           // 山顶：站定朝村子 watch 秒，绳全松，灯按 order 一盏盏灭；到过社坛后走出 leave 就收场
-          village: { x: 0, y: 0, z: -40 }, watch: 2.5, order: S.order.map(i => 'lamp:' + i), leave: (c => area({ x: c.x + c.nx * .8, z: c.z + c.nz * .8, nx: c.nx, nz: c.nz, w: 6.4, d: 6.4 }, c.y))(V.approach.car.look), stay: V.leave.stay, turnBack: (b => b.map(q => ({ x: R(q.x), y: R(q.y), z: R(q.z) })))(V.approach.back.filter((q, i) => i % 4 === 0)), turnAt: V.leave.turn,
+          village: { x: 0, y: 0, z: -40 }, watch: 1.5, idle: 10, order: S.order.map(i => 'lamp:' + i), leave: (c => area({ x: c.x + c.nx * .8, z: c.z + c.nz * .8, nx: c.nx, nz: c.nz, w: 6.4, d: 6.4 }, c.y))(V.approach.car.look), stay: V.leave.stay, turnBack: (b => b.map(q => ({ x: R(q.x), y: R(q.y), z: R(q.z) })))(V.approach.back.filter((q, i) => i % 4 === 0)), turnAt: V.leave.turn,
           rooms: Object.entries(S.rooms).map(([k, [name]]) => ({ name, areas: [...V.vols.filter(v => v.home === k && !v.tag).map(v => area(v, v.y0, v.y1)), ...(names[k] ? [] : V.rects.filter(r => r.clip).map(r => area(r, r.y)))] })),
           groups: rules.groups, items: Object.keys(parts).filter(n => n.startsWith('ST_') && rules.of(n.slice(3))).sort().map(n => ({ node: n, ...rules.of(n.slice(3)) })),
           eyeLight: (e => ({ x: R(e[0]), y: R(e[1]), z: R(e[2]), color: '#ffb060', range: 2.2, ...rules.of('eyeL') }))((() => { const e = V.CX.eye, m = [0, 1, 2].map(i => e.a[i] + (e.b[i] - e.a[i]) * .6), w = V.CX.C.at(m[0], m[2]); return [w[0], m[1], w[1]]; })()) }; })(),

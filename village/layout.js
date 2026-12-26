@@ -431,8 +431,8 @@ const V = {};
       if (story.stage && n.car === 'park' && h('carPark') && h('carLook')) { n.car = 'look'; c = 1; }
       if (story.shrine && n.car === 'look' && n.bench === 'court' && Math.hypot(P.x, P.z - YARDS[2].z) > YARDS[2].r + 2 && h('benchEmpty') && h('benchCar')) { n.bench = 'car'; c = 1; }
       if (n.rope === 'slack' && n.car === 'look' && !n.lit && (story.let ? story.ev > 3.2 + .5 * (story.order || [...story.segs.keys()]).length : h('carLook'))) { n.lit = true; c = 1; }
-      // 山顶：站定、朝着村子两秒半，绳被人放了，灯从近到远一盏盏灭。全图只有这一回让人看着变
-      const up = onTop(P); if (up && !story.let) { const d = Math.hypot(P.x, P.z + 40) || 1, f = (Math.sin(P.yaw) * P.x + Math.cos(P.yaw) * (P.z + 40)) / d > .72 && !(P.speed > .25); story.watch = f ? story.watch + (P.dt || 0) : 0; if (story.watch > 2.5) { story.let = true; story.ev = 0; } }
+      // 山顶：停下来朝村子看，累计一秒半（转头不清零）；一直没朝村子看的，待满十秒后一回头就发生。绳被人放了，灯从近到远一盏盏灭。全图只有这一回让人看着变
+      const up = onTop(P); if (up && !story.let) { const d = Math.hypot(P.x, P.z + 40) || 1, f = (Math.sin(P.yaw) * P.x + Math.cos(P.yaw) * (P.z + 40)) / d > .72 && !(P.speed > .25); story.watch += f ? P.dt || 0 : 0; story.idle = (story.idle || 0) + (P.dt || 0); if (story.watch > 1.5 || story.idle > 10 && f) { story.let = true; story.ev = 0; } }
       if (story.let) {
         story.ev += P.dt || 0; if (n.rope === 'taut' && story.ev > .45) { for (const g of story.segs.values()) g.slack = true; n.rope = 'slack'; c = 1; }
         const o = story.order || [...story.segs.keys()]; for (const [i, g] of story.segs) if (!g.out) { const k = o.indexOf(i); if (story.ev > (k < 0 ? .45 : 1.2 + .5 * k)) { g.out = true; c = 1; } }
@@ -442,7 +442,7 @@ const V = {};
       if (c) story.sync(); return !!c;
     },
     // 调试与检查：0 初始，1 开过顶门，2 上过戏台，3 到过社坛（绳松）。seen 传屋名数组，缺省时 2、3 算四处都进过
-    set: (k, gate = 'up', seen = k > 1 ? Object.values(ROOM).map(r => r[0]) : []) => { story.top = k > 0; story.stage = k > 1; story.shrine = story.let = k > 2; story.ev = k > 2 ? 99 : 0; story.watch = 0; story.gate = gate; story.seen = new Set(seen); story.lit = new Set(k > 1 ? seen : []); story.now = { coffin: 'attic', doors: k > 1 ? 'bench' : 'home', rope: k > 2 ? 'slack' : 'taut', car: k > 1 ? 'look' : 'park', bench: k > 2 ? 'car' : 'court', lit: k > 2 }; for (const g of story.segs.values()) g.slack = g.out = k > 2; doors.find(d => d.id === '大屋顶门').open = k > 0; if (k > 1) story.toCoffin(); story.sync(); },
+    set: (k, gate = 'up', seen = k > 1 ? Object.values(ROOM).map(r => r[0]) : []) => { story.top = k > 0; story.stage = k > 1; story.shrine = story.let = k > 2; story.ev = k > 2 ? 99 : 0; story.watch = story.idle = 0; story.gate = gate; story.seen = new Set(seen); story.lit = new Set(k > 1 ? seen : []); story.now = { coffin: 'attic', doors: k > 1 ? 'bench' : 'home', rope: k > 2 ? 'slack' : 'taut', car: k > 1 ? 'look' : 'park', bench: k > 2 ? 'car' : 'court', lit: k > 2 }; for (const g of story.segs.values()) g.slack = g.out = k > 2; doors.find(d => d.id === '大屋顶门').open = k > 0; if (k > 1) story.toCoffin(); story.sync(); },
     // 闸板与吊梯同轴。四处绳柄：街面两侧、楼上两侧；站在绳柄附近、朝着它才能动。返回绳柄；压得到人时 no=1
     gateHot: P => {
       const E = CX.E, dx = P.x - E.x, dz = P.z - E.z, lz = dx * E.nx + dz * E.nz, lx = dx * E.nz - dz * E.nx, g = E.gate, h = g.handles.find(h => Math.abs(P.fy - h.fy) < .7 && Math.hypot(lx - h.lx, lz - h.lz) < 1.15); if (!h) return null;
