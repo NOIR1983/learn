@@ -132,7 +132,36 @@
     lad.a = Math.atan2(drop, run); lad.s = Math.hypot(drop, run) - l; ladder.position.set(p[0], E.L, p[1]); ladder.rotation.y = Math.atan2(E.nx, E.nz); ladder.add(lad.tilt); lad.tilt.add(lad.low);
     for (let i = 0; i < 4; i++) add(lad.tilt, l, .03, w / 4 - .008, l / 2, -.015, -w / 2 + (i + .5) * w / 4, .36 + .04 * (i * 3 % 4)); for (const g of [lad.tilt, lad.low]) { const lo = g === lad.low; for (const s of [-1, 1]) add(g, l, .1, .05, l / 2, lo ? -.14 : -.08, s * (w / 2 - (lo ? .09 : .03)), .3); for (let i = 0; i < 7; i++) add(g, .15, .03, w - (lo ? .2 : .1), (i + .5) * l / 7, lo ? -.1 : .02, 0, lo ? .42 : .3); }
     scene.add(ladder); };
-  const storyTick = dt => { if (dt >= 0 && !air && started) V.story.tick({ x: P.x, y: P.y + P.eye, z: P.z, yaw: P.yaw }); tagged.forEach(([m, t]) => m.visible = V.story.vis(t) && (t !== 'eyeL' || (P.x - C.x) * C.nz - (P.z - C.z) * C.nx < V.CX.eye.a[0])); const g = V.CX.E.gate, y = V.story.gate === 'up' ? g.hi : g.lo; slab.position.y += clamp(y - slab.position.y, -dt * 2.4, dt * 2.2); const L1 = V.story.gate === 'up' ? 0 : 1; lad.t += clamp(L1 - lad.t, -dt, dt); const e = smooth(0, 1, lad.t); lad.tilt.rotation.z = -lad.a * e; lad.low.position.x = lad.s * e; };
+  // 山顶那一下：绷着的绳整条砸下来，木桩一响；雾里漏上来的灯晕从近到远灭掉
+  const mist = []; let fell = 0; const topTick = dt => {
+    const st = V.story, e = st.let && st.now.rope === 'taut' ? st.ev : 0; if (e > 0 && !fell) { const p = V.shrine.post; ghost.knock([p[0], p[1], p[2]], 1); }
+    if (e > 0 || fell) { const y = e > 0 ? -1.9 * (e / .45) ** 2 : 0; for (const [m, t] of tagged) if (/^ropeTaut\d/.test(t)) { m.position.y = y; m.updateMatrix(); } } fell = e;
+    const near = air ? 0 : smooth(6, 2.4, Math.hypot(P.x - V.shrine.x, P.z - V.shrine.z)) * smooth(-3, -1, P.fy - V.shrine.y); for (const m of mist) { m.lit += clamp((st.vis(m.tag) ? 1 : 0) - m.lit, -Math.max(0, dt) * 3.5, 1); m.o.visible = near * m.lit > .01; if (m.o.visible) { m.o.quaternion.copy(cam.quaternion); m.o.material.opacity = near * m.lit * m.a * (mode === 'night' ? .8 : 1); } }
+  };
+  const mkMist = tex => {                                          // 巷子里的灯被屋顶挡着，把晕抬到从山顶刚好看得见的高度
+    const e = [V.shrine.x - .3, V.shrine.y + 1.6, V.shrine.z + .9], roof = (x, z) => { let h = V.H(x, z); for (const b of V.B) { const dx = x - b.x, dz = z - b.z, lz = Math.abs(dx * b.nx + dz * b.nz), lx = Math.abs(dx * b.nz - dz * b.nx); if (lx < b.w / 2 + .5 && lz < b.d / 2 + .6) h = Math.max(h, b.y + b.wall + (b.pitch || .6) * b.d / 2 * Math.max(0, 1 - lz / (b.d / 2)) + .35); } return h; };
+    const near = [];   // 就在脚边的几盏本来就看得见，不用另加晕
+    G.glow.filter(g => /^lamp(Up|Last)/.test(g.tag || '')).forEach(g => { const [x, y, z] = g.p, D = Math.hypot(x - e[0], z - e[2]); let up = .1; for (let t = 1.5; t < D - .5; t += .4) { const k = t / D, need = (roof(mix(e[0], x, k), mix(e[2], z, k)) - e[1]) / k + e[1]; up = Math.max(up, need - y + .35 + D * .009); } const last = g.tag === 'lampLast'; if (up > 7 && !last) return; if (D < 9) return near.push([D, g.tag]); const s = (last ? .9 : .55) + D * .018, o = new THREE.Mesh(new THREE.PlaneGeometry(s * 2, s * 2), new THREE.MeshBasicMaterial({ map: tex, color: last ? 0xffc890 : 0xe8dcb4, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); o.position.set(x, y + Math.min(up, 9), z); o.visible = false; scene.add(o); mist.push({ o, tag: g.tag, lit: 1, a: last ? .75 : .6, D }); });
+    V.story.order = [...near, ...mist.filter(m => m.tag !== 'lampLast').map(m => [m.D, m.tag])].sort((a, b) => a[0] - b[0]).map(m => m[1].slice(6));
+  };
+  // 坛前最后一截：绳是从桩上放掉的，松了以后落在石板上，搭过矮墙垂到坡下。lane.js 里那截只松了一点，这里换掉
+  const rope0 = G.rope; G.rope = () => {
+    rope0(); const N = G.ropeN, n = N.length - 1, a = N[n - 1], [px, pz, L] = V.shrine.post, id = 'ropeSlack' + n, h = V.CX.H, wx = h.x - h.R - .12, { tube, v3 } = G.kit; V.story.tags.ropeDown = () => V.story.segs.get(String(n)).slack; V.story.tags[id] = () => false;
+    const q = [[a.x, a.y, a.z], [mix(a.x, wx, .35), mix(a.y, L + 1.2, .35) - .42, mix(a.z, -87.6, .35)], [mix(a.x, wx, .72), mix(a.y, L + 1.2, .72) - .3, mix(a.z, -87.6, .72)], [wx - .27, L + 1.22, -87.66], [wx + .27, L + 1.225, -87.58], [wx + .3, L + .7, -87.55], [wx + .36, L + .05, -87.5], [wx + .62, L + .03, -87.28], [px - .32, L + .03, -87.42], [px - .1, L + .03, -87.62], [px + .3, L + .03, -87.45], [px + .55, L + .03, -87.75], [px + .82, L + .03, -87.6]];
+    G.tag = 'ropeDown'; const c = new THREE.CatmullRomCurve3(q.map(p => v3(...p)), false, 'catmullrom', .35).getPoints(48); for (let i = 1; i < c.length; i++) tube('bark', c[i - 1], c[i], .026, .026, [1.9, 1.7, 1.25], 6); G.tag = 0;
+  };
+  // ---------- 出村 ----------
+  let over = 0; const end = document.createElement('div'); end.style.cssText = 'position:fixed;inset:0;z-index:5;background:#000;opacity:0;pointer-events:none;display:flex;flex-direction:column;gap:28px;align-items:center;justify-content:center'; end.innerHTML = '<h1 style="opacity:0;transition:opacity 2.5s">雾中老村</h1><button hidden style="background:#8c3323;color:#fff;padding:0 26px">再走一次</button>'; document.body.append(end); const [endT, endB] = end.children;
+  const drag = () => { if (!ac || mute) return; const w = ac.currentTime; for (let i = 0; i < 7; i++) { const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), t = w + 2.6 + i * .62 + Math.random() * .12, l = .42; s.buffer = audio.b; f.type = 'bandpass'; f.frequency.setValueAtTime(900 + Math.random() * 500, t); f.frequency.linearRampToValueAtTime(420, t + l); f.Q.value = 1.4; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.9 * (1 - i * .09), t + .12); g.gain.linearRampToValueAtTime(.0001, t + l); s.connect(f).connect(g).connect(audio.m); s.start(t, Math.random() * 3, l + .05); const h = ac.createBufferSource(), q = ac.createBiquadFilter(), k = ac.createGain(); h.buffer = audio.b; q.type = 'lowpass'; q.frequency.value = 230; k.gain.setValueAtTime(.7 * (1 - i * .1), t + l); k.gain.exponentialRampToValueAtTime(.001, t + l + .13); h.connect(q).connect(k).connect(audio.m); h.start(t + l, Math.random() * 3, .16); } };
+  const leaveTick = dt => {
+    if (!over && !auto && V.story.shrine && P.z > V.leave.fade && Math.abs(P.x - V.leave.x) < 1.8) { over = .001; drag(); }
+    if (over) { over += dt; end.style.opacity = smooth(0, 4, over); if (wind && ac) wind.gain.value *= 1 - .9 * smooth(1, 4, over); if (over > 4) for (const k in keys) keys[k] = 0; if (over > 7 && endB.hidden) { document.exitPointerLock?.(); end.style.pointerEvents = 'auto'; endT.style.opacity = 1; endB.hidden = false; } return; }
+    const o = V.leave.out(P.x, P.z); if (o > V.leave.turn) { const vx = Math.abs(P.x - .8) > 2 && (Math.abs(P.x - .8) - 2) * 1.5 > P.z - 8 ? Math.sign(P.x - .8) : 0, dx = P.x - P.px, dz = P.z - P.pz; if (vx ? dx * vx > 0 : dz > 0) { P.yaw += Math.PI; keys.turn = 0; } }   // 浓雾里原地掉个头：一直往前走，出来还是村口
+    P.px = P.x; P.pz = P.z;
+  };
+  const restart = () => { V.story.set(0); V.doors.forEach(d => d.open = false); leaves.forEach(h => h.rotation.y = 0); storyTick(99); mist.forEach(m => m.lit = 1); fell = 0; ghost.reset(); red.visible = false; ri = 0; seen = 0; redPlace(); over = 0; end.style.opacity = 0; end.style.pointerEvents = 'none'; endT.style.opacity = 0; endB.hidden = true; for (const k in keys) keys[k] = 0; joy.x = joy.y = 0; flashOn = true; setAuto(false); setAir(false); setPlan(false); setMode('dawn'); go(VIEWS[0].f()); P.crouch = P.dark = P.bob = P.speed = stepAcc = 0; P.eye = 1.6; P.px = P.x; P.pz = P.z; hot = null; clearTimeout(say.t); $('say').classList.remove('on'); endB.blur(); };
+  endB.onclick = restart;
+  const storyTick = dt => { if (dt >= 0 && !air && started) V.story.tick({ x: P.x, y: P.y + P.eye, z: P.z, yaw: P.yaw, dt: Math.min(dt, .1), speed: P.speed || 0 }); topTick(dt); tagged.forEach(([m, t]) => m.visible = V.story.vis(t) && (t !== 'eyeL' || (P.x - C.x) * C.nz - (P.z - C.z) * C.nx < V.CX.eye.a[0])); const g = V.CX.E.gate, y = V.story.gate === 'up' ? g.hi : g.lo; slab.position.y += clamp(y - slab.position.y, -dt * 2.4, dt * 2.2); const L1 = V.story.gate === 'up' ? 0 : 1; lad.t += clamp(L1 - lad.t, -dt, dt); const e = smooth(0, 1, lad.t); lad.tilt.rotation.z = -lad.a * e; lad.low.position.x = lad.s * e; };
   // 朝着它、中间没墙，才算“够得着”。(x, z) 是要碰的点，far 是最后留给墙厚的距离
   const facing = (x, z, k = .4) => { const d = Math.hypot(x - P.x, z - P.z); return d < .35 || (-Math.sin(P.yaw) * (x - P.x) - Math.cos(P.yaw) * (z - P.z)) / d > k; };
   const reach = (x, z, far = .45) => { const d = Math.hypot(x - P.x, z - P.z); let y = P.fy; for (let t = .1; t < d - far; t += .1) { const f = V.floorAt(mix(P.x, x, t / d), mix(P.z, z, t / d), y, .02); if (f === null) return false; y = f; } return true; };
@@ -141,7 +170,7 @@
   const findHot = () => {
     const gh = gateHot(); if (gh) return gh;
     for (const l of V.links) for (const [m, n, t] of l.oneway ? [[l.a, l.b, l.down]] : [[l.a, l.b, l.down], [l.b, l.a, l.up]]) if (Math.hypot(P.x - m[0], P.z - m[2]) < 1.2 && Math.abs(P.fy - m[1]) < .9 && facing(m[0], m[2], .1) && reach(m[0], m[2])) return { t, go: () => { P.x = n[0]; P.z = n[2]; P.y = P.fy = n[1]; } };
-    for (const d of V.doors) { if (d.open || Math.hypot(P.x - d.px, P.z - d.pz) > 1.7 || Math.abs(P.fy - d.y) > 1.2 || !facing(d.px, d.pz) || !reach(d.px, d.pz, .5)) continue; const ok = !d.side || doorLocal(d) * d.side > 0; return ok ? { t: '打开' + d.name, go: () => { d.open = true; say(d.name + '开了，以后两边都能走。'); } } : { t: '从里面闩着，这边打不开', no: 1 }; }
+    for (const d of V.doors) { if (d.open || Math.hypot(P.x - d.px, P.z - d.pz) > 1.7 || Math.abs(P.fy - d.y) > 1.2 || !facing(d.px, d.pz) || !reach(d.px, d.pz, .5)) continue; const ok = !d.side || doorLocal(d) * d.side > 0; return ok ? { t: '打开' + d.name + (d.to ? '，' + d.to : ''), go: () => { d.open = true; say(d.name + '开了，以后两边都能走。'); } } : { t: d.name + '从里面闩着，这边打不开', no: 1 }; }
     return null;
   };
   const use = () => { if (hot?.go) { step(); hot.go(); hot = null; } };
@@ -180,7 +209,7 @@
     const add = (x, z, a, tt) => { const r = { x, z, a, t: tt }; rec.push(r); print(r, rec.length); };
     const play = () => { st = 'play'; t = -.7; k = 0; };
     return {
-      get state() { return st; }, get rec() { return rec; }, get hush() { return hush; }, prints, knock: (s, w = 1) => { ear(); thud({ x: s[0], z: s[1], w, y: s[2] }, .85); },
+      get state() { return st; }, get rec() { return rec; }, get hush() { return hush; }, prints, reset: () => { st = 'wait'; rec = []; t = k = hush = 0; prints.clear(); }, knock: (s, w = 1) => { ear(); thud({ x: s[0], z: s[1], w, y: s[2] }, .85); },
       init: () => { scene.add(prints); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(dust.p, 3)); pts = new THREE.Points(g, new THREE.PointsMaterial({ color: 0x9d9a8c, size: .02, map: (() => { const c = document.createElement('canvas'); c.width = c.height = 16; const x = c.getContext('2d'), q = x.createRadialGradient(8, 8, 0, 8, 8, 8); q.addColorStop(0, '#fff'); q.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = q; x.fillRect(0, 0, 16, 16); return new THREE.CanvasTexture(c); })(), transparent: true, opacity: .7, depthWrite: false, fog: false })); pts.frustumCulled = false; pts.visible = false; scene.add(pts); },
       step: () => { if (st === 'rec' && on()) add(P.x, P.z, Math.atan2(-(P.x - ghost.lx), -(P.z - ghost.lz)), t); if (on()) thud({ x: P.x, z: P.z, w: 0 }, .3); },
       tick: dt => {
@@ -218,13 +247,13 @@
       P.crouch += ((keys.c ? 1 : 0) - P.crouch) * Math.min(1, dt * 9); const v = (keys.shift ? 3.3 : 1.65) * (1 - .45 * P.crouch), ox = P.x, oz = P.z;
       if (auto) { autoS += dt * 1.25; if (autoS > endS + 7) { setAuto(false); say(VIEWS.find(v => v.n === '台上回望').t); } const q = lerpAt(autoS), a = lerpAt(autoS + 2.6); P.x = q.x; P.z = q.z; P.fy = V.walkY(P.x, P.z); for (const d of V.bars) if (Math.hypot(d.x - P.x, d.z - P.z) < 3 && d.big) d.open = true; const ty = autoS > endS - .4 ? Math.PI : Math.atan2(-(a.x - q.x), -(a.z - q.z)); let dy = ty - P.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); P.yaw += dy * Math.min(1, dt * 2.1); P.pitch += (.06 + .05 * Math.sin(now / 2600) - P.pitch) * dt; }
       else if (l > .05) { const s = Math.sin(P.yaw), c = Math.cos(P.yaw); move((-s * f + c * r) * v * dt, (-c * f - s * r) * v * dt); }
-      const moved = Math.hypot(P.x - ox, P.z - oz); P.bob += moved * 4.3; stepAcc += moved; if (stepAcc > .74) { stepAcc = 0; step(); ghost.step(); } ghost.tick(dt);
-      P.y += (P.fy - P.y) * Math.min(1, dt * 9); doorTick(dt); storyTick(dt);
+      const moved = Math.hypot(P.x - ox, P.z - oz); P.speed = moved / Math.max(dt, .001); P.bob += moved * 4.3; stepAcc += moved; if (stepAcc > .74) { stepAcc = 0; step(); ghost.step(); } ghost.tick(dt);
+      P.y += (P.fy - P.y) * Math.min(1, dt * 9); doorTick(dt); storyTick(dt); leaveTick(dt);
       const hr = G.headroom(P.x, P.z, P.fy), dk = G.indoor(P.x, P.y + 1.4, P.z), eye = Math.min(mix(1.6, .95, P.crouch), hr === null ? 9 : hr - .2); P.eye += (eye - P.eye) * Math.min(1, dt * 8); P.dark += ((hr !== null ? 1 : dk === null ? 0 : clamp(1.1 - dk * 1.8, 0, .6)) - P.dark) * Math.min(1, dt * (window.__snap ? 60 : 2.5)); flash.intensity = flashOn ? Math.max(MODES[mode].flash, P.dark * 15) : 0;
       cam.position.set(P.x + Math.cos(P.yaw) * Math.sin(P.bob / 2) * .012, P.y + P.eye + Math.sin(P.bob) * .022, P.z); cam.rotation.set(P.pitch + .003 * Math.sin(now / 1700), P.yaw, .004 * Math.sin(P.bob / 2) + .003 * Math.sin(now / 2300));
       // 雾是关卡工具：两处远眺变薄，屋里几乎没有，巷子里封死
-      const se = Math.hypot(P.x - V.stage.x, P.z - V.stage.z), base = MODES[mode].den, want = base * Math.min(mix(.42, 1, smooth(3.4, 7, se)), mix(.36, 1, smooth(2.2, 5, Math.hypot(P.x - V.shrine.x, P.z - V.shrine.z))), mix(.62, 1, smooth(-4, -14, P.z)));
-      scene.fog.density += (want - scene.fog.density) * Math.min(1, dt * (window.__snap ? 60 : 1.4));
+      const se = Math.hypot(P.x - V.stage.x, P.z - V.stage.z), base = MODES[mode].den; let want = base * Math.min(mix(.42, 1, smooth(3.4, 7, se)), mix(.36, 1, smooth(2.2, 5, Math.hypot(P.x - V.shrine.x, P.z - V.shrine.z))), mix(.62, 1, smooth(-4, -14, P.z))), thick = V.story.shrine ? 0 : smooth(0, V.leave.full, V.leave.out(P.x, P.z)); want += (1.7 - want) * thick ** 2;
+      scene.fog.density += (want - scene.fog.density) * Math.min(1, dt * (window.__snap ? 60 : thick ? 4 : 1.4));
       redTick(dt); if (ac) { wind.gain.value = (1 - .6 * ghost.hush) * (.17 + .1 * Math.sin(now / 3100) + .05 * Math.sin(now / 1130)); audio.f.frequency.value = 230 + 90 * Math.sin(now / 4700); }
     }
     const gl = G.glow, tvf = .6 + .4 * Math.sin(now * .013) * Math.sin(now * .0071) + .25 * (Math.sin(now * .037) > .7);
@@ -266,10 +295,11 @@
     mats(); for (const k in G.geo) { const [kk, tag] = k.split('@'); if (!M[kk]) { console.warn('no material', k); continue; } const m = new THREE.Mesh(G.geo[k], M[kk]); m.matrixAutoUpdate = false; scene.add(m); if (tag) tagged.push([m, tag]); }
     const hc = document.createElement('canvas'); hc.width = hc.height = 128; const hg = hc.getContext('2d'), gr = hg.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, '#fff'); gr.addColorStop(.25, '#777'); gr.addColorStop(1, '#000'); hg.fillStyle = gr; hg.fillRect(0, 0, 128, 128); const ht = new THREE.CanvasTexture(hc);
     (G.shaft || []).forEach(g => { const m = new THREE.Mesh(new THREE.PlaneGeometry(g.w, g.h), new THREE.MeshBasicMaterial({ map: ht, color: 0xd8b468, transparent: true, opacity: .3, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); m.position.set(...g.p); m.name = g.tag; scene.add(m); shafts.push(m); });
-    G.glow.forEach(g => { const m = new THREE.Mesh(new THREE.PlaneGeometry(g.s * 2, g.s * 2), new THREE.MeshBasicMaterial({ map: ht, color: g.c, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); m.position.set(...g.p); scene.add(m); halos.push(m); });
+    G.glow.forEach(g => { const m = new THREE.Mesh(new THREE.PlaneGeometry(g.s * 2, g.s * 2), new THREE.MeshBasicMaterial({ map: ht, color: g.c, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); m.position.set(...g.p); scene.add(m); halos.push(m); }); mkMist(ht);
     // 井口天光：地下唯一能看见天的地方
     wellSky = new THREE.Mesh(new THREE.CircleGeometry(.5, 32), new THREE.MeshBasicMaterial({ fog: false })); wellSky.rotation.x = Math.PI / 2; wellSky.position.set(13.25, 2.62, -16.15); scene.add(wellSky);
     mkDoors(); mkSlab(); storyTick(-1); ghost.init(); redMesh(); redPlace(); apply(); size(); go(VIEWS[0].f()); cam.position.set(P.x, P.y + 1.6, P.z); cam.rotation.set(P.pitch, P.yaw, 0);
+    V.story.set(0); storyTick(99);   // 后加进来的障碍也按开局状态收好
     const m = V.metrics(); window.__m = m; const T = [['建筑覆盖率', '38%', Math.round(m.cover * 100) + '%'], ['街上视距（中位）', '16.8 米', m.sight.toFixed(1) + ' 米'], ['每处最远能看到（中位）', '60 米以上', Math.round(m.far) + ' 米'], ['主巷净宽', '5.6 米', m.wideW[0].toFixed(1) + '～' + m.wideW[2].toFixed(1) + ' 米'], ['只容一人的险路', '无', Math.round(m.one) + ' 米，宽 ' + m.oneW[0].toFixed(1) + '～' + m.oneW[1].toFixed(1) + ' 米'], ['村口到戏台抬升', '4.2 米', m.rise.toFixed(1) + ' 米'], ['能走的最低处到最高处', '4.2 米', (V.stage.eye - 1.6 - Math.min(...V.under.map(u => u.y0)) ).toFixed(1) + ' 米'], ['单向捷径门', '0', V.doors.filter(d => d.side).length + ' 处，另有一口能下的井和一块跳落活板']];
     $('nums').innerHTML = '<tr><th></th><th>v7</th><th>v11</th></tr>' + T.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
     requestAnimationFrame(frame); $('bar').hidden = true; $('go').hidden = false; $('msg').textContent = touch ? '左手拖动走路，右手拖动看。' : 'WASD 走，鼠标看，Shift 快走，C 蹲下，E 开门或下井。'; window.__ready = 1;
@@ -277,5 +307,5 @@
   const start = a => { if (started) return; started = true; document.body.classList.add('in'); audio(); if (a) setAuto(true); say(VIEWS[0].t); };
   $('walk').onclick = () => start(false); $('tour').onclick = () => start(true);
   let i = 0; const next = () => { if (i >= tasks.length) return finish(); $('msg').textContent = tasks[i][0] + '……'; $('fill').style.width = i / tasks.length * 100 + '%'; setTimeout(() => { tasks[i++][1](); next(); }, 16); }; next();
-  window.__dbg = { slab, story: (k, g) => { V.story.set(k, g); storyTick(99); }, SPOTS, P, go, VIEWS, setMode, setAir, start, cam, at, setAuto, G, footAt, use, findHot, move, renderer, setPlan, red, scene, M, hemi, key, ghost };
+  window.__dbg = { slab, restart, mist, leaveTick, storyTick, get over() { return over; }, end, story: (k, g) => { V.story.set(k, g); storyTick(99); }, SPOTS, P, go, VIEWS, setMode, setAir, start, cam, at, setAuto, G, footAt, use, findHot, move, renderer, setPlan, red, scene, M, hemi, key, ghost };
 }

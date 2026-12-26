@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace WuCun
 {
@@ -30,6 +31,10 @@ namespace WuCun
         public Item[] items = new Item[0]; public Group[] groups = new Group[0];
         public bool topOpened, staged, shrined; public List<string> seen = new List<string>();
 
+        [Header("山顶与出村")] public Vector3 village; public float watch = 2.5f; public string[] order = new string[0]; public Area leave = new Area();
+        [Tooltip("可空：绳桩一响、黑里绳拖过石阶")] public AudioSource ropeKnock, ropeDrag;
+        bool letGo; float watched, since, dark; Vector3 last;
+
         void Start() { Apply(); }
 
         void Update()
@@ -39,7 +44,7 @@ namespace WuCun
             if (!staged && stage.Has(p, 0f, .4f, 1.5f)) staged = true;
             if (!shrined && shrine.Has(p, 0f, .4f, 1.5f)) shrined = true;
             foreach (var r in rooms) if (!seen.Contains(r.name)) foreach (var a in r.areas) if (a.Has(p, .2f, .3f, .45f)) { seen.Add(r.name); break; }
-            bool any = false;
+            bool any = Summit(p); if (Leave(p)) return;
             foreach (var g in groups)
             {
                 bool to = g.flag == -1 ? slab != null && !slab.up : g.done || Ready(g, p); if (to == g.done) continue;
@@ -48,8 +53,41 @@ namespace WuCun
             if (any) Apply();
         }
 
+        /// 站定、朝着村子看够时间，绳一下全松，灯从近到远每半秒灭一盏。没看够就下山，照旧等看不见时才换
+        bool Summit(Vector3 p)
+        {
+            float speed = (p - last).magnitude / Mathf.Max(Time.deltaTime, .001f); last = p; bool up = shrine.Has(p, 0f, .4f, 1.5f), any = false;
+            if (up && !letGo)
+            {
+                var to = village - p; to.y = 0f; var f = transform.InverseTransformDirection(eye.transform.forward); f.y = 0f;
+                watched = speed < .25f && Vector3.Dot(f.normalized, to.normalized) > .72f ? watched + Time.deltaTime : 0f; if (watched > watch) { letGo = true; since = 0f; if (ropeKnock != null) ropeKnock.Play(); }
+            }
+            if (!letGo) return false; since += Time.deltaTime;
+            foreach (var g in groups)
+            {
+                if (g.done) continue; bool rope = g.id == "rope" || g.id.StartsWith("rope:"), lamp = g.id.StartsWith("lamp:"); if (!rope && !lamp) continue;
+                int k = lamp ? Array.IndexOf(order, g.id) : -1; if (since > (k < 0 ? .45f : 1.2f + .5f * k)) { g.done = true; any = true; }
+            }
+            return any;
+        }
+
+        /// 到过社坛再走出村口：四秒淡黑，然后可以再走一次（重新载入场景就是整局重置）
+        bool Leave(Vector3 p)
+        {
+            if (dark <= 0f && !(shrined && leave.Has(p, 0f, 1f, 2f))) return false; if (dark <= 0f && ropeDrag != null) ropeDrag.PlayDelayed(2.6f); dark += Time.deltaTime;
+            if (dark > 4f) { var w = player.GetComponent<VillageWalker>(); if (w != null) w.enabled = false; } if (dark > 7f) { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; } return true;
+        }
+
+        void OnGUI()
+        {
+            if (dark <= 0f) return; float w = Screen.width, h = Screen.height; GUI.color = new Color(0f, 0f, 0f, Mathf.SmoothStep(0f, 1f, dark / 4f)); GUI.DrawTexture(new Rect(0f, 0f, w, h), Texture2D.whiteTexture); GUI.color = Color.white;
+            if (dark < 7f) return; var s = new GUIStyle(GUI.skin.label) { fontSize = 40, alignment = TextAnchor.MiddleCenter }; GUI.Label(new Rect(0f, h * .36f, w, 60f), "雾中老村", s);
+            if (GUI.Button(new Rect(w * .5f - 80f, h * .36f + 90f, 160f, 44f), "再走一次")) SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        }
+
         bool Ready(Group g, Vector3 p)
         {
+            if (g.flag == 3 && !shrined || letGo && g.id.StartsWith("lamp:") || !letGo && g.id.StartsWith("rope") && shrine.Has(p, 0f, .4f, 1.5f)) return false;      // 人还在坛上，绳只会当面落
             if (g.flag == 1 && !topOpened || g.flag == 2 && !staged || g.flag == 3 && !shrined) return false;
             if (!string.IsNullOrEmpty(g.room) && !seen.Contains(g.room)) return false;
             foreach (var n in g.needs) if (!IsDone(n)) return false;
@@ -81,7 +119,7 @@ namespace WuCun
         /// 0 初始，1 开过顶门，2 上过戏台，3 到过社坛（绳松）。2、3 算四处屋子都进过
         public void Set(int state)
         {
-            topOpened = state > 0; staged = state > 1; shrined = state > 2; if (topDoor != null) topDoor.open = topOpened; seen.Clear(); if (state > 1) foreach (var r in rooms) seen.Add(r.name);
+            letGo = false; watched = since = dark = 0f; topOpened = state > 0; staged = state > 1; shrined = state > 2; if (topDoor != null) topDoor.open = topOpened; seen.Clear(); if (state > 1) foreach (var r in rooms) seen.Add(r.name);
             foreach (var g in groups) { if (g.flag == -1) continue; g.done = state >= g.flag && (string.IsNullOrEmpty(g.room) || state > 1); if (g.done && g.opensDoor != null) g.opensDoor.open = true; }
             Apply();
         }

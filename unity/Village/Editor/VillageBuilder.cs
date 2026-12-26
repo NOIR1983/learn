@@ -114,7 +114,7 @@ namespace WuCun.EditorTools
         static void BuildStory(GameObject root, VillageLayout.Story q, VillageAxes ax, Dictionary<string, Transform> nodes, Dictionary<string, VillageDoor> doors, Transform player, Camera cam, VillageSlab slab, List<VillageStory.Item> it)
         {
             if (q == null || q.items == null || q.groups == null) return; var st = root.AddComponent<VillageStory>(); st.player = player; st.eye = cam; VillageDoor d; if (doors.TryGetValue(q.topDoor, out d)) st.topDoor = d;
-            if (doors.TryGetValue(q.shutDoor, out d)) st.shutDoor = d; st.slab = slab; st.stage = ToArea(q.stage, ax); st.shrine = ToArea(q.shrine, ax); st.shut = ToArea(q.shut, ax);
+            if (doors.TryGetValue(q.shutDoor, out d)) st.shutDoor = d; st.slab = slab; st.stage = ToArea(q.stage, ax); st.shrine = ToArea(q.shrine, ax); st.shut = ToArea(q.shut, ax); st.leave = ToArea(q.leave, ax); if (q.village != null) st.village = ax.To(q.village.x, q.village.y, q.village.z); if (q.watch > 0f) st.watch = q.watch; st.order = q.order ?? new string[0];
             var rs = new List<VillageStory.Room>(); if (q.rooms != null) foreach (var r in q.rooms) { var l = new List<VillageStory.Area>(); foreach (var a in r.areas) l.Add(ToArea(a, ax)); rs.Add(new VillageStory.Room { name = r.name, areas = l.ToArray() }); } st.rooms = rs.ToArray();
             var gs = new List<VillageStory.Group>();
             foreach (var g in q.groups)
