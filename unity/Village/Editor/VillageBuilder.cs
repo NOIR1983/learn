@@ -165,6 +165,7 @@ namespace WuCun.EditorTools
                 if (n == "M_cloth" && m.HasProperty("_Cull")) m.SetFloat("_Cull", 0f);
                 AssetDatabase.CreateAsset(m, path);
             }
+            VillageMaterials.Apply(m, VillageMaterials.Find(n), false);      // 有贴图的挂上贴图；挂过的不动
             cache[n] = m; return m;
         }
     }
