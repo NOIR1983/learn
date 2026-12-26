@@ -23,15 +23,15 @@
     #endif
 ` + BACK + `uniform vec3 fogColor; uniform float fogDensity; uniform float uT; uniform float uFogK; varying vec3 vFW; varying vec2 vE;
     uniform float uCar; uniform vec3 uCarP, uCarN;
-    vec3 carLight(vec3 w, vec3 n){ vec3 rt = vec3(-uCarN.z, 0., uCarN.x), r = w - uCarP, q = vec3(dot(r, rt), r.y, dot(r, uCarN)); if (q.z < -.05 || q.z > 34.) return vec3(0.); float I = 0.;
+    float carSh = 1.; vec3 carLight(vec3 w, vec3 n){ vec3 rt = vec3(-uCarN.z, 0., uCarN.x), r = w - uCarP, q = vec3(dot(r, rt), r.y, dot(r, uCarN)); if (q.z < -.05 || q.z > 34.) return vec3(0.); float I = 0.;
       for (int i = 0; i < 2; i++) { vec3 o = vec3(i == 0 ? -.52 : .52, .3, 0.), d = q - o; float l = length(d); vec3 e = d / l; float c = smoothstep(.42, 1., dot(e, normalize(vec3(0., -.05, 1.)))); c *= c; float  nl = dot(n, -(rt * e.x + vec3(0., e.y, 0.) + uCarN * e.z)); if (nl < -.02) continue; float s = 1.;
-        for (int j = 0; j < 2; j++) { float z = j == 0 ? ${carZ(0)} : ${carZ(1)}, dz = q.z - z; if (dz < .1) continue; vec3 h = o + d * (z / q.z); float w = .014 + .075 * dz / z;      // 条凳的影子：投到凳子那一面上看挡没挡住，离凳越远边越虚
-          float seat = smoothstep(${(V.story.feast.bl / 2).toFixed(3)} + w, ${(V.story.feast.bl / 2).toFixed(3)} - w, abs(h.x)) * smoothstep(.03 + w, .03 - w, abs(h.y + .278)), leg = smoothstep(.03 + w, .03 - w, abs(abs(h.x) - ${(V.story.feast.bl / 2 - .135).toFixed(3)})) * step(h.y, -.28); s *= 1. - .92 * max(seat, leg); }
+        for (int j = 0; j < 2; j++) { float z = j == 0 ? ${carZ(0)} : ${carZ(1)}, dz = q.z - z; if (dz < .1) continue; vec3 h = o + d * (z / q.z); float w = .012 + .035 * dz / z;      // 条凳的影子：投到凳子那一面上看挡没挡住，离凳越远边越虚
+          float seat = smoothstep(${(V.story.feast.bl / 2).toFixed(3)} + w, ${(V.story.feast.bl / 2).toFixed(3)} - w, abs(h.x)) * smoothstep(.055 + w, .055 - w, abs(h.y + .278)), leg = smoothstep(.045 + w, .045 - w, abs(abs(h.x) - ${(V.story.feast.bl / 2 - .135).toFixed(3)})) * step(h.y, -.28); s *= 1. - .92 * max(seat, leg); } carSh -= .5 * (1. - s);
         I += c * (.22 + .78 * nl) * mix(.0, 1., s) * 5. / (l * l * .16 + l * .5 + 1.6) * smoothstep(34., 9., l); }
       return vec3(.92, .97, 1.08) * I; }
     float fh(vec3 p){ return fract(sin(dot(p, vec3(17.1,113.5,71.7)))*43758.5); }
     float fn(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(fh(i),fh(i+vec3(1,0,0)),f.x),mix(fh(i+vec3(0,1,0)),fh(i+vec3(1,1,0)),f.x),f.y),mix(mix(fh(i+vec3(0,0,1)),fh(i+vec3(1,0,1)),f.x),mix(fh(i+vec3(0,1,1)),fh(i+vec3(1,1,1)),f.x),f.y),f.z); }`;
-  THREE.ShaderChunk.fog_fragment = `if (uCar > .001 && dot(vFW - uCarP, vFW - uCarP) < 1200.) gl_FragColor.rgb += diffuseColor.rgb * uCar * carLight(vFW, normalize(cross(dFdx(vFW), dFdy(vFW))));
+  THREE.ShaderChunk.fog_fragment = `if (uCar > .001 && dot(vFW - uCarP, vFW - uCarP) < 1200.) { vec3 cl_ = carLight(vFW, normalize(cross(dFdx(vFW), dFdy(vFW)))); gl_FragColor.rgb = gl_FragColor.rgb * mix(1., carSh, .8 * min(1., uCar)) + diffuseColor.rgb * uCar * cl_; }     // 旁边补的点光没有影子，条凳的影子一并压给它
     vec3 fr = vFW - cameraPosition; float fd = length(fr); vec3 fm = cameraPosition + fr * .62;
     float fnz = fn(fm*.28 + vec3(uT*.05, -uT*.015, uT*.035))*.65 + fn(fm*.75 - vec3(uT*.08,0.,uT*.04))*.35;
     float ring = (1. - uFogK) * smoothstep(74., 98., length(vFW.xz - vec2(${V.RING[0].toFixed(1)}, ${V.RING[1].toFixed(1)})));   // 鸟瞰时地面到山脚那一圈化进雾里，不露硬边
@@ -460,7 +460,7 @@
   const tasks = [['取土、选石头', MATS.load], ...TEX.build.map(f => ['和泥、烧瓦、劈木板', f]), ...G.steps];
   const finish = () => {
     mats(); for (const k in G.geo) { const [kk, tag] = k.split('@'); if (!M[kk]) { console.warn('no material', k); continue; } const m = new THREE.Mesh(G.geo[k], M[kk]); m.matrixAutoUpdate = false; if (kk === 'mount') m.renderOrder = -5; scene.add(m); if (tag) tagged.push([m, tag]); }
-    const hc = document.createElement('canvas'); hc.width = hc.height = 128; const hg = hc.getContext('2d'), gr = hg.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, '#fff'); gr.addColorStop(.25, '#777'); gr.addColorStop(1, '#000'); hg.fillStyle = gr; hg.fillRect(0, 0, 128, 128); const ht = new THREE.CanvasTexture(hc);
+    const hc = document.createElement('canvas'); hc.width = hc.height = 128; const hg = hc.getContext('2d'), gr = hg.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, '#fff'); for (const [a, b] of [[.12, 'a0'], [.25, '58'], [.4, '2a'], [.6, '0f'], [.8, '04'], [1, '00']]) gr.addColorStop(a, '#' + b + b + b); hg.fillStyle = gr; hg.fillRect(0, 0, 128, 128); const ht = new THREE.CanvasTexture(hc);
     (G.shaft || []).forEach(g => { const m = new THREE.Mesh(new THREE.PlaneGeometry(g.w, g.h), new THREE.MeshBasicMaterial({ map: ht, color: 0xd8b468, transparent: true, opacity: .3, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); m.position.set(...g.p); m.name = g.tag; scene.add(m); shafts.push(m); });
     G.glow.forEach(g => { g.sky = !g.tv && !g.well && !/^car|lamp/.test(g.tag || '') && (g.c & 255) > (g.c >> 16); const m = new THREE.Mesh(new THREE.PlaneGeometry(g.s * 2, g.s * 2), new THREE.MeshBasicMaterial({ map: ht, color: g.c, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); m.position.set(...g.p); scene.add(m); halos.push(m); }); mkSteam(ht); mkMist(ht); mkStrand(ht); mkBeams(ht);
     // 井口天光：地下唯一能看见天的地方

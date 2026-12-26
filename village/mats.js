@@ -79,6 +79,7 @@ const MATS = { tier: 'high', lib: {}, has: k => typeof MATLIB !== 'undefined' &&
     #endif
     lc.rgb *= tn;
     #if KIND == 5
+      float foot = smoothstep(.15, .02, hg - .1 * (n2.g - .5)) * step(-.3, hg) * out1 * (.35 + .65 * smoothstep(.35, .6, texture2D(uNz, nq * 1.7).b)); lc.rgb = mix(lc.rgb, vec3(.036, .042, .024) * (.5 + 6. * cl), foot * .7);     // 木脚沾地的一截发黑带苔
       rgh = max(rgh, .74);
     #endif
     rgh = clamp(mix(rgh, rgh * .55, wet), .12, 1.); diffuseColor *= lc;`;
