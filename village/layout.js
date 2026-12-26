@@ -548,7 +548,7 @@ const V = {};
       for (const x of [4.0, 6.25]) prop(bed, '病床', x, .93, 1.86, .84, .5, { flat: x > 5 });
       // 梁吊：由外（窖门）往里（病床间）排，第九钩在最里。两排错开，排距 .7、同排间距 1.0，左右过道净宽 1.05。吊物会让开，不进碰撞；hooks 供检查脚本当实心试走。第九钩空着
       vat.hooks = Array.from({ length: 9 }, (_, i) => ({ x: -1.9 + (i % 2 ? -.35 : .35), z: -2.9 - i * .5, r: .2, empty: i === 8 }));
-      lamp(r9, '油灯', 1.62, .72, r9.L + 1.2, { c: 0xd8964e, i: 1.8, r: 4 }); lamp(r36, '窗光', .3, 1.2, r36.L + 1.5, { c: 0x9fb4b8, i: 1.2, r: 3.5 });
+      lamp(r9, '油灯', 1.75, 1.03, r9.L + .955, { c: 0xd8964e, i: 1.8, r: 4 }); lamp(r36, '窗光', .3, 1.2, r36.L + 1.5, { c: 0x9fb4b8, i: 1.2, r: 3.5 });
       story.now.clinic = 'none'; story.spot.clinic = [...r9.F.at(-1.42, -.76), r9.L + 1]; story.tags.cabShut = () => story.now.clinic !== 'up'; story.tags.cabOpen = () => story.now.clinic === 'up'; }
     // 两户的凹室打通：门板在就挡着，拆走以后一直走得进去
     homes.forEach((q, i) => { if (i > 1) return; const R = ROOMS[B.indexOf(q.b)], v = q.v, c = q.at(0, -.35); q.room = R.id; q.depth = .59; v.x = c[0]; v.z = c[1]; v.d = 2.2; v.y0 = R.L; v.cover = 0; v.ease = .75; R.ops.push({ s: '前', c: q.dx, w: q.w, y0: R.L, y1: q.y + q.h, kind: 'home', home: i + 1 }); });
