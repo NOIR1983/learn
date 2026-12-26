@@ -262,7 +262,7 @@ const G = {};
         for (let it = 0; it < 2; it++) P = P.map((p, i) => { if (!i || i === P.length - 1) return p; const a = P[i - 1], b = P[i + 1], o = {}; for (const k in p) o[k] = (a[k] + 2 * p[k] + b[k]) / 4; return o; });
         const n = P.length - 1; let L = 0;
         // 两端各伸进房子一截，不留竖缝
-        { const e = (p, q) => { const l = Math.hypot(p.x - q.x, p.z - q.z) || 1; p.x += (p.x - q.x) / l * .3; p.z += (p.z - q.z) / l * .3; }; P[0] = { ...P[0] }; P[n] = { ...P[n] }; e(P[0], P[1]); e(P[n], P[n - 1]); }
+        { const e = (p, q) => { if (V.vols.some(v => v.pass && rectSd(v, p.x, p.z) < .5)) return; const l = Math.hypot(p.x - q.x, p.z - q.z) || 1; p.x += (p.x - q.x) / l * .3; p.z += (p.z - q.z) / l * .3; }; P[0] = { ...P[0] }; P[n] = { ...P[n] }; e(P[0], P[1]); e(P[n], P[n - 1]); }
         P.forEach((p, i) => { const l = Math.hypot(p.nx, p.nz) || 1; p.nx /= l; p.nz /= l; if (i) L += Math.hypot(p.x - P[i - 1].x, p.z - P[i - 1].z); p.L = L; const ly = laneY(p.x, p.z), m = noise(p.x * .45 + 9, p.z * .45); p.h = Math.max(ly + 1.6 + 1.8 * m, H(p.x + p.nx * 1.1, p.z + p.nz * 1.1) + .7); if (p.z < -56 && p.z > -72.5 && Math.abs(p.x) < 4.6) p.h = Math.min(p.h, YARDS[2].h + 1.05, ly + 2.6); if (p.z > -1) p.h = mix(p.h, ly + .7, smooth(-1, .8, p.z)); p.lo = ly - .6; });
         const T = .42, bat = .13, uo = rnd() * 9, at = u => P[Math.round(u * n)], pt = (p, h, o) => [p.x + p.nx * o, h, p.z + p.nz * o];
         // 下毛石上夯土：石头只砌到膝腰高；背后吃土的挡土墙才整面用石
