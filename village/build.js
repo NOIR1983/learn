@@ -440,6 +440,15 @@ const G = {};
       // 斜光能不能照到：沿主光方向查体素，三条偏一点的线取平均，边缘就是软的
       const sd0 = [[-.30, .57, -.76], [-.20, .66, -.72], [-.42, .50, -.76]].map(d => { const l = Math.hypot(...d); return d.map(v => v / l); });
       G.sun = (x, y, z) => { let s = 0; for (const d of sd0) { let hit = 0; for (let t = .5; t < 13; t += .33) { const i = Math.floor((x + d[0] * t - x0) / g), j = Math.floor((z + d[2] * t - z0) / g); if (i < 0 || j < 0 || i >= nx || j >= nz) break; const q = j * nx + i, Y = y + d[1] * t; if (Y > bot[q] && Y < top[q]) { hit = 1; break; } } s += hit; } return s / 3; };
+      // 埋在土里、朝着地面贴地、压成一条线的小面，从哪儿都看不见：法线和明暗算完以后从索引里拿掉，近处轮廓一点不动
+      const HIDE = new Set(['stone', 'pave', 'earth', 'brick', 'cobble', 'bark', 'prop', 'wood', 'plaster', 'ground']), OWN = /^(PATH|WALL|MARK|FORM|DRESS|H\d)/; G.hidden = 0;
+      const clip = k => { const kk = k.split('@')[0], b = K[k], P = b.p, I = b.i, A = G.own[k] || []; if (!HIDE.has(kk)) return I; const out = [], A2 = []; let j = 0, w = '';
+        for (let i = 0; i < I.length; i += 3) { while (j < A.length && A[j][0] <= i) { w = A[j++][1]; A2.push([out.length, w]); } const p = I[i] * 3, q = I[i + 1] * 3, r = I[i + 2] * 3, ux = P[q] - P[p], uy = P[q + 1] - P[p + 1], uz = P[q + 2] - P[p + 2], vx = P[r] - P[p], vy = P[r + 1] - P[p + 1], vz = P[r + 2] - P[p + 2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz); let gone = l < 2e-7;
+          if (!gone && OWN.test(w)) { nx /= l; ny /= l; nz /= l; const x = (P[p] + P[q] + P[r]) / 3, z = (P[p + 2] + P[q + 2] + P[r + 2]) / 3, top = Math.max(P[p + 1], P[q + 1], P[r + 1]);
+            const over = d => { const X = x + nx * d, Z = z + nz * d, s = laneSd(X, Z); return V.underSd(X, Z) < .6 || B.some(b => rectSd(b, X, Z) < .02) ? -1e9 : s < .05 ? Math.min(H(X, Z), laneY(X, Z)) : H(X, Z); };
+            if (ny < -.8) gone = [p, q, r].every(e => laneSd(P[e], P[e + 2]) > .15) && top < over(0) + .09 && top < over(.1) + .09; else if (Math.abs(ny) < .15) gone = [.03, .2, .5, 1].every(d => top < over(d) - .07); }
+          if (gone) G.hidden++; else out.push(I[i], I[i + 1], I[i + 2]); }
+        if (G.own[k]) G.own[k] = A2; return out; };
       for (const k in K) {
         const b = K[k], N = b.n, geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2)); geo.setIndex(b.i); geo.computeVertexNormals();
         { const na = geo.attributes.normal.array, ua = geo.attributes.uv.array; for (let i = 0; i < N * 3; i += 3) if (!(na[i] * na[i] + na[i + 1] * na[i + 1] + na[i + 2] * na[i + 2] > 1e-6)) { na[i] = na[i + 2] = 0; na[i + 1] = 1; } for (let i = 0; i < N * 2; i++) if (!Number.isFinite(ua[i])) ua[i] = 0; }      // 压扁的面算不出法线，画到会让整屏变灰；给它朝上的法线
@@ -464,7 +473,7 @@ const G = {};
             if (kk !== 'tile') { const q = indoor(x, y, z); if (q !== null) a = q; if (inn > 0) { const h = G.hall(x, y, z); if (h !== null) a = Math.max(h, q === null ? 0 : q); e2[i * 2 + 1] = Math.max(e2[i * 2 + 1], inn); } } c[i * 3] *= a; c[i * 3 + 1] *= a; c[i * 3 + 2] *= a; if (shade) shade[i] = a;
           }
         }
-        geo.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); geo.setAttribute('aE', new THREE.BufferAttribute(e2, 2)); if (shade) geo.setAttribute('aS', new THREE.BufferAttribute(shade, 1)); G.geo = G.geo || {}; G.geo[k] = MATS.uv(kk, geo); b.p = b.u = b.c = b.i = null;
+        geo.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); geo.setAttribute('aE', new THREE.BufferAttribute(e2, 2)); if (shade) geo.setAttribute('aS', new THREE.BufferAttribute(shade, 1)); geo.setIndex(clip(k)); G.geo = G.geo || {}; G.geo[k] = MATS.uv(kk, geo); b.p = b.u = b.c = b.i = null;
       }
     }],
   ];

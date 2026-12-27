@@ -45,7 +45,7 @@
       for (const f of [-.55, 0, .55]) box('wood', 0, pr(f * d / 2) - .28, f * d / 2, w - .1, .15, .15, [.55, .46, .39], ux);
       for (const s of [1, -1]) surf(o.gable || 'earth', 8, 2, (u, v) => { const z = (u - .5) * d * -s; return [s * w / 2, v * Math.max(0, pr(z) - .04) - .1 * (1 - v), z]; }, (u, v, q) => [q[2] / 3, q[1] / 3], TINT[o.gable || 'earth'], ux), surf(o.gable || 'earth', 8, 2, (u, v) => { const z = (u - .5) * d * s; return [s * (w / 2 - .22), v * Math.max(0, pr(z) - .04) - .1 * (1 - v), z]; }, (u, v, q) => [q[2] / 3, q[1] / 3], [.7, .68, .64], ux); };
     const leaf = d => { const F = d.F, th = d.grate; G.leaf.push(d); const p = F.at(d.lx, d.lz); d.px = p[0]; d.y ??= d.v.y1; d.pz = p[1]; };
-    const jar = (F, x, z, y, r, dim = 0) => { const p = F.at(x, z), c = [.085 + rnd() * .03, .064, .048]; if (!dim) { pot(p[0], y, p[1], r, r * 2, c); return; }
+    const jar = (F, x, z, y, r, dim = 0) => { const p = F.at(x, z), c = [.085 + rnd() * .03, .064, .048]; if (!dim) { pot(p[0], y, p[1], r, r * 2, c); obst.push({ x: p[0], z: p[1], y, r: r * .9 }); return; }
       const Q = [[.55, 0], [.85, .25], [1, .55], [.85, .85], [.62, .95], [.72, 1], [.55, 1], [.5, .8]], part = (m, i0, i1, t) => surf(m, 14, i1 - i0, (u, v) => { const q = Q[i0 + Math.round(v * (i1 - i0))], a = -u * 6.28318; return [p[0] + Math.cos(a) * r * q[0], y + q[1] * r * 2, p[1] + Math.sin(a) * r * q[0]]; }, (u, v) => [u * 2, v], t);
       part('earth', 0, 4, (u, v) => { const k = mix(.1, .3, v); return [k, k * .86, k * .74]; }); part('prop', 4, 7, [c[0] * 1.9, c[1] * 1.3, c[2] * .8]);      // dim：身子沉在黑里，只有坛口接得住灯
       obst.push({ x: p[0], z: p[1], y, r: r * .9 }); };
