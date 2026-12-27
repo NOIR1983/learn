@@ -53,8 +53,8 @@
           for (const e of [-1, 1]) { if (e > 0 && miss) { const m = -w / 2 + w * (.42 + .25 * hs(i, 9)); box('wood', (-w / 2 + m) / 2, yy, d / 2 - t / 2 + o, m + w / 2, H, t, tone(i), X); box('wood', m + .03, yy - H * .2, d / 2 - t / 2 + o, .07, H * .5, t, tone(i), X); box('wood', w / 2 - .06, yy, d / 2 - t / 2 + o, .1, H, t, tone(i + 3), X); } else if (s > 0) box('wood', 0, yy, e * (d / 2 - t / 2 + o), w - .01, H, t, tone(i + (e > 0 ? 0 : 9)), X); }
           box('wood', s * (w / 2 - t / 2 + o), yy, 0, t, H, d - .06, tone(i + 20 + s), X); }
         for (const e of [-1, 1]) box('wood', s * (w / 2 - .025), h / 2, e * (d / 2 - .025), .06, h, .06, c.map(v => v * .72), X);
-        const bx = s * w * .3; for (const e of [-1, 1]) box('prop', bx, h / 2, e * (d / 2 + .003), .032, h - .02, .006, dim, X); box('prop', bx, h + .012, 0, .032, .006, d + .01, dim, X); for (const e of [-1, 1]) for (const q of [.12, .88]) box('prop', bx, h * q, e * (d / 2 + .008), .014, .014, .008, [.09, .05, .03], X); }
-      const m = Math.max(3, Math.round(d / .19)), wb = d / m; for (let i = 0; i < m; i++) { const up = !plain && i === k % m ? .05 : 0, zz = -d / 2 + (i + .5) * wb; box('wood', 0, 0, 0, w + .03, .026, wb - .01, tone(i + 40), (a, b, e) => X(a + up * .8, h - .008 + b + up * (a / w + .5) * .9, zz + e + up * a * .35)); }
+        const bx = s * w * .3; for (const e of [-1, 1]) box('prop', bx, h / 2, e * (d / 2 + .003), .032, h - .02, .006, dim, X); box('prop', bx, h + (h > .6 ? .012 : 0), 0, .032, .006, d + .01, dim, X); for (const e of [-1, 1]) for (const q of [.12, .88]) box('prop', bx, h * q, e * (d / 2 + .008), .014, .014, .008, [.09, .05, .03], X); }
+      const m = Math.max(3, Math.round(d / .19)), wb = d / m; for (let i = 0; i < m; i++) { const up = !plain && h > .6 && i === k % m ? .05 : 0, zz = -d / 2 + (i + .5) * wb; box('wood', 0, 0, 0, w + .03, .026, wb - .01, tone(i + 40), (a, b, e) => X(a + up * .8, h - (h > .6 ? .008 : .02) + b + up * (a / w + .5) * .9, zz + e + up * a * .35)); }
       const p = F.at(x, z); obst.push({ x: p[0], z: p[1], y, r: Math.min(.7, Math.max(w, d) * .5) }); };
     // 寿材：以长向为 z，y=0 是底面
     const coffin = X => {
