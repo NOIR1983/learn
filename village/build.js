@@ -426,7 +426,7 @@ const G = {};
         return w ? s / w : .3;
       };
       // 斜光能不能照到：沿主光方向查体素，三条偏一点的线取平均，边缘就是软的
-      const sd0 = [[-.70, .60, .38], [-.62, .68, .38], [-.74, .52, .42]].map(d => { const l = Math.hypot(...d); return d.map(v => v / l); });
+      const sd0 = [[-.30, .57, -.76], [-.20, .66, -.72], [-.42, .50, -.76]].map(d => { const l = Math.hypot(...d); return d.map(v => v / l); });
       G.sun = (x, y, z) => { let s = 0; for (const d of sd0) { let hit = 0; for (let t = .5; t < 13; t += .33) { const i = Math.floor((x + d[0] * t - x0) / g), j = Math.floor((z + d[2] * t - z0) / g); if (i < 0 || j < 0 || i >= nx || j >= nz) break; const q = j * nx + i, Y = y + d[1] * t; if (Y > bot[q] && Y < top[q]) { hit = 1; break; } } s += hit; } return s / 3; };
       for (const k in K) {
         const b = K[k], N = b.n, geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2)); geo.setIndex(b.i); geo.computeVertexNormals();
