@@ -187,7 +187,7 @@
     else if (l.k === '油灯') { const q = R.props.find(p => Math.abs(l.x - p.x) < p.w / 2 && Math.abs(l.z - p.z) < p.d / 2 && p.y + p.h < l.y); if (q) put(R, l, l.x, l.z, q.y + q.h + .25); } }
   // 哪几盏真的点着：上山只有 17、43 的灶火和 44 的红烛；到过戏台后旅店柜上亮一盏；其余煤油灯都没点，屋里靠窗洞天光
   for (const R of Object.values(rooms)) for (const l of R.lamps) if (l.k === '油灯') l.tag = R.id === 44 ? 'red44' : V.story.house(R.id === 10 ? '旅店' : '从未', R.id === 10 ? [l.p[0], l.p[2], l.p[1]] : 0);
-  add(9, '门缝光', .3, 1.0, 1.55, { r: 3 }); add(6, '窗光', -.8, -.08, 2.45); add(10, '窗光', .4, .3, 1.7);
+  add(9, '门缝光', .42, 1.0, 1.65, { r: 3 }); add(6, '窗光', -.8, -.08, 2.45); add(10, '窗光', .4, .3, 1.7);
   // 煤油灯：搁在桌上柜上，底下没有东西的就吊着
   const oil = (R, l) => { const F = R.F, X = (a, b, c) => { const p = F.at(l.x + a, l.z + c); return [p[0], l.y + b, p[1]]; }, q = R.props.find(p => Math.abs(l.x - p.x) < p.w / 2 && Math.abs(l.z - p.z) < p.d / 2 && p.y + p.h < l.y && l.y - p.y - p.h < .6), y0 = q ? q.y + q.h - l.y : -.24, y = Math.max(y0, -.3), m = -.1; if (y0 < y) box('wood', ...X(0, (y0 + y) / 2, 0), .09, y - y0, .09, WD2);
     lathe('prop', X, 0, y, 0, [[.055, 0], [.06, .012], [.05, .02], [.054, .035], [.05, m - y - .03], [.02, m - y], [.026, m - y + .012], [0, m - y + .012]], [.07, .085, .075], 14); G.tag = l.tag || 0; surf('lit', 6, 4, (u, v) => { const a = -u * PI2, r = [.004, .013, .012, .006, 0][Math.round(v * 4)]; return X(Math.cos(a) * r, m + .015 + v * .062, Math.sin(a) * r); }, uv0, (u, v) => mix(0, 1, 1) && [1.5 - .2 * v, 1.0 - .25 * v, .45 - .2 * v]); G.tag = 0;
