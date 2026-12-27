@@ -14,10 +14,10 @@
       if (F === CX.C && Math.abs(x0) === 5 && x0 === x1) ops = [...ops, ...V.passes.filter(p => p.a === 'C' && p.sa === (x0 > 0 ? '右' : '左')).map(p => { const c = [0, 1].map(i => (p.A[0][i] + p.A[1][i]) / 2), z = (c[0] - F.x) * F.nx + (c[1] - F.z) * F.nz; return [(z - z0) * uz, p.w, p.y0, p.y0 + p.h, 1]; }).filter(q => q[0] > 0 && q[0] < L && q[2] > y0 - .1 && q[3] < y1)];      // 通到掏空的屋的洞，框子不动公用随机数
       ops.forEach(p => { xs.push(p[0] - p[1] / 2, p[0] + p[1] / 2); ys.push(p[2], p[3]); }); if (base > y0 && base < y1) ys.push(base); const eye = o.eye || {}; for (const k in eye) { xs.push(eye[k][0], eye[k][1]); ys.push(eye[k][2], eye[k][3]); }
       const cut = (a, s) => { a = [...new Set(a.map(v => +v.toFixed(3)))].sort((p, q) => p - q); const r = [a[0]]; for (let i = 1; i < a.length; i++) { const n = Math.ceil((a[i] - a[i - 1]) / s); for (let k = 1; k <= n; k++) r.push(mix(a[i - 1], a[i], k / n)); } return r; };
-      const X = cut(xs, 1), Y = cut(ys, .8);
+      const X = cut(xs, 1), Y = cut(ys, .8), U0 = 13 * V.hash(x0 * 3.1 + x1 * 1.7 + F.x, z0 * 2.3 + z1 * 5.9), V0 = m === 'wood' ? 0 : 7 * V.hash(z0 * 1.3 + x1 * 4.1, x0 * 2.9 + z1);
       for (let j = 0; j < Y.length - 1; j++) { const mt = Y[j] < base - .01 ? 'stone' : m, sc = mt === 'stone' ? 2.2 : mt === 'wood' ? 1.8 : 3, t = TINT[mt];
         for (let i = 0; i < X.length - 1; i++) { const mx = (X[i] + X[i + 1]) / 2, my = (Y[j] + Y[j + 1]) / 2; if (ops.some(p => Math.abs(mx - p[0]) < p[1] / 2 && my > p[2] && my < p[3])) continue;
-          for (const s of [1, -1]) { if (eye[s] && mx > eye[s][0] && mx < eye[s][1] && my > eye[s][2] && my < eye[s][3]) continue; const P = (l, y) => [x0 + ux * l - uz * T * s, y, z0 + uz * l + ux * T * s], a = s > 0 ? X[i] : X[i + 1], b = s > 0 ? X[i + 1] : X[i]; quad(mt, P(a, Y[j]), P(b, Y[j]), P(b, Y[j + 1]), P(a, Y[j + 1]), q => { return t; }, xf, (u, v) => [(mix(a, b, u) + x0 + z0) / sc, mix(Y[j], Y[j + 1], v) / sc]); } } }
+          for (const s of [1, -1]) { if (eye[s] && mx > eye[s][0] && mx < eye[s][1] && my > eye[s][2] && my < eye[s][3]) continue; const P = (l, y) => [x0 + ux * l - uz * T * s, y, z0 + uz * l + ux * T * s], a = s > 0 ? X[i] : X[i + 1], b = s > 0 ? X[i + 1] : X[i]; quad(mt, P(a, Y[j]), P(b, Y[j]), P(b, Y[j + 1]), P(a, Y[j + 1]), q => { return t; }, xf, (u, v) => [(mix(a, b, u) + U0) / sc, (mix(Y[j], Y[j + 1], v) + V0) / sc]); } } }
       // 洞口侧壁
       for (const p of ops) (p[4] ? V.quiet : f => f())(() => { const E = (l, y, s) => [x0 + ux * l - uz * T * s, y, z0 + uz * l + ux * T * s], a = p[0] - p[1] / 2, b = p[0] + p[1] / 2, c = [.5, .43, .37]; quad('wood', E(a, p[2], 1), E(a, p[2], -1), E(a, p[3], -1), E(a, p[3], 1), c, xf); quad('wood', E(b, p[2], -1), E(b, p[2], 1), E(b, p[3], 1), E(b, p[3], -1), c, xf); quad('wood', E(a, p[3], 1), E(a, p[3], -1), E(b, p[3], -1), E(b, p[3], 1), c, xf); quad('wood', E(a, p[2], -1), E(a, p[2], 1), E(b, p[2], 1), E(b, p[2], -1), c, xf);
         const TB = 2 * T + .08, bar = (l, y, w, h) => { const q = [x0 + ux * l, y, z0 + uz * l]; box('wood', q[0], q[1], q[2], Math.abs(ux) * w + Math.abs(uz) * TB, h, Math.abs(uz) * w + Math.abs(ux) * TB, c, xf); };
@@ -213,7 +213,7 @@
     }
     // ===== 隘门与柴门 =====
     for (const d of V.bars) { if (d.slab) continue;
-      G.owner = 'GATE_' + V.bars.filter(q => !q.slab).indexOf(d); d.node = G.owner; const F = d.F, xf = XF(F), y = d.y, dk = [.5, .42, .35];
+      G.owner = 'GATE_' + V.bars.filter(q => !q.slab).indexOf(d); d.node = G.owner; const F = d.F, xf0 = XF(F), g = CX.G, xf = Math.hypot(d.x - g.x, d.z - g.z) > 5 ? xf0 : (x, yy, z) => { const p = xf0(x, yy, z), k = g.D + .15 - (p[0] - g.x) * g.nx - (p[2] - g.z) * g.nz; if (k > 0) { p[0] += g.nx * k; p[2] += g.nz * k; } return p; }, y = d.y, dk = [.5, .42, .35];      // 坪门挨着祠堂：柱和小檐截在外墙面上，不戳进屋里
       if (d.big) {
         const h = 2.45, W = d.hw + .12; for (const s of [-1, 1]) { const w = W - d.ow - .08; box('stone', s * (d.ow + .08 + w / 2), y + .1, 0, w, 3.1, .62, [.92, .94, .9], xf, .45, 2); box('earth', s * (d.ow + .08 + w / 2), y + 2.25, 0, w, 1.2, .56, [.95, .92, .86], xf, .33, 2); box('wood', s * (d.ow + .06), y + h / 2 - .1, 0, .17, h + .2, .5, dk, xf); box('wood', s * (d.ow + .06), y + h / 2, .34, .2, h, .2, dk, xf); box('pave', s * (d.ow + .06), y + .08, .3, .34, .3, .4, [.85, .85, .82], xf); }
         box('wood', 0, y + h + .13, 0, 2 * W, .26, .5, dk, xf); box('wood', 0, y + h + .32, .34, 2 * W, .16, .2, dk, xf); for (let i = 0; i < 9; i++) box('wood', mix(-d.ow, d.ow, i / 8), y + h + .55, 0, .05, .5, .06, dk, xf); box('wood', 0, y + h + .82, 0, 2 * W, .14, .3, dk, xf);
@@ -276,7 +276,7 @@
     // ===== 祠堂 G：从后墙进，从正对戏台坪的大门出 =====
     {
       G.owner = 'CX_G'; const F = CX.G, { W, D, L } = F, xf = XF(F), lo = L - 1, e = L + 3.1;
-      wall(F, -W, D, W, D, lo, e, [[W - 2.4, .9, L + 1.1, L + 1.9], [W + .6, .9, L + 1.1, L + 1.9], [W + 3, .8, L + 1.1, L + 1.9]], 'plaster', { base: L + .7 }); wall(F, W, D, W, -D, lo, e, [], 'earth', { base: L + 1.1 }); wall(F, W, -D, -W, -D, lo, e, [[W + 2.9, 1.2, L, L + 1.95]], 'earth', { base: L + 2.0 });
+      wall(F, -W, D, W, D, lo, e, [[W - .75, .9, L + 1.1, L + 1.9], [W + .6, .9, L + 1.1, L + 1.9], [W + 3, .8, L + 1.1, L + 1.9]], 'plaster', { base: L + .7 }); wall(F, W, D, W, -D, lo, e, [], 'earth', { base: L + 1.1 }); wall(F, W, -D, -W, -D, lo, e, [[W + 2.9, 1.2, L, L + 1.95]], 'earth', { base: L + 2.0 });
       wall(F, -W, -D, -W, D, lo, e, [[D + .9, 1.3, L, L + 2.1]], 'plaster', { base: L + 1.2 });
       floor(F, -W, W, -D, D, L, 'pave', [], { solid: 1 }); top(F, -W, W, -D, D, e, { pitch: .6 });
       for (const x of [-1.5, 2.6]) for (const z of [-1.0, 1.3]) { post(F, x, z, L, e + .3); box('stone', x, L + .1, z, .36, .22, .36, [.9, .9, .86], xf, .6); const p = F.at(x, z); obst.push({ x: p[0], z: p[1], y: L, r: .16 }); } for (const z of [-1.0, 1.3]) box('wood', 0, e - .15, z, 2 * W, .24, .17, [.55, .46, .39], xf); for (const x of [-1.5, 2.6]) box('wood', x, e - .4, 0, .16, .22, 2 * D, [.55, .46, .39], xf);
