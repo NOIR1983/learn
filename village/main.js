@@ -55,7 +55,7 @@
   THREE.ShaderChunk.fog_fragment = `if (uShaft.x + uShaft.y > .002 && vE.x > .01) gl_FragColor.rgb += diffuseColor.rgb * shaft(vFW, normalize(cross(dFdx(vFW), dFdy(vFW))));
     if (uCar > .001 && dot(vFW - uCarP, vFW - uCarP) < 1200.) { vec3 cl_ = carLight(vFW, normalize(cross(dFdx(vFW), dFdy(vFW)))); gl_FragColor.rgb = gl_FragColor.rgb * mix(1., carSh, .8 * min(1., uCar)) + diffuseColor.rgb * uCar * cl_; }     // 旁边补的点光没有影子，条凳的影子一并压给它
     vec3 fr = vFW - cameraPosition; float fd = length(fr); vec3 fm = cameraPosition + fr * .62;
-    float fnz = fn(fm*.28 + vec3(uT*.05, -uT*.015, uT*.035))*.65 + fn(fm*.75 - vec3(uT*.08,0.,uT*.04))*.35;
+    float fnz = fn(fm*.28 + vec3(uT*.05, -uT*.015, uT*.035))*.65 + (.5 + .336 * sin(fm.x*2.1 + fm.y*1.7 - uT*.17 + sin(fm.z*1.6)) * sin(fm.z*2.3 - fm.y*1.1 - uT*.09 + sin(fm.x*1.3)))*.35;
     float ring = (1. - uFogK) * smoothstep(74., 98., length(vFW.xz - vec2(${V.RING[0].toFixed(1)}, ${V.RING[1].toFixed(1)})));   // 鸟瞰时地面到山脚那一圈化进雾里，不露硬边
     float inn = clamp(vE.x, 0., 1.), far = smoothstep(9., 24., fd), k = mix(1., mix(.25, 1., far), inn);   // 屋里的东西 9 米内只吃四分之一雾，24 米外照常吃，免得铁栅、屋影浮在白雾里
     float fa = 1. - exp(-pow(fd * fd / (fd + 4.) * fogDensity * k, 1.5) * mix(1., .45 + 1.15*fnz, uFogK));
@@ -65,13 +65,13 @@
     #else
     float hf = vHg;
     #endif
-    { float lo = exp(-max(hf, 0.) / .55) * smoothstep(5., 13., fd) * (1. - inn) * uFogK * smoothstep(1., -6., vFW.z); fa = 1. - (1. - fa) * (1. - lo * mix(.22, .4, smoothstep(7., 11., vFW.x)) * (.4 + fnz) * smoothstep(34., 20., fd)); }
+    if (fd > 5. && hf < 2.4 && uFogK * (1. - inn) > .01) { float lo = exp(-max(hf, 0.) / .55) * smoothstep(5., 13., fd) * (1. - inn) * uFogK * smoothstep(1., -6., vFW.z); fa = 1. - (1. - fa) * (1. - lo * mix(.22, .4, smoothstep(7., 11., vFW.x)) * (.4 + fnz) * smoothstep(34., 20., fd)); }
     fa = max(fa, ring);
     #ifdef NEARC
     if (fd < .35 + .4 * fract(sin(dot(gl_FragCoord.xy, vec2(12.99, 78.23))) * 43758.5)) discard;      // 贴到脸上的布隐去，不糊住眼睛
     #endif
     if (vE.x > 1.5) fa *= vE.x > 3.5 ? 1. : vE.x > 2.5 ? 0. : mix(1., 0., 1. - smoothstep(16., 42., fd));   // 灯点比别的晚一点没进雾里，亮瓦不吃雾
-    vec4 bd = vec4(fogColor, 0.); if (fa > .006 || vE.x > 3.5) bd = behind(cameraPosition, fr / max(fd, .01), fogColor);   // 近处几乎不吃雾，省掉求山影
+    vec4 bd = vec4(fogColor, 0.); if (fa > .015 || vE.x > 3.5) bd = behind(cameraPosition, fr / max(fd, .01), fogColor);   // 近处几乎不吃雾，省掉求山影
     if (vE.x > 3.5) { gl_FragColor = vec4(bd.rgb * mix(vec3(1.), gl_FragColor.rgb * MTK, bd.a * uMt * .6), mix(1., smoothstep(.1, .85, bd.a), uGr)); }   // 山不吃距离雾，只在自己那层的颜色上压一点起伏
     else gl_FragColor.rgb = mix(gl_FragColor.rgb, bd.rgb * mix(1., .5, inn * (1. - far)), fa);`;
   // 黑天手电只勾出台阶前沿，踏面压下去，不像打了灯
