@@ -29,6 +29,9 @@ namespace WuCun.EditorTools
             // 来路、群山和车在第二个模型里，坐标原点相同
             var landModel = AssetDatabase.LoadAssetAtPath<GameObject>(Root + "/village_land.glb");
             if (landModel != null) { var lg = (GameObject)PrefabUtility.InstantiatePrefab(landModel); lg.name = "Land"; lg.transform.SetParent(geo.transform, false); } else Debug.LogWarning("[雾村] 没有 village_land.glb，来路和山不会出现，开局会踩空");
+            // 花草、藤、竹和墙上的纸在第三个模型里，节点都以 FO_ 开头
+            var foModel = AssetDatabase.LoadAssetAtPath<GameObject>(Root + "/village_foliage.glb");
+            if (foModel != null) { var fg = (GameObject)PrefabUtility.InstantiatePrefab(foModel); fg.name = "Foliage"; fg.transform.SetParent(geo.transform, false); } else Debug.LogWarning("[雾村] 没有 village_foliage.glb，花草、对联、囍字、标语不会出现");
             var cache = new Dictionary<string, Material>();
             var solid = new Dictionary<string, bool>(); foreach (var q in L.nodes) solid[q.name] = q.solid;
             var nodes = new Dictionary<string, Transform>(); foreach (var t in geo.GetComponentsInChildren<Transform>(true)) if (solid.ContainsKey(t.name) && !nodes.ContainsKey(t.name)) nodes[t.name] = t;
@@ -40,7 +43,8 @@ namespace WuCun.EditorTools
                 // 路面只用平滑碰撞面，台阶棱不参与碰撞
                 if (n.StartsWith("COL_walk")) { r.enabled = false; go.AddComponent<MeshCollider>().sharedMesh = mf.sharedMesh; continue; }
                 bool hard; if (solid.TryGetValue(n, out hard) && hard) go.AddComponent<MeshCollider>().sharedMesh = mf.sharedMesh;
-                if (n.StartsWith("ST_")) continue;      // 会显隐或会动的物件不能做静态
+                if (n.StartsWith("ST_") || n.StartsWith("FO_ST_")) continue;      // 会显隐或会动的物件不能做静态
+                if (n.StartsWith("FO_")) { GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic); continue; }      // 透明片不进光照贴图，也不挡视线
                 GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.ContributeGI | StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic | StaticEditorFlags.ReflectionProbeStatic);
             }
             var lamps = Child(root, "Lights"); var cond = new List<VillageStory.Item>();       // 随剧情亮灭的灯
@@ -179,14 +183,14 @@ namespace WuCun.EditorTools
             m = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (m == null)
             {
-                var sh = Shader.Find("Universal Render Pipeline/Lit"); if (sh == null) sh = Shader.Find("Standard"); m = new Material(sh) { name = n };
+                var sh = VillageMaterials.Lit(); if (sh == null) sh = Shader.Find("Standard"); m = new Material(sh) { name = n };
                 Color c = src.HasProperty("baseColorFactor") ? src.GetColor("baseColorFactor") : src.HasProperty("_BaseColor") ? src.GetColor("_BaseColor") : Color.gray;
                 if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c); if (m.HasProperty("_Color")) m.SetColor("_Color", c); if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", n == "M_water" ? .9f : n == "M_pave" || n == "M_cobble" ? .35f : .12f);
                 if (n == "M_lit" || n == "M_tv") { m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", c * 2f); }
                 if (n == "M_cloth" && m.HasProperty("_Cull")) m.SetFloat("_Cull", 0f);
                 AssetDatabase.CreateAsset(m, path);
             }
-            VillageMaterials.Apply(m, VillageMaterials.Find(n), false);      // 有贴图的挂上贴图；挂过的不动
+            VillageMaterials.Upgrade(m); VillageMaterials.ApplyCard(m); VillageMaterials.Apply(m, VillageMaterials.Find(n), false);      // 有贴图的挂上贴图；挂过的不动
             cache[n] = m; return m;
         }
     }

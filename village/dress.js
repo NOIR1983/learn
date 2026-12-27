@@ -125,5 +125,25 @@
       const y = laneY(x, z), k = hr(i, 62, .7, 1), f = hr(i, 63, .55, .9), a0 = hr(i, 64, 0, 3); surf('rock', 10, 5, (u, v) => { const a = -u * 6.28318, p = v * 1.75 - .35, r = R * Math.cos(Math.min(p, 1.5)) * (1 + .22 * Math.sin(a * 2 + a0) + .1 * Math.sin(a * 5 + a0)); return [x + Math.cos(a) * r, y + R * f * Math.sin(p) + (v < .1 ? -.1 : 0), z + Math.sin(a) * r]; }, (u, v) => [u * R * 2.2, v * R * 1.1], (u, v) => { const m = k * mix(.55, 1, v); return [m, m, m * .95]; });
     }
   };
-  G.dress = () => { entry(); ditch(); well(); frameHouse(); lamps(); boulders(); };
+  // ---------- 引路：主巷三段没灯的地方，墙上拉一根旧麻绳，拴一件认得出的东西。不加灯 ----------
+  const guide = () => {
+    const at = (s, o, y) => { const q = laneAt('main', s), l = Math.hypot(q.tx, q.tz) || 1; return [q.x - q.tz / l * o, q.y + y, q.z + q.tx / l * o]; }, hemp = [.47, .4, .28], add = (a, b, k) => a.map((v, i) => v + b[i] * k);
+    const cord = (a, b, sag, r = .011) => { const n = Math.max(3, Math.round(Math.hypot(a[0] - b[0], a[2] - b[2]) / .35)), P = t => a.map((v, i) => mix(v, b[i], t) - (i === 1 ? sag * 4 * t * (1 - t) : 0)); for (let i = 0; i < n; i++) tube('prop', v3(...P(i / n)), v3(...P((i + 1) / n)), r, r, hemp, 5); };
+    // 从墙朝巷心的方向；钉子就钉在绳弯上
+    const out = (s, o) => { const a = at(s, o, 0), b = at(s, 0, 0), l = Math.hypot(b[0] - a[0], b[2] - a[2]); return [(b[0] - a[0]) / l, 0, (b[2] - a[2]) / l]; }, nail = (p, d) => tube('prop', v3(...add(p, d, -.09)), v3(...add(p, d, .03)), .009, .012, [.2, .15, .11], 5);
+    // 绕轴 d 转出来的壳：剖面是 [半径, 沿轴]
+    const rev = (c, d, pr, tint, n = 18) => { const u = Math.abs(d[1]) > .9 ? [1, 0, 0] : [0, 1, 0], x = [u[1] * d[2] - u[2] * d[1], u[2] * d[0] - u[0] * d[2], u[0] * d[1] - u[1] * d[0]], y = [d[1] * x[2] - d[2] * x[1], d[2] * x[0] - d[0] * x[2], d[0] * x[1] - d[1] * x[0]];
+      surf('prop', n, pr.length - 1, (a, v) => { const q = pr[Math.round(v * (pr.length - 1))], t = a * 6.28318; return c.map((k, i) => k + d[i] * q[1] + (x[i] * Math.cos(t) + y[i] * Math.sin(t)) * q[0]); }, (a, v) => [a, v], tint); };
+    // 隘门下：石柱上扣一顶斗笠，顶朝外
+    { const P = [at(64.9, 1.71, 2.3), at(66.62, 1.7, 2.3), at(67.8, 1.35, 2.12)], d = out(67.8, 1.35); cord(P[0], P[1], .07); cord(P[1], P[2], .05); P.forEach((p, i) => nail(p, out([64.9, 66.62, 67.8][i], 1.5)));
+      const c = add(P[2], [0, -1, 0], .3); cord(P[2], add(c, [0, 1, 0], .22), 0, .008); rev(c, d, [[.27, .0], [.265, .012], [.2, .045], [.12, .085], [.05, .12], [.0, .135]], (a, v) => { const k = (.8 + .2 * Math.cos(a * 113)) * (v < .05 ? .62 : 1) * mix(.78, 1, hash(Math.round(a * 18), 4)); return [.42 * k, .34 * k, .2 * k]; }, 36); }
+    // 拐角：石柱上一盘旧绳，绳头横过门口牵到下一根柱
+    { const a = at(73, 1.04, 2.3), b = at(75.4, .91, 2.32), d = out(73, 1.04); cord(a, b, .1); nail(a, d); nail(b, out(75.4, .91)); const l = [d[2], 0, -d[0]];
+      for (let k = 0; k < 6; k++) { const r = .15 + .018 * (k % 3), c = add(add(a, [0, -1, 0], r + .02 + .012 * k), d, .018 + .017 * (k >> 1)), p = i => { const t = i / 16 * 6.28318; return add(add(c, l, Math.sin(t) * r * .82), [0, 1, 0], Math.cos(t) * r); }; for (let i = 0; i < 16; i++) tube('prop', v3(...p(i)), v3(...p(i + 1)), .014, .014, hemp.map(v => v * (.58 + .06 * k)), 5); }
+      const w = add(add(a, [0, -1, 0], .2), d, .05); for (let i = 0; i < 4; i++) box('prop', w[0], w[1] - .03 + .022 * i, w[2], .075, .02, .075, hemp.map(v => v * (i % 2 ? .75 : .95))); }
+    // 直巷：檐下一根绳，挂三个干葫芦
+    { const S0 = [81.5, 83.7, 86.3], o = [1.31, 1.275, 1.265], P = S0.map((s, i) => at(s, o[i], 2.08)); cord(P[0], P[1], .09); cord(P[1], P[2], .11); P.forEach((p, i) => nail(p, out(S0[i], o[i])));
+      [[-.02, .2, 1], [.17, .33, .82], [-.2, .4, .7]].forEach(([ds, dy, k], i) => { const s = 83.7 + ds, q = add(at(s, 1.275, 2.06), out(s, 1.275), .085 * k), t = [.48, .36, .19].map(v => v * (1 - .1 * i)); cord(q, add(q, [0, -1, 0], dy), 0, .006); rev(add(q, [0, -1, 0], dy + .27 * k), [0, 1, 0], [[0, 0], [.05, .008], [.082, .045], [.088, .085], [.07, .125], [.04, .155], [.036, .17], [.052, .195], [.052, .225], [.03, .255], [.01, .275], [.008, .31]].map(p => p.map(v => v * k)), (a, v) => { const m = mix(.7, 1, hash(Math.round(a * 14), i + 7)) * (v > .9 ? .5 : 1); return t.map(c => c * m); }, 14); }); }
+  };
+  G.dress = () => { entry(); ditch(); well(); frameHouse(); lamps(); boulders(); guide(); };
 }

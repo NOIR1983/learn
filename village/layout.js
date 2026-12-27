@@ -404,12 +404,12 @@ const V = {};
     segs: new Map(),                                                 // 绳子分段：序号 → { at:[x,z,y]…, slack }
     // ---------- 灯的规则 ----------
     // 四个阶段：上山 / 到过戏台（天要黑了，有人在身后点了灯）/ 松绳 / 下山。lampPlan 是一张死表，种子固定，重开复位，导出后 C# 照做
-    // houses：不挂在绳上的灯。上山时全村只有囍屋、冷饭屋、17、43、44 透光（后三盏跟着红白状态走）
+    // houses：不挂在绳上的灯。上山时全村只有囍屋、冷饭屋、17、43、44 透光（后三盏跟着红白状态走）。下山时绳灯只剩过街楼、井坪两盏坏的，村口全黑
     houses: { 冷饭: { on: [1, 1, 0] }, 戏台: { on: [0, 1, 0] }, 旅店: { on: [0, 1, 0] }, 酒窖: { on: [1, 1, 0] }, 从未: { on: [0, 0, 0] } },
     house: (k, p) => { const g = story.houses[k]; if (p) g.at = p; story.tags['house' + k] ??= () => !!g.lit; g.lit = !!g.on[0]; return 'house' + k; },
     lampPlan: () => { if (story.plan) return story.plan;
       const R = (i, k, a, b) => +(a + (b - a) * hash(i * 7.31 + k * 3.7, k * 11.9 + 2.3)).toFixed(2), L = [...story.segs].filter(([, g]) => g.lamp), used = new Set(); if (!L.length) return { day: [], dusk: [], off: {}, end: 11, quiet: 2, flick: {}, near: 8 }; const near = (s, keep) => { const q = laneAt('main', s), d = g => Math.hypot(g.lamp[0] - q.x, g.lamp[2] - q.z), c = L.filter(([i]) => keep || !used.has(i)).reduce((a, b) => d(b[1]) < d(a[1]) ? b : a)[0]; used.add(c); return c; };
-      const day = [42.5, 51, 65.6, 105.5].map(s => near(s)), dusk = [...day, ...[17.5, 27.4, 30.3, 24.6, 79, 101.5, 117.3].map(s => near(s))], bad = [['村口', 17.5], ['过街楼', 27.4], ['井坪', 42.5]].map(([n, s]) => [n, near(s, 1)]);
+      const day = [42.5, 51, 65.6, 105.5].map(s => near(s)), dusk = [...day, ...[17.5, 27.4, 30.3, 24.6, 79, 101.5, 117.3].map(s => near(s))], bad = [['过街楼', 27.4], ['井坪', 42.5]].map(([n, s]) => [n, near(s, 1)]);
       // 松绳：先后打乱，间隔 .2～1.6 秒；有的直接灭，有的闪两下再灭，有的灭了又亮一次才彻底灭。每次明暗至少隔 .2 秒
       const S = dusk.slice().sort((a, b) => hash(+a * 3.7, 5.1) - hash(+b * 3.7, 5.1)), off = {}; let t = 1.2; S.forEach((i, n) => { const m = n % 3 === 1 ? 1 : n % 3 === 2 ? 2 : 0, e = [t]; if (m === 1) for (let j = 0; j < 4; j++) e.push(+(e[e.length - 1] + R(n * 5 + j, 1, .22, .34)).toFixed(2)); if (m === 2) { e.push(+(t + R(n, 2, .7, 1.4)).toFixed(2)); e.push(+(e[1] + R(n, 3, .35, .9)).toFixed(2)); } off[i] = e; t = +(m === 1 ? e[4] + R(n, 4, .2, .5) : t + R(n, 4, .2, 1.6)).toFixed(2); });
       const end = Math.max(...Object.values(off).flat()), flick = Object.fromEntries(bad.map(([n, i], k) => [i, { name: n, t: Array.from({ length: 13 }, (_, j) => [R(j * 3 + k * 50, 6, 2, 6), R(j * 3 + k * 50, 7, 1, 4)]) }]));
@@ -571,6 +571,7 @@ const V = {};
       const g = link(r36, '后', -1.077, vat, '前', LC, LC, { w: .9, in: -.02 }); g.ug = 1; door('窖门', '屠户的窖门', g.v, -1, { F: r36.F, lx: -1.077, lz: -1.95, y: LC, w: .84, h: 1.86, turn: 1.5, bolt: 1, room: 236 });
       // 隔板把下去的梯口圈在里间，口子由药柜堵着：cabShut 堵着，cabOpen 挪到墙边
       prop(r9, '隔板', .4, -.25, 3.2, .06, 2.45); prop(r9, '药柜', -1.42, -.76, .34, .86, 1.9, { tag: 'cabShut' }); prop(r9, '药柜', -1.8, .72, .34, .86, 1.9, { tag: 'cabOpen' }); prop(r9, '诊桌', 1.47, .86, 1.0, .55, .76); prop(r9, '器械台', 1.5, -.04, .96, .3, .8);
+      prop(r9, '门板床', .09, .08, 1.6, .5, .47);      // 看病躺的：一扇旧门板搭在两条长凳上，贴着隔板
       prop(r36, '肉案', .55, -.2, .7, 1.7, .85); prop(r36, '秤架', 1.25, -1.3, .45, .45, 1.6); prop(r36, '杀猪桶', 1.05, 1.08, .86, .8, .58); prop(vat, '盐桶', -2.95, -2.6, .44, .44, .5);
       for (const x of [4.0, 6.25]) prop(bed, '病床', x, .93, 1.86, .84, .5, { flat: x > 5 });
       // 梁吊：由外（窖门）往里（病床间）排，第九钩在最里。两排错开，排距 .7、同排间距 1.0，左右过道净宽 1.05。吊物会让开，不进碰撞；hooks 供检查脚本当实心试走。第九钩空着
@@ -607,7 +608,7 @@ const V = {};
     const back = sample(chain([[44, 74, 1.6, 9.6], [38.5, 71, 1.6, 9.1], [33.6, 66, 1.6, 8.4], [31, 60, 1.7, 7.7], [30.4, 56.5, 1.8, 7.5]]), { road: 'back' }, -21);
     const road = sample(chain([[30.4, 56.5, 1.8, 7.5], [33, 53.6, 1.6, 7.4], [37.6, 50, 1.45, 7.0], [39.4, 45.6, 1.4, 6.7], [39.2, 41.2, 1.45, 6.4], [36.4, 37.2, 1.8, 6.2], [31, 34.6, 1.5, 5.4], [26, 32, 1.4, 4.4], [20.8, 28.6, 1.35, 3.0], [16, 25, 1.6, 1.6], [8.6, 22.4, 1.3, .2], [2.4, 21, 1.35, -.8], [.9, 18.6, 1.2, -1.1], [.8, 16, 1.12, -1.15], [.8, 11.9, 1.4, -1.2]]), { road: 'road' });
     const ford = sample(chain([[3.95, 2.3, .55, -1.4], [4.4, 3.1, .5, -1.95], [4.6, 3.7, .48, -2.4], [4.7, 5.4, .46, -2.42], [4.6, 7.0, .48, -2.4], [4.5, 7.7, .5, -1.95], [4.1, 8.8, .6, -1.3], [2.8, 11, .7, -1.2], [1.2, 12.4, .8, -1.17]], 1), { road: 'ford' }).flatMap((q, i, L) => { const n = L[i + 1]; if (!n) return [q]; const h = { ...q }; for (const k in q) if (typeof q[k] === 'number') h[k] = (q[k] + n[k]) / 2; return [q, h]; });      // 窄，中间补一点，免得两圆之间断开
-    const yards = [{ id: 'park', x: 30.4, z: 56.8, r: 3.3, y: 7.5 }, { id: 'parkE', x: 33.2, z: 58, r: 2.1, y: 7.5 }, { id: 'look', x: 35.9, z: 37.0, r: 3.2, y: 6.2 }, { id: 'lookN', x: 35.2, z: 34.2, r: 2.6, y: 6.2 }, { id: 'camphor', x: 16.2, z: 25.2, r: 2.2, y: 1.6 }, { id: 'bridgeS', x: .9, z: 10.4, r: 2.1, y: -1.2 }];
+    const yards = [{ id: 'park', x: 30.4, z: 56.8, r: 3.3, y: 7.5 }, { id: 'parkE', x: 33.3, z: 57.6, r: 2.4, y: 7.5 }, { id: 'look', x: 35.9, z: 37.0, r: 3.2, y: 6.2 }, { id: 'lookN', x: 35.2, z: 34.2, r: 2.6, y: 6.2 }, { id: 'camphor', x: 16.2, z: 25.2, r: 2.2, y: 1.6 }, { id: 'bridgeS', x: .9, z: 10.4, r: 2.1, y: -1.2 }];
     const all = [...back, ...road, ...ford, ...yards.map(y => ({ ...y, yard: y.id, tx: 0, tz: -1 }))];
     const rb = new Map(), rnear = (x, z) => { const i = Math.floor(x / 4), j = Math.floor(z / 4), k = i * 1000 + j; let b = rb.get(k); if (!b) rb.set(k, b = all.filter(q => Math.hypot(q.x - i * 4 - 2, q.z - j * 4 - 2) < q.r + 7)); return b; };
     const sd = (x, z) => { let m = 1e9; for (const q of rnear(x, z)) m = Math.min(m, Math.hypot(x - q.x, z - q.z) - q.r); return m; };
@@ -646,9 +647,9 @@ const V = {};
     // 车和条凳：车头朝社坛；nx,nz 是车头方向。benches 两条，横在车头前，间距和戏台坪一样
     const lk = { x: 36.9, z: 38.0 }, d = Math.hypot(V.shrine.x - lk.x, V.shrine.z - lk.z), nx = (V.shrine.x - lk.x) / d, nz = (V.shrine.z - lk.z) / d, bn = o => ({ x: lk.x + nx * o, z: lk.z + nz * o, y: 6.2, nx, nz });
     V.approach = { S: road, back, ford, yards, len: road[road.length - 1].s, sd, y, at, all,
-      park: { x: 30.4, z: 56.5, y: 7.5 }, spawn: { x: 30.9, z: 56.5, y: 7.5, yaw: Math.atan2(-(37 - 31.6), -(50.6 - 55.4)) }, look: { x: 34.2, z: 36.2, y: 6.2 }, bend: { x: 26, z: 32, y: 4.4 }, camphor: { x: 16.8, z: 29.2, y: 2.3, r: .75 }, shrineLet: { x: 14.6, z: 27.6, y: 1.65 },
+      park: { x: 30.4, z: 56.5, y: 7.5 }, spawn: { x: 28.4, z: 58.7, y: 7.5, yaw: Math.atan2(-(37 - 31.6), -(50.6 - 55.4)) }, look: { x: 34.2, z: 36.2, y: 6.2 }, bend: { x: 26, z: 32, y: 4.4 }, camphor: { x: 16.8, z: 29.2, y: 2.3, r: .75 }, shrineLet: { x: 14.6, z: 27.6, y: 1.65 },
       pav: { x: .8, z: 16, y: -1.15, w: 4, d: 4.2, pass: 2.24, eave: 2.6 }, bridge: { x: .55, z0: 2.6, z1: 7.9, pier: 5.25, w: 2.4, t: .3, y0: by(2.6), y1: by(7.9), at: z => by(z), deck },
-      car: { w: 1.55, l: 3.6, h: 1.85, park: { x: 33.15, z: 57.95, y: 7.5, nx: .17, nz: -.985 }, look: { ...lk, y: 6.2, nx, nz } }, benches: [bn(3.0), bn(4.35)] };
+      car: { w: 1.55, l: 3.6, h: 1.85, park: { x: 33.35, z: 57.35, y: 7.5, nx: .17, nz: -.985 }, look: { ...lk, y: 6.2, nx, nz } }, benches: [bn(3.0), bn(4.35)] };
     { const A = V.approach, sp = story.spot, c = A.car; sp.carPark = [c.park.x, c.park.z, c.park.y + 1]; sp.carLook = [c.look.x, c.look.z, c.look.y + 1]; sp.benchEmpty = [bare.x, bare.z, bare.y]; sp.benchCar = [A.benches[0].x, A.benches[0].z, 6.7];
       for (const [t, q] of [['carPark', c.park], ['carLook', c.look]]) for (const o of [-1.15, -.4, .4, 1.15]) obst.push({ x: q.x + q.nx * o, z: q.z + q.nz * o, y: q.y, r: .78, tag: t });
       obst.push({ x: A.camphor.x, z: A.camphor.z, y: 2.3, r: A.camphor.r + .1 }, { x: A.shrineLet.x, z: A.shrineLet.z, y: 1.7, r: .55 });      // 老樟、小社庙
