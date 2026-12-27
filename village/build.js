@@ -442,6 +442,7 @@ const G = {};
       G.sun = (x, y, z) => { let s = 0; for (const d of sd0) { let hit = 0; for (let t = .5; t < 13; t += .33) { const i = Math.floor((x + d[0] * t - x0) / g), j = Math.floor((z + d[2] * t - z0) / g); if (i < 0 || j < 0 || i >= nx || j >= nz) break; const q = j * nx + i, Y = y + d[1] * t; if (Y > bot[q] && Y < top[q]) { hit = 1; break; } } s += hit; } return s / 3; };
       for (const k in K) {
         const b = K[k], N = b.n, geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2)); geo.setIndex(b.i); geo.computeVertexNormals();
+        { const na = geo.attributes.normal.array, ua = geo.attributes.uv.array; for (let i = 0; i < N * 3; i += 3) if (!(na[i] * na[i] + na[i + 1] * na[i + 1] + na[i + 2] * na[i + 2] > 1e-6)) { na[i] = na[i + 2] = 0; na[i + 1] = 1; } for (let i = 0; i < N * 2; i++) if (!Number.isFinite(ua[i])) ua[i] = 0; }      // 压扁的面算不出法线，画到会让整屏变灰；给它朝上的法线
         const kk = k.split('@')[0];
         const nn = geo.attributes.normal.array, c = b.c, e2 = new Float32Array(N * 2);
         if (['dark', 'lit', 'water', 'mirror', 'paper'].includes(kk)) for (let i = 0; i < N; i++) { const x = b.p[i * 3], y = b.p[i * 3 + 1], z = b.p[i * 3 + 2]; e2[i * 2] = /@lamp/.test(k) ? 2 : /@roof/.test(k) ? 3 : G.inside(x, y + .1, z); e2[i * 2 + 1] = Math.max(e2[i * 2], kk === 'dark' ? 1 : G.sun(x, y + .3, z)); }
