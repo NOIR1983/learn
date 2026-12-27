@@ -197,7 +197,7 @@
         for (let t = -L / 2 - .05; t < L / 2 - .1;) { id++; const w = hr(id, 326, .45, .75), p = X(t + w / 2, top - .1, -.1), q = X(t + w / 2 + .1, top - .1, -.1), k = hr(id, 327, .85, 1.15); t += w + .015; rock(p[0], p[1], p[2], w, hr(id, 328, .17, .24), .42, [k * .97, k, k * .94], id, Math.atan2(q[2] - p[2], q[0] - p[0])); } } }
   };
   // ---------- 标杆段的做法铺到主路其余段。各段还是各段的料：村口毛石，井坪扁石，隘门上头立砖，坪下条石；宽街墙头本来就有瓦，不压石 ----------
-  G.SPREAD = ['lower', 'well'];
+  G.SPREAD = ['lower', 'well', 'wide'];
   const spread = () => { const N = G.zoneN.铺开 = {}, M = LANES.main; for (const zk of G.SPREAD) { const n = N[zk] = { 压顶: 0, 散石: 0, 草: 0, 门: 0, 窗: 0, 角: [] }; let id = 1000 + 700 * ['lower', 'well', 'wide', 'upper', 'top'].indexOf(zk);
     // 压顶：有瓦的、塌缺的、桥底下的不压；每七八块缺一块
     const TP = { lower: ['stone', .42, .7, .13, [.95, .96, .9]], well: ['pave', .45, .72, .1, [.72, .78, .7]], upper: ['brick', .2, .3, .15, [.72, .8, .84]], top: ['pave', .6, .95, .12, [.6, .66, .72]] }[zk];
