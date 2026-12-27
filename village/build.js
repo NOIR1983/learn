@@ -166,7 +166,7 @@ const G = {};
       for (const s of [-1, 1]) { if (s < 0) quad('dark', [s * 2.4 - .55, 1.27, -D + 1.43], [s * 2.4 + .55, 1.27, -D + 1.43], [s * 2.4 + .55, 3.4, -D + 1.43], [s * 2.4 - .55, 3.4, -D + 1.43], [1, 1, 1], xf); surf('cloth', 14, 4, (u, v) => [s > 0 ? 2.75 + 1.35 * u : -2.0 - 2.1 * u, mix(1.32, h - .5, v), D - .45 + .09 * Math.sin(u * 26) * (1.2 - v)], (u, v) => [u, v], (u, v) => { const m = .75 + .5 * noise(u * 5 + s * 3, v * 4); return [.16 * m, .125 * m, .085 * m]; }, xf); }
       for (let i = 0; i < 3; i++) bev('pave', 0, .21 + i * .42 - .3, D + 1.35 - i * .45, 1.9, .42 + .6, .46, [.95, .95, .92], xf, 1, .03);
       box('wood', .1, 1.72, -.6, .9, .06, .5, [.7, .5, .4], xf); for (const a of [-.35, .35]) box('wood', .1 + a, 1.48, -.6, .07, .45, .4, [.5, .4, .3], xf);
-      roof(b, w, d, h, (x, y, z) => xf(x, y - .18 * Math.max(0, 1 - (x / 3.4) ** 2) * Math.exp(-((z / 1.7) ** 2)) - .14 * smooth(-1.9, -4.8, x) * smooth(.6, 3.9, z), z), { pitch: .8, front: 1.1, side: .6 });      /* 脊塌一截，左檐角的角梁垂下来 */ { const q = xf(-1.8, 1.62, D - .7); G.glow.push({ p: q, c: 0xa9c2b4, i: 5, r: 6.5, s: .5 }); box('lit', ...q, .1, .14, .1, [.5, 1.1, 2.1]); box('prop', q[0], q[1] - .2, q[2], .2, .28, .2, [.08, .07, .06]); }   // 灯搁在台口左下角，人脸从下面被照亮
+      roof(b, w, d, h, (x, y, z) => xf(x, y - .18 * Math.max(0, 1 - (x / 3.4) ** 2) * Math.exp(-((z / 1.7) ** 2)) - .14 * smooth(-1.9, -4.8, x) * smooth(.6, 3.9, z), z), { pitch: .8, front: 1.1, side: .6 });      /* 脊塌一截，左檐角的角梁垂下来 */ { const q = xf(-1.8, 1.62, D - .7); G.glow.push({ p: q, c: 0xd9a45c, i: 4.5, r: 6.5, s: .3, tag: V.story.house('戏台', [q[0], q[2], q[1]]) }); G.tag = 'house戏台'; box('lit', ...q, .1, .14, .1, [1, .75, .4]); G.tag = 0; box('prop', q[0], q[1] - .2, q[2], .2, .28, .2, [.08, .07, .06]); }   // 灯搁在台口左下角，人脸从下面被照亮
       return;
     }
     for (let i = 0; i < 4; i++) {
@@ -186,7 +186,7 @@ const G = {};
       surf('wood', Math.ceil(w), 1, (u, v) => [-W2 + u * 2 * W2, y0, D + v * ov], (u, v) => [u * w * .5, v * .3], [.4, .36, .32], xf);
       for (let i = 0; i <= w / 1.1; i++) box('wood', -W2 + .1 + i * 1.1 * .97, y0 - .1, D + ov / 2 + .05, .15, .18, ov + .2, [.6, .5, .42], xf);
       box('wood', 0, y0 + .95, z1 + .03, W2 * 2, .09, .08, [.55, .47, .4], xf);
-      for (let i = 0; i < (w > 6 ? 3 : 2); i++) win(mix(-W2 + .8, W2 - .8, i / (w > 6 ? 2 : 1)), y0 + 1.5, z1 + .01, .8, .85, b.tower && i ? [.55, 1.15, 2.3] : null);
+      for (let i = 0; i < (w > 6 ? 3 : 2); i++) win(mix(-W2 + .8, W2 - .8, i / (w > 6 ? 2 : 1)), y0 + 1.5, z1 + .01, .8, .85, null);
     }
     function win(x, y, z, a, c, lit) {
       const k = lit ? 'lit' : 'dark'; if (!cut.some(q => q.win && z < D + .1 && Math.abs(q.c - x) < q.w / 2 && y > q.y0 && y < q.y1)) quad(k, [x - a / 2, y - c / 2, z + .012], [x + a / 2, y - c / 2, z + .012], [x + a / 2, y + c / 2, z + .012], [x - a / 2, y + c / 2, z + .012], lit || [1, 1, 1], xf);
@@ -241,7 +241,7 @@ const G = {};
       box('wood', tv[0], .35, tv[1], .7, .7, .5, [.6, .48, .4], xf); box('prop', tv[0], .95, tv[1] - .03, .56, .5, .46, [.12, .12, .13], xf); quad('tv', [tv[0] - .22, .78, tv[1] + .21], [tv[0] + .22, .78, tv[1] + .21], [tv[0] + .22, 1.14, tv[1] + .21], [tv[0] - .22, 1.14, tv[1] + .21], [1, 1, 1], xf);
       label('award', -1.7, 1.75, -d1 + .02, .5, .38, xf); label('award', -1.1, 1.72, -d1 + .02, .5, .38, xf); label('award', -.5, 1.77, -d1 + .02, .5, .38, xf);
       G.tv = xf(tv[0], 1.05, tv[1] + .55); G.glow.push({ p: G.tv, c: 0x5f86b8, i: 4, r: 6, s: .9, tv: true });
-      { const l = xf(tb[0] + .02, .9, tb[1] - .02); G.glow.push({ p: [l[0], l[1] + .32, l[2]], c: 0xd8964e, i: 2.6, r: 4.5, s: .22 }); box('lit', l[0], l[1] + .02, l[2], .035, .07, .035, [1, .75, .4]); G.rice = xf(tb[0], 0, tb[1]); }   // 桌心一盏油灯，从巷口就能看见四碗饭
+      { const l = xf(tb[0] + .02, .9, tb[1] - .02); G.glow.push({ p: [l[0], l[1] + .32, l[2]], c: 0xd8964e, i: 4.5, r: 5, s: .22, tag: V.story.house('冷饭', [l[0], l[2], l[1]]) }); G.tag = 'house冷饭'; box('lit', l[0], l[1] + .02, l[2], .035, .07, .035, [1, .75, .4]); G.tag = 0; G.rice = xf(tb[0], 0, tb[1]); }   // 桌心一盏油灯，从巷口就能看见四碗饭
       for (const [x, z, r] of [[tb[0], tb[1], .72], [tv[0], tv[1], .42]]) { const e = xf(x, 0, z); obst.push({ x: e[0], z: e[2], r }); }
     }
   };
@@ -277,7 +277,7 @@ const G = {};
   // 冷饭屋和戏台的屋内亮度：门口、桌灯边亮，往里黑
   const HALL = B.filter(b => b.open || b.kind === 'stage'), loc = (b, x, z) => { const dx = x - b.x, dz = z - b.z; return [dx * b.nz - dz * b.nx, dx * b.nx + dz * b.nz]; };
   const inHall = (x, y, z) => HALL.find(b => rectSd(b, x, z) < -.05 && y < b.y + b.wall + .3 && y > b.y + (b.open ? -.2 : 1.2));
-  G.hall = (x, y, z) => { const b = inHall(x, y, z); if (!b) return null; const [lx, lz] = loc(b, x, z); if (b.open) { const t = G.rice ? Math.hypot(x - G.rice[0], (y - G.rice[1] - .8) * .8, z - G.rice[2]) : 9; return .09 + .4 * Math.exp(-Math.hypot(lx, lz - b.d / 2) / 1.1) + .42 * Math.exp(-t / .9); } const f = clamp((lz + b.d / 2) / b.d, 0, 1); return .1 + .5 * f * f * f; };
+  G.hall = (x, y, z) => { const b = inHall(x, y, z); if (!b) return null; const [lx, lz] = loc(b, x, z); if (b.open) { const t = G.rice ? Math.hypot(x - G.rice[0], (y - G.rice[1] - .8) * .8, z - G.rice[2]) : 9; return .09 + .4 * Math.exp(-Math.hypot(lx, lz - b.d / 2) / 1.1) + .12 * Math.exp(-t / .9); } const f = clamp((lz + b.d / 2) / b.d, 0, 1); return .1 + .5 * f * f * f; };
   // 室内程度 0..1：取半径半米内一圈点，压在屋里的比例。门洞处自然留出一米过渡
   const HUB = [...HALL, ...B.filter(b => b.kind === 'cx' || b.room)], ring = [[0, 0], ...Array.from({ length: 8 }, (_, i) => [.5 * Math.cos(i * .7854), .5 * Math.sin(i * .7854)])];
   G.inside = (x, y, z) => { if (x < -24.5 || x > 23 || z > 2 || z < -87 || !HUB.some(b => rectSd(b, x, z) < 4) && !(y < 5 && z > -30 && V.underSd(x, z) < 1)) return 0; let c = 0; for (const [a, d] of ring) if (inHall(x + a, y, z + d) || G.indoor(x + a, y, z + d) !== null) c++; return c / 9; };
@@ -304,7 +304,7 @@ const G = {};
           const ct = G.dit.cut(k, s, a.r, a.r + .2), n = Math.max(1, Math.round((a.r * 2 + .3) / (ruin ? rr(.2, .38) : rr(.46, 1.05)))), cut = [0]; for (let i = 1; i < n; i++) cut.push((i + rr(-.22, .22)) / n); cut.push(1);
           const e0 = rr(-.03, .03), e1 = rr(-.03, .03), R = q => q.r + .2;
           for (let i = 0; i < n; i++) {
-            if (ruin && rnd() < .14) continue; const jt = ruin ? rr(-.09, .05) : .09 * (V.hash(i + s, 7) - .5), g = ruin ? rr(.01, .05) : .014, u0 = mix(ct[0], ct[1], cut[i]), u1 = mix(ct[0], ct[1], cut[i + 1]), P = (q, u, o) => [q.x - q.tz * R(q) * u + q.tx * o, q.z + q.tx * R(q) * u + q.tz * o], yy = y + (ruin ? rr(-.05, .03) : rr(-.018, .018)), tl = ruin ? rr(-.035, .035) : rr(-.014, .014), c = rr(.72, 1.16), ti = [c, c, c * .97], wear = 1;
+            if (ruin && rnd() < .14) continue; const jt = ruin ? rr(-.09, .05) : .09 * (V.hash(i + s, 7) - .5), g = ruin ? rr(.01, .05) : .014, u0 = mix(ct[0], ct[1], cut[i]), u1 = mix(ct[0], ct[1], cut[i + 1]), P = (q, u, o) => [q.x - q.tz * R(q) * u + q.tx * o, q.z + q.tx * R(q) * u + q.tz * o], yy = y + (ruin ? rr(-.05, .03) : rr(-.018, .018)), tl = ruin ? rr(-.035, .035) : rr(-.014, .014), c = rr(.72, 1.16), wear = 1, up = e.y >= a.y, ti = sl > .1 ? (u, v) => { const q = c * ((up ? v < .5 : v > .5) ? 1.15 : .92); return [q, q, q * .97]; } : [c, c, c * .97];
             const A = P(a, u0 + g, .012 + e0 + jt), Bq = P(a, u1 - g, .012 + e1 + jt * (ruin ? rr(.3, 1) : .4)), C = P(b, u1 - g, ruin ? .06 : -.006), Dq = P(b, u0 + g, ruin ? .06 : -.006), uo = rnd() * 7;
             const mk = (p, h) => [p[0], h, p[1]], top = [mk(A, yy + tl), mk(Bq, yy - tl), mk(C, yy - tl), mk(Dq, yy + tl)], lo = top.map(p => [p[0], p[1] - .34, p[2]]);
             // 右手法则：u 增大方向为行进方向右侧
@@ -431,7 +431,7 @@ const G = {};
         if (['dark', 'lit', 'water', 'mirror', 'paper'].includes(kk)) for (let i = 0; i < N; i++) { const x = b.p[i * 3], y = b.p[i * 3 + 1], z = b.p[i * 3 + 2]; e2[i * 2] = /@lamp/.test(k) ? 2 : /@roof/.test(k) ? 3 : G.inside(x, y + .1, z); e2[i * 2 + 1] = Math.max(e2[i * 2], kk === 'dark' ? 1 : G.sun(x, y + .3, z)); }
         if (kk === 'mount') for (let i = 0; i < N; i++) e2[i * 2] = 4;   // 山：雾里另算
         if (!['bamboo', 'leaf', 'lit', 'tv', 'dark', 'water', 'mirror', 'paper', 'gap', 'mount'].includes(kk)) {
-          const memo = new Map(), ms = new Map();
+          const memo = new Map(), ms = new Map(), mi = new Map(), small = ['prop', 'cloth', 'bark'].includes(kk), indoor = (x, y, z) => { if (!small) return G.indoor(x, y, z); const k = `${Math.round(x / .12)},${Math.round(y / .12)},${Math.round(z / .12)}`; let q = mi.get(k); if (q === undefined) mi.set(k, q = G.indoor(x, y, z)); return q; };   // 小物件顶点密，同一小格共用一次亮度
           for (let i = 0; i < N; i++) {
             const x = b.p[i * 3], y = b.p[i * 3 + 1], z = b.p[i * 3 + 2]; let n = [nn[i * 3], nn[i * 3 + 1], nn[i * 3 + 2]], a;
             if (/@(lamp|roof)/.test(k)) { e2[i * 2] = k.includes('@lamp') ? 2 : 3; e2[i * 2 + 1] = 1; continue; }   // 灯点吃一点雾，亮瓦不吃雾
@@ -440,11 +440,11 @@ const G = {};
             if (kk === 'ground' && (laneSd(x, z) > 12)) a = 1;
             else if (big) { const key = `${Math.round(x / .6)},${Math.round(y / .6)},${Math.round(z / .6)}`; a = memo.get(key); if (a === undefined) { a = G.sky(x, y + .35, z, null); memo.set(key, a); } }
             else a = flat ? G.sky(x, y + .2, z, null) : G.sky(x + n[0] * .4, y + n[1] * .25, z + n[2] * .4, n);
-            a = .17 + .83 * Math.pow(a, .78);
+            a = .25 + .75 * Math.pow(a, .78);
             // 顶点第二通道：[室内程度, 照不到斜光的程度]。室内程度管雾，见 main.js
             const inn = kk === 'tile' ? 0 : flat ? G.inside(x, y, z) : G.inside(x + n[0] * .55, y + n[1] * .25, z + n[2] * .55); e2[i * 2] = inn;
             if (!flat && n[0] * sd0[0][0] + n[1] * sd0[0][1] + n[2] * sd0[0][2] < 0) e2[i * 2 + 1] = 1; else if (big) { const key = `${Math.round(x / .5)},${Math.round(y / .5)},${Math.round(z / .5)}`; let v = ms.get(key); if (v === undefined) ms.set(key, v = G.sun(x, y + .3, z)); e2[i * 2 + 1] = v; } else if (Math.abs(x) < 50 && z < 66 && z > -92) e2[i * 2 + 1] = G.sun(x + n[0] * .35, y + n[1] * .2, z + n[2] * .35);
-            if (kk !== 'tile') { const q = G.indoor(x, y, z); if (q !== null) a = q; if (inn > 0) { const h = G.hall(x, y, z); if (h !== null) a = Math.max(h, q === null ? 0 : q); e2[i * 2 + 1] = Math.max(e2[i * 2 + 1], inn); } } c[i * 3] *= a; c[i * 3 + 1] *= a; c[i * 3 + 2] *= a;
+            if (kk !== 'tile') { const q = indoor(x, y, z); if (q !== null) a = q; if (inn > 0) { const h = G.hall(x, y, z); if (h !== null) a = Math.max(h, q === null ? 0 : q); e2[i * 2 + 1] = Math.max(e2[i * 2 + 1], inn); } } c[i * 3] *= a; c[i * 3 + 1] *= a; c[i * 3 + 2] *= a;
           }
         }
         geo.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); geo.setAttribute('aE', new THREE.BufferAttribute(e2, 2)); G.geo = G.geo || {}; G.geo[k] = geo; b.p = b.u = b.c = b.i = null;

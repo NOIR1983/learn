@@ -48,7 +48,8 @@ namespace WuCun.EditorTools
             {
                 var go = Child(lamps, q.tv ? "电视" : "灯"); go.transform.localPosition = ax.To(q.x, q.y, q.z);
                 var li = go.AddComponent<Light>(); li.type = LightType.Point; li.range = q.range; li.intensity = 1.2f; Color c; if (ColorUtility.TryParseHtmlString(q.color, out c)) li.color = c;
-                if (q.groups != null && q.table != null && (q.groups.Length > 0 || q.table.Length > 0 && !q.table[0])) cond.Add(new VillageStory.Item { target = go, groups = q.groups, table = q.table });
+                if (!string.IsNullOrEmpty(q.lamp)) cond.Add(new VillageStory.Item { target = go, lamp = q.lamp });
+                else if (q.groups != null && q.table != null && (q.groups.Length > 0 || q.table.Length > 0 && !q.table[0])) cond.Add(new VillageStory.Item { target = go, groups = q.groups, table = q.table });
             }
             var doors = Child(root, "Doors"); var byId = new Dictionary<string, VillageDoor>();
             foreach (var d in L.doors)
@@ -119,7 +120,13 @@ namespace WuCun.EditorTools
         static void BuildStory(GameObject root, VillageLayout.Story q, VillageAxes ax, Dictionary<string, Transform> nodes, Dictionary<string, VillageDoor> doors, Transform player, Camera cam, VillageSlab slab, List<VillageStory.Item> it)
         {
             if (q == null || q.items == null || q.groups == null) return; var st = root.AddComponent<VillageStory>(); st.player = player; st.eye = cam; VillageDoor d; if (doors.TryGetValue(q.topDoor, out d)) st.topDoor = d;
-            if (doors.TryGetValue(q.shutDoor, out d)) st.shutDoor = d; st.slab = slab; st.stage = ToArea(q.stage, ax); st.shrine = ToArea(q.shrine, ax); st.shut = ToArea(q.shut, ax); st.leave = ToArea(q.leave, ax); if (q.stay > 0f) st.stay = q.stay; if (q.turnAt > 0f) st.turnAt = q.turnAt; if (q.turnBack != null) st.turnBack = System.Array.ConvertAll(q.turnBack, t => ax.To(t.x, t.y, t.z)); if (q.village != null) st.village = ax.To(q.village.x, q.village.y, q.village.z); if (q.watch > 0f) st.watch = q.watch; st.idle = q.idle; st.order = q.order ?? new string[0];
+            if (doors.TryGetValue(q.shutDoor, out d)) st.shutDoor = d; st.slab = slab; st.stage = ToArea(q.stage, ax); st.shrine = ToArea(q.shrine, ax); st.shut = ToArea(q.shut, ax); st.leave = ToArea(q.leave, ax); if (q.stay > 0f) st.stay = q.stay; if (q.turnAt > 0f) st.turnAt = q.turnAt; if (q.turnBack != null) st.turnBack = System.Array.ConvertAll(q.turnBack, t => ax.To(t.x, t.y, t.z)); if (q.village != null) st.village = ax.To(q.village.x, q.village.y, q.village.z); if (q.watch > 0f) st.watch = q.watch; st.idle = q.idle;
+            if (q.lampPlan != null && q.lampPlan.lamps != null)
+            {
+                var lp = q.lampPlan; st.lampEnd = lp.end; st.lampQuiet = lp.quiet; st.lampNear = lp.near; st.black = lp.black; st.recover = lp.recover;
+                st.lamps = System.Array.ConvertAll(lp.lamps, l => new VillageStory.Lamp { id = l.id, name = l.name, at = ax.To(l.x, l.y, l.z), house = l.house, on = l.on, off = l.off ?? new float[0], flick = l.flick ?? new float[0] });
+                var g0 = Child(cam.gameObject, "随身微光"); var tl = g0.AddComponent<Light>(); tl.type = LightType.Point; tl.range = lp.torch; tl.color = new Color(.62f, .7f, .72f); tl.intensity = .25f; tl.shadows = LightShadows.None; tl.enabled = false; st.torch = tl;
+            }
             var rs = new List<VillageStory.Room>(); if (q.rooms != null) foreach (var r in q.rooms) { var l = new List<VillageStory.Area>(); foreach (var a in r.areas) l.Add(ToArea(a, ax)); rs.Add(new VillageStory.Room { name = r.name, areas = l.ToArray() }); } st.rooms = rs.ToArray();
             var gs = new List<VillageStory.Group>();
             foreach (var g in q.groups)
@@ -127,7 +134,7 @@ namespace WuCun.EditorTools
                 var h = new List<Vector3>(); if (g.hidden != null) foreach (var p in g.hidden) h.Add(ax.To(p.x, p.y, p.z));
                 VillageDoor o = null; if (!string.IsNullOrEmpty(g.opensDoor)) doors.TryGetValue(g.opensDoor, out o); gs.Add(new VillageStory.Group { id = g.id, needs = g.needs ?? new string[0], room = g.room, behind = g.behind, flag = g.flag, hidden = h.ToArray(), opensDoor = o });
             }
-            foreach (var i in q.items) { Transform t; if (nodes.TryGetValue(i.node, out t)) it.Add(new VillageStory.Item { target = t.gameObject, groups = i.groups ?? new string[0], table = i.table }); else Debug.LogWarning("[雾村] 模型里没有状态物件 " + i.node); }
+            foreach (var i in q.items) { Transform t; if (nodes.TryGetValue(i.node, out t)) it.Add(new VillageStory.Item { target = t.gameObject, groups = i.groups ?? new string[0], table = i.table ?? new bool[0], lamp = i.lamp }); else Debug.LogWarning("[雾村] 模型里没有状态物件 " + i.node); }
             // 墙眼里透的光：灰盒贴图没有深浅，补一盏小灯，跟着墙眼那组一起亮
             if (q.eyeLight != null && q.eyeLight.range > 0f) { var go = Child(root, "墙眼的光"); go.transform.localPosition = ax.To(q.eyeLight.x, q.eyeLight.y, q.eyeLight.z); var li = go.AddComponent<Light>(); li.type = LightType.Point; li.range = q.eyeLight.range; li.intensity = .6f; Color c; if (ColorUtility.TryParseHtmlString(q.eyeLight.color, out c)) li.color = c; it.Add(new VillageStory.Item { target = go, groups = q.eyeLight.groups, table = q.eyeLight.table }); }
             st.groups = gs.ToArray(); st.items = it.ToArray(); st.Apply();
@@ -179,6 +186,7 @@ namespace WuCun.EditorTools
                 if (n == "M_cloth" && m.HasProperty("_Cull")) m.SetFloat("_Cull", 0f);
                 AssetDatabase.CreateAsset(m, path);
             }
+            VillageMaterials.Apply(m, VillageMaterials.Find(n), false);      // 有贴图的挂上贴图；挂过的不动
             cache[n] = m; return m;
         }
     }

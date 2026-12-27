@@ -62,7 +62,7 @@
       // 占位家具
       for (const p of R.props) { if (G.roomProp[p.k]) { G.roomProp[p.k](R, p, { ...G.kit, xf }); continue; } G.tag = p.tag || 0; prop(R, p, xf); G.tag = 0; }
       G.roomExtra?.[R.id]?.(R, xf);
-      for (const l of R.lamps) { light.push([...l.p, .5]); G.glow.push({ p: l.p, c: l.c, i: l.i, r: l.r, s: l.k === '油灯' || l.k === '吊灯' || l.k === '灶火' ? .22 : .01, pr: [43, 16, 24, 26, 37].includes(R.id) ? .7 : 1.5, room: R.id }); if (l.k === '吊灯') box('prop', l.x, (l.y - .1 + wt) / 2, l.z, .012, wt - l.y + .1, .012, [.05, .05, .05], xf); if (l.k === '油灯' || l.k === '吊灯') { box('prop', l.x, l.y - .16, l.z, .1, .07, .1, [.1, .08, .06], xf); box('lit', l.x, l.y - .08, l.z, .035, .08, .035, [1, .75, .4], xf); } }
+      for (const l of R.lamps) { light.push([...l.p, .2]); G.glow.push({ tag: l.tag, p: l.p, c: l.c, i: l.i, r: l.r, s: l.s ?? (l.k === '油灯' || l.k === '吊灯' || l.k === '灶火' ? .22 : .01), pr: [43, 16, 24, 26, 37].includes(R.id) ? .7 : 1.5, room: R.id }); if (l.k === '吊灯') box('prop', l.x, (l.y - .1 + wt) / 2, l.z, .012, wt - l.y + .1, .012, [.05, .05, .05], xf); if (l.k === '油灯' || l.k === '吊灯') { box('prop', l.x, l.y - .16, l.z, .1, .07, .1, [.1, .08, .06], xf); box('lit', l.x, l.y - .08, l.z, .035, .08, .035, [1, .75, .4], xf); } }
     }
     for (const p of passes) {
       const ra = rooms[p.a], rb = rooms[p.b], [A0, A1] = p.A, [B0, B1] = p.B, P = (q, y) => [q[0], y, q[1]], h = p.h, m = p.kind === 'win' ? 'wood' : (ra || rb).mat, c = [.5, .45, .4], n = Math.abs(p.y1 - p.y0) > .22 ? Math.ceil(Math.abs(p.y1 - p.y0) / .19) : 0; G.owner = (rb || ra).b.key;
@@ -96,8 +96,9 @@
   };
   // ---------- 戏台坪：上山是喜宴，下山是四副条凳 ----------
   const feast = () => {
-    const f = V.story.feast, Y = f.y, h = V.hash, bench = (x, z, a, dy = 0) => { const X = (p, q, r) => [x + p * Math.cos(a) + r * Math.sin(a), Y + q, z - p * Math.sin(a) + r * Math.cos(a)]; box('wood', 0, .46, 0, f.bl, .06, .27, [.8, .66, .54], X); for (const q of [-.41, .41]) box('wood', q, .22, 0, .07, .46, .22, [.55, .45, .38], X); };
+    const f = V.story.feast, Y = f.y, h = V.hash, bench = (x, z, a, dy = 0) => { const X = (p, q, r) => [x + p * Math.cos(a) + r * Math.sin(a), Y + q, z - p * Math.sin(a) + r * Math.cos(a)]; G.benchMesh(X, f.bl); };
     G.owner = 'STORY'; V.story.benches.forEach(([x, z, a], i) => { G.tag = i === 5 || i === 7 ? 'benchEmpty' : 'benchRow'; bench(x, z, a + .05 * (h(i, 3) - .5)); });
+    if (G.feastTables) return G.feastTables(f, bench);
     G.tag = 'feast'; const red = [.15, .012, .009], W = f.w, H = f.h, disc = (x, y, z, r, c, m = 'prop') => surf(m, 14, 1, (u, v) => { const a = -u * 6.28318, k = mix(r, 0, v); return [x + Math.cos(a) * k, y, z + Math.sin(a) * k]; }, (u, v) => [u, v], c);
     f.tables.forEach((t, ti) => {
       const X = (p, q, r) => [t.x + p, Y + q, t.z + r]; box('wood', 0, H - .03, 0, W, .05, W, [.5, .36, .26], X); for (const i of [-1, 1]) for (const j of [-1, 1]) box('wood', i * (W / 2 - .07), H / 2 - .03, j * (W / 2 - .07), .08, H - .05, .08, [.45, .32, .24], X);

@@ -4914,6 +4914,26 @@
    "solid": true
   },
   {
+   "name": "ST_house从未",
+   "solid": false
+  },
+  {
+   "name": "ST_house冷饭",
+   "solid": false
+  },
+  {
+   "name": "ST_house戏台",
+   "solid": false
+  },
+  {
+   "name": "ST_house旅店",
+   "solid": false
+  },
+  {
+   "name": "ST_house酒窖",
+   "solid": false
+  },
+  {
    "name": "ST_lampLast",
    "solid": false
   },
@@ -5006,6 +5026,34 @@
    "solid": false
   },
   {
+   "name": "ST_red17",
+   "solid": false
+  },
+  {
+   "name": "ST_red18",
+   "solid": false
+  },
+  {
+   "name": "ST_red26",
+   "solid": false
+  },
+  {
+   "name": "ST_red37",
+   "solid": false
+  },
+  {
+   "name": "ST_red43",
+   "solid": false
+  },
+  {
+   "name": "ST_red44",
+   "solid": false
+  },
+  {
+   "name": "ST_red6",
+   "solid": false
+  },
+  {
    "name": "ST_riceFlat",
    "solid": false
   },
@@ -5027,6 +5075,54 @@
   },
   {
    "name": "ST_roof酒坊",
+   "solid": false
+  },
+  {
+   "name": "ST_room10",
+   "solid": false
+  },
+  {
+   "name": "ST_room16",
+   "solid": false
+  },
+  {
+   "name": "ST_room17",
+   "solid": false
+  },
+  {
+   "name": "ST_room18",
+   "solid": false
+  },
+  {
+   "name": "ST_room20",
+   "solid": false
+  },
+  {
+   "name": "ST_room24",
+   "solid": false
+  },
+  {
+   "name": "ST_room26",
+   "solid": false
+  },
+  {
+   "name": "ST_room37",
+   "solid": false
+  },
+  {
+   "name": "ST_room42",
+   "solid": false
+  },
+  {
+   "name": "ST_room43",
+   "solid": false
+  },
+  {
+   "name": "ST_room44",
+   "solid": false
+  },
+  {
+   "name": "ST_room6",
    "solid": false
   },
   {
@@ -5255,6 +5351,34 @@
   },
   {
    "name": "ST_sealWhiteHome",
+   "solid": false
+  },
+  {
+   "name": "ST_white17",
+   "solid": false
+  },
+  {
+   "name": "ST_white18",
+   "solid": false
+  },
+  {
+   "name": "ST_white20",
+   "solid": false
+  },
+  {
+   "name": "ST_white37",
+   "solid": false
+  },
+  {
+   "name": "ST_white43",
+   "solid": false
+  },
+  {
+   "name": "ST_white44",
+   "solid": false
+  },
+  {
+   "name": "ST_white6",
    "solid": false
   },
   {
@@ -6331,12 +6455,12 @@
    "fz": -0.9578,
    "side": 1,
    "flip": false,
-   "width": 1.74,
+   "width": 2.34,
    "height": 2.36,
    "leaves": 2,
    "angle": 87,
    "gate": "GATE_0",
-   "opening": 1.8,
+   "opening": 2.4,
    "lane": "main"
   },
   {
@@ -6421,7 +6545,7 @@
    "z": -38.334,
    "fx": 0.9525,
    "fz": -0.3046,
-   "side": -1,
+   "side": 0,
    "flip": true,
    "width": 0.98,
    "height": 1.89,
@@ -6429,6 +6553,26 @@
    "angle": 85.9,
    "gate": "",
    "opening": 0.98,
+   "lane": "",
+   "ajar": 20.1,
+   "room": "42"
+  },
+  {
+   "id": "牛栏梯门",
+   "name": "牛栏上灶间的门",
+   "x": 17.848,
+   "y": 9.84,
+   "z": -39.218,
+   "fx": -0.3046,
+   "fz": -0.9525,
+   "side": 1,
+   "flip": false,
+   "width": 0.96,
+   "height": 1.86,
+   "leaves": 1,
+   "angle": 85.9,
+   "gate": "",
+   "opening": 0.96,
    "lane": "",
    "ajar": 0,
    "room": "42"
@@ -7041,27 +7185,6 @@
   },
   "watch": 1.5,
   "idle": 10,
-  "order": [
-   "lamp:26",
-   "lamp:25",
-   "lamp:24",
-   "lamp:23",
-   "lamp:22",
-   "lamp:21",
-   "lamp:20",
-   "lamp:18",
-   "lamp:19",
-   "lamp:16",
-   "lamp:14",
-   "lamp:13",
-   "lamp:12",
-   "lamp:11",
-   "lamp:10",
-   "lamp:7",
-   "lamp:8",
-   "lamp:6",
-   "lamp:4"
-  ],
   "leave": {
    "x": 36.725,
    "z": 37.219,
@@ -7403,6 +7526,557 @@
     ]
    }
   ],
+  "lampPlan": {
+   "end": 12.19,
+   "quiet": 2,
+   "near": 8,
+   "black": 1.5,
+   "recover": 3,
+   "torch": 2.5,
+   "lamps": [
+    {
+     "id": "lampUp2",
+     "name": "村口",
+     "x": -1.54,
+     "y": 4.93,
+     "z": -5.437,
+     "house": false,
+     "on": [
+      false,
+      true,
+      true,
+      false
+     ],
+     "off": [
+      8.3,
+      8.55,
+      8.81,
+      9.12,
+      9.45
+     ],
+     "flick": [
+      4.49,
+      2.74,
+      3.77,
+      3.97,
+      2.6,
+      3.32,
+      4.11,
+      1.86,
+      2.5,
+      2.38,
+      2.11,
+      3.15,
+      4.41,
+      3.08,
+      3.53,
+      3.38,
+      4.55,
+      3.51,
+      2.77,
+      1.27,
+      2.31,
+      3.59,
+      5.05,
+      1.82,
+      5.79,
+      1.84
+     ]
+    },
+    {
+     "id": "lampUp4",
+     "name": "",
+     "x": 0.842,
+     "y": 6.92,
+     "z": -12.204,
+     "house": false,
+     "on": [
+      true,
+      true,
+      true,
+      false
+     ],
+     "off": [
+      3.71,
+      4.8,
+      5.63
+     ],
+     "flick": []
+    },
+    {
+     "id": "lampUp6",
+     "name": "过街楼",
+     "x": 2.272,
+     "y": 6.92,
+     "z": -13.028,
+     "house": false,
+     "on": [
+      false,
+      true,
+      true,
+      false
+     ],
+     "off": [
+      11.23,
+      11.48,
+      11.71,
+      11.94,
+      12.19
+     ],
+     "flick": [
+      4.89,
+      1.24,
+      5.9,
+      2.24,
+      3.52,
+      1.45,
+      2.24,
+      3.75,
+      3.78,
+      2.39,
+      5.69,
+      1.57,
+      2.38,
+      1.64,
+      2.97,
+      2.06,
+      4.93,
+      1.07,
+      4.22,
+      2.4,
+      2.05,
+      2.69,
+      5.25,
+      1.05,
+      4.39,
+      1.25
+     ]
+    },
+    {
+     "id": "lampUp7",
+     "name": "",
+     "x": 2.916,
+     "y": 6.92,
+     "z": -16.204,
+     "house": false,
+     "on": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "off": [],
+     "flick": []
+    },
+    {
+     "id": "lampUp8",
+     "name": "",
+     "x": 4.521,
+     "y": 6.84,
+     "z": -14.333,
+     "house": false,
+     "on": [
+      false,
+      true,
+      true,
+      false
+     ],
+     "off": [
+      4.49
+     ],
+     "flick": []
+    },
+    {
+     "id": "lampUp9",
+     "name": "井坪",
+     "x": 14.806,
+     "y": 7.91,
+     "z": -20.523,
+     "house": false,
+     "on": [
+      true,
+      true,
+      true,
+      false
+     ],
+     "off": [
+      7.34,
+      8.35,
+      8.72
+     ],
+     "flick": [
+      4.75,
+      2.12,
+      5.39,
+      1.77,
+      2.85,
+      1.29,
+      2.28,
+      2.14,
+      4.6,
+      3.79,
+      4.8,
+      2.2,
+      4.28,
+      1.57,
+      5.7,
+      1.7,
+      3.63,
+      2.79,
+      4.59,
+      1.48,
+      5.28,
+      1.9,
+      2.46,
+      2.42,
+      5.73,
+      1.36
+     ]
+    },
+    {
+     "id": "lampUp10",
+     "name": "",
+     "x": 8.83,
+     "y": 9.058,
+     "z": -27.734,
+     "house": false,
+     "on": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "off": [],
+     "flick": []
+    },
+    {
+     "id": "lampUp11",
+     "name": "",
+     "x": -3.305,
+     "y": 10.915,
+     "z": -28.904,
+     "house": false,
+     "on": [
+      false,
+      true,
+      true,
+      false
+     ],
+     "off": [
+      5.96,
+      6.26,
+      6.53,
+      6.81,
+      7.08
+     ],
+     "flick": []
+    },
+    {
+     "id": "lampUp12",
+     "name": "",
+     "x": -8.356,
+     "y": 14.327,
+     "z": -35.187,
+     "house": false,
+     "on": [
+      true,
+      true,
+      true,
+      false
+     ],
+     "off": [
+      7.91
+     ],
+     "flick": []
+    },
+    {
+     "id": "lampUp13",
+     "name": "",
+     "x": -5.363,
+     "y": 15.223,
+     "z": -42.476,
+     "house": false,
+     "on": [
+      false,
+      true,
+      true,
+      false
+     ],
+     "off": [
+      1.2
+     ],
+     "flick": []
+    },
+    {
+     "id": "lampUp14",
+     "name": "",
+     "x": 6.847,
+     "y": 15.017,
+     "z": -45.121,
+     "house": false,
+     "on": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "off": [],
+     "flick": []
+    },
+    {
+     "id": "lampUp16",
+     "name": "",
+     "x": 9.11,
+     "y": 15.245,
+     "z": -55.902,
+     "house": false,
+     "on": [
+      false,
+      true,
+      true,
+      false
+     ],
+     "off": [
+      2.1,
+      2.34,
+      2.67,
+      2.98,
+      3.27
+     ],
+     "flick": []
+    },
+    {
+     "id": "lampUp18",
+     "name": "",
+     "x": 6.329,
+     "y": 15.245,
+     "z": -58.565,
+     "house": false,
+     "on": [
+      true,
+      true,
+      true,
+      false
+     ],
+     "off": [
+      10.9
+     ],
+     "flick": []
+    },
+    {
+     "id": "lampUp19",
+     "name": "",
+     "x": 0.983,
+     "y": 17.347,
+     "z": -58.067,
+     "house": false,
+     "on": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "off": [],
+     "flick": []
+    },
+    {
+     "id": "lampUp20",
+     "name": "",
+     "x": -0.779,
+     "y": 19.517,
+     "z": -65.962,
+     "house": false,
+     "on": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "off": [],
+     "flick": []
+    },
+    {
+     "id": "lampUp21",
+     "name": "",
+     "x": 1.087,
+     "y": 20.338,
+     "z": -66.841,
+     "house": false,
+     "on": [
+      false,
+      true,
+      true,
+      false
+     ],
+     "off": [
+      9.87,
+      10.58,
+      10.98
+     ],
+     "flick": []
+    },
+    {
+     "id": "lampUp22",
+     "name": "",
+     "x": 1.72,
+     "y": 21.221,
+     "z": -77.03,
+     "house": false,
+     "on": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "off": [],
+     "flick": []
+    },
+    {
+     "id": "lampUp23",
+     "name": "",
+     "x": 2.86,
+     "y": 20.741,
+     "z": -81,
+     "house": false,
+     "on": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "off": [],
+     "flick": []
+    },
+    {
+     "id": "lampUp24",
+     "name": "",
+     "x": 3.95,
+     "y": 20.771,
+     "z": -82.2,
+     "house": false,
+     "on": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "off": [],
+     "flick": []
+    },
+    {
+     "id": "lampUp25",
+     "name": "",
+     "x": 5.322,
+     "y": 22.155,
+     "z": -83.81,
+     "house": false,
+     "on": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "off": [],
+     "flick": []
+    },
+    {
+     "id": "lampUp26",
+     "name": "",
+     "x": 5.612,
+     "y": 25.394,
+     "z": -87.951,
+     "house": false,
+     "on": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "off": [],
+     "flick": []
+    },
+    {
+     "id": "house冷饭",
+     "name": "冷饭",
+     "x": 0.061,
+     "y": 11.405,
+     "z": -39.801,
+     "house": true,
+     "on": [
+      true,
+      true,
+      false,
+      false
+     ],
+     "off": [],
+     "flick": []
+    },
+    {
+     "id": "house戏台",
+     "name": "戏台",
+     "x": -1.811,
+     "y": 19.375,
+     "z": -77.542,
+     "house": true,
+     "on": [
+      false,
+      true,
+      false,
+      false
+     ],
+     "off": [],
+     "flick": []
+    },
+    {
+     "id": "house旅店",
+     "name": "旅店",
+     "x": -10.496,
+     "y": 13.507,
+     "z": -41.721,
+     "house": true,
+     "on": [
+      false,
+      true,
+      false,
+      false
+     ],
+     "off": [],
+     "flick": []
+    },
+    {
+     "id": "house酒窖",
+     "name": "酒窖",
+     "x": 0,
+     "y": 2.7,
+     "z": -21.7,
+     "house": true,
+     "on": [
+      true,
+      true,
+      false,
+      false
+     ],
+     "off": [],
+     "flick": []
+    },
+    {
+     "id": "house从未",
+     "name": "从未",
+     "x": 14.272,
+     "y": 19,
+     "z": -72.308,
+     "house": true,
+     "on": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "off": [],
+     "flick": []
+    }
+   ]
+  },
   "groups": [
    {
     "id": "top",
@@ -8409,303 +9083,6 @@
     ]
    },
    {
-    "id": "lamp:1",
-    "needs": [
-     "rope:1"
-    ],
-    "flag": 3,
-    "room": "",
-    "behind": false,
-    "opensDoor": "",
-    "hidden": []
-   },
-   {
-    "id": "lamp:2",
-    "needs": [
-     "rope:2"
-    ],
-    "flag": 3,
-    "room": "",
-    "behind": false,
-    "opensDoor": "",
-    "hidden": []
-   },
-   {
-    "id": "lamp:3",
-    "needs": [
-     "rope:3"
-    ],
-    "flag": 3,
-    "room": "",
-    "behind": false,
-    "opensDoor": "",
-    "hidden": []
-   },
-   {
-    "id": "lamp:4",
-    "needs": [
-     "rope:4"
-    ],
-    "flag": 3,
-    "room": "",
-    "behind": false,
-    "opensDoor": "",
-    "hidden": []
-   },
-   {
-    "id": "lamp:5",
-    "needs": [
-     "rope:5"
-    ],
-    "flag": 3,
-    "room": "",
-    "behind": false,
-    "opensDoor": "",
-    "hidden": []
-   },
-   {
-    "id": "lamp:6",
-    "needs": [
-     "rope:6"
-    ],
-    "flag": 3,
-    "room": "",
-    "behind": false,
-    "opensDoor": "",
-    "hidden": []
-   },
-   {
-    "id": "lamp:7",
-    "needs": [
-     "rope:7"
-    ],
-    "flag": 3,
-    "room": "",
-    "behind": false,
-    "opensDoor": "",
-    "hidden": []
-   },
-   {
-    "id": "lamp:8",
-    "needs": [
-     "rope:8"
-    ],
-    "flag": 3,
-    "room": "",
-    "behind": false,
-    "opensDoor": "",
-    "hidden": []
-   },
-   {
-    "id": "lamp:9",
-    "needs": [
-     "rope:9"
-    ],
-    "flag": 3,
-    "room": "",
-    "behind": false,
-    "opensDoor": "",
-    "hidden": []
-   },
-   {
-    "id": "lamp:10",
-    "needs": [
-     "rope:10"
-    ],
-    "flag": 3,
-    "room": "",
-    "behind": false,
-    "opensDoor": "",
-    "hidden": []
-   },
-   {
-    "id": "lamp:11",
-    "needs": [
-     "rope:11"
-    ],
-    "flag": 3,
-    "room": "",
-    "behind": false,
-    "opensDoor": "",
-    "hidden": []
-   },
-   {
-    "id": "lamp:12",
-    "needs": [
-     "rope:12"
-    ],
-    "flag": 3,
-    "room": "",
-    "behind": false,
-    "opensDoor": "",
-    "hidden": []
-   },
-   {
-    "id": "lamp:13",
-    "needs": [
-     "rope:13"
-    ],
-    "flag": 3,
-    "room": "",
-    "behind": false,
-    "opensDoor": "",
-    "hidden": []
-   },
-   {
-    "id": "lamp:14",
-    "needs": [
-     "rope:14"
-    ],
-    "flag": 3,
-    "room": "",
-    "behind": false,
-    "opensDoor": "",
-    "hidden": []
-   },
-   {
-    "id": "lamp:15",
-    "needs": [
-     "rope:15"
-    ],
-    "flag": 3,
-    "room": "",
-    "behind": false,
-    "opensDoor": "",
-    "hidden": []
-   },
-   {
-    "id": "lamp:16",
-    "needs": [
-     "rope:16"
-    ],
-    "flag": 3,
-    "room": "",
-    "behind": false,
-    "opensDoor": "",
-    "hidden": []
-   },
-   {
-    "id": "lamp:17",
-    "needs": [
-     "rope:17"
-    ],
-    "flag": 3,
-    "room": "",
-    "behind": false,
-    "opensDoor": "",
-    "hidden": []
-   },
-   {
-    "id": "lamp:18",
-    "needs": [
-     "rope:18"
-    ],
-    "flag": 3,
-    "room": "",
-    "behind": false,
-    "opensDoor": "",
-    "hidden": []
-   },
-   {
-    "id": "lamp:19",
-    "needs": [
-     "rope:19"
-    ],
-    "flag": 3,
-    "room": "",
-    "behind": false,
-    "opensDoor": "",
-    "hidden": []
-   },
-   {
-    "id": "lamp:20",
-    "needs": [
-     "rope:20"
-    ],
-    "flag": 3,
-    "room": "",
-    "behind": false,
-    "opensDoor": "",
-    "hidden": []
-   },
-   {
-    "id": "lamp:21",
-    "needs": [
-     "rope:21"
-    ],
-    "flag": 3,
-    "room": "",
-    "behind": false,
-    "opensDoor": "",
-    "hidden": []
-   },
-   {
-    "id": "lamp:22",
-    "needs": [
-     "rope:22"
-    ],
-    "flag": 3,
-    "room": "",
-    "behind": false,
-    "opensDoor": "",
-    "hidden": []
-   },
-   {
-    "id": "lamp:23",
-    "needs": [
-     "rope:23"
-    ],
-    "flag": 3,
-    "room": "",
-    "behind": false,
-    "opensDoor": "",
-    "hidden": []
-   },
-   {
-    "id": "lamp:24",
-    "needs": [
-     "rope:24"
-    ],
-    "flag": 3,
-    "room": "",
-    "behind": false,
-    "opensDoor": "",
-    "hidden": []
-   },
-   {
-    "id": "lamp:25",
-    "needs": [
-     "rope:25"
-    ],
-    "flag": 3,
-    "room": "",
-    "behind": false,
-    "opensDoor": "",
-    "hidden": []
-   },
-   {
-    "id": "lamp:26",
-    "needs": [
-     "rope:26"
-    ],
-    "flag": 3,
-    "room": "",
-    "behind": false,
-    "opensDoor": "",
-    "hidden": []
-   },
-   {
-    "id": "lamp:27",
-    "needs": [
-     "rope:27"
-    ],
-    "flag": 3,
-    "room": "",
-    "behind": false,
-    "opensDoor": "",
-    "hidden": []
-   },
-   {
     "id": "rope",
     "needs": [
      "rope:1",
@@ -8904,6 +9281,23 @@
     "hidden": []
    },
    {
+    "id": "dark:冷饭屋",
+    "needs": [
+     "rope"
+    ],
+    "flag": 3,
+    "room": "",
+    "behind": true,
+    "opensDoor": "",
+    "hidden": [
+     {
+      "x": 0.161,
+      "y": 14.506,
+      "z": -39.294
+     }
+    ]
+   },
+   {
     "id": "roof:冷饭屋",
     "needs": [],
     "flag": 2,
@@ -8926,6 +9320,23 @@
     "behind": false,
     "opensDoor": "",
     "hidden": []
+   },
+   {
+    "id": "dark:酒坊",
+    "needs": [
+     "rope"
+    ],
+    "flag": 3,
+    "room": "",
+    "behind": true,
+    "opensDoor": "",
+    "hidden": [
+     {
+      "x": -4.5,
+      "y": 14.8,
+      "z": -21.1
+     }
+    ]
    },
    {
     "id": "roof:酒坊",
@@ -8952,6 +9363,23 @@
     "hidden": []
    },
    {
+    "id": "dark:叠院",
+    "needs": [
+     "rope"
+    ],
+    "flag": 3,
+    "room": "",
+    "behind": true,
+    "opensDoor": "",
+    "hidden": [
+     {
+      "x": 9.75,
+      "y": 15.567,
+      "z": -37.6
+     }
+    ]
+   },
+   {
     "id": "roof:叠院",
     "needs": [],
     "flag": 2,
@@ -8974,6 +9402,23 @@
     "behind": false,
     "opensDoor": "",
     "hidden": []
+   },
+   {
+    "id": "dark:祠堂",
+    "needs": [
+     "rope"
+    ],
+    "flag": 3,
+    "room": "",
+    "behind": true,
+    "opensDoor": "",
+    "hidden": [
+     {
+      "x": 12.952,
+      "y": 21.5,
+      "z": -71.264
+     }
+    ]
    },
    {
     "id": "roof:祠堂",
@@ -9176,6 +9621,36 @@
     ]
    },
    {
+    "node": "ST_house从未",
+    "groups": [],
+    "table": [],
+    "lamp": "house从未"
+   },
+   {
+    "node": "ST_house冷饭",
+    "groups": [],
+    "table": [],
+    "lamp": "house冷饭"
+   },
+   {
+    "node": "ST_house戏台",
+    "groups": [],
+    "table": [],
+    "lamp": "house戏台"
+   },
+   {
+    "node": "ST_house旅店",
+    "groups": [],
+    "table": [],
+    "lamp": "house旅店"
+   },
+   {
+    "node": "ST_house酒窖",
+    "groups": [],
+    "table": [],
+    "lamp": "house酒窖"
+   },
+   {
     "node": "ST_lampLast",
     "groups": [],
     "table": [
@@ -9184,213 +9659,129 @@
    },
    {
     "node": "ST_lampUp10",
-    "groups": [
-     "lamp:10"
-    ],
-    "table": [
-     true,
-     false
-    ]
+    "groups": [],
+    "table": [],
+    "lamp": "lampUp10"
    },
    {
     "node": "ST_lampUp11",
-    "groups": [
-     "lamp:11"
-    ],
-    "table": [
-     true,
-     false
-    ]
+    "groups": [],
+    "table": [],
+    "lamp": "lampUp11"
    },
    {
     "node": "ST_lampUp12",
-    "groups": [
-     "lamp:12"
-    ],
-    "table": [
-     true,
-     false
-    ]
+    "groups": [],
+    "table": [],
+    "lamp": "lampUp12"
    },
    {
     "node": "ST_lampUp13",
-    "groups": [
-     "lamp:13"
-    ],
-    "table": [
-     true,
-     false
-    ]
+    "groups": [],
+    "table": [],
+    "lamp": "lampUp13"
    },
    {
     "node": "ST_lampUp14",
-    "groups": [
-     "lamp:14"
-    ],
-    "table": [
-     true,
-     false
-    ]
+    "groups": [],
+    "table": [],
+    "lamp": "lampUp14"
    },
    {
     "node": "ST_lampUp16",
-    "groups": [
-     "lamp:16"
-    ],
-    "table": [
-     true,
-     false
-    ]
+    "groups": [],
+    "table": [],
+    "lamp": "lampUp16"
    },
    {
     "node": "ST_lampUp18",
-    "groups": [
-     "lamp:18"
-    ],
-    "table": [
-     true,
-     false
-    ]
+    "groups": [],
+    "table": [],
+    "lamp": "lampUp18"
    },
    {
     "node": "ST_lampUp19",
-    "groups": [
-     "lamp:19"
-    ],
-    "table": [
-     true,
-     false
-    ]
+    "groups": [],
+    "table": [],
+    "lamp": "lampUp19"
    },
    {
     "node": "ST_lampUp2",
-    "groups": [
-     "lamp:2"
-    ],
-    "table": [
-     true,
-     false
-    ]
+    "groups": [],
+    "table": [],
+    "lamp": "lampUp2"
    },
    {
     "node": "ST_lampUp20",
-    "groups": [
-     "lamp:20"
-    ],
-    "table": [
-     true,
-     false
-    ]
+    "groups": [],
+    "table": [],
+    "lamp": "lampUp20"
    },
    {
     "node": "ST_lampUp21",
-    "groups": [
-     "lamp:21"
-    ],
-    "table": [
-     true,
-     false
-    ]
+    "groups": [],
+    "table": [],
+    "lamp": "lampUp21"
    },
    {
     "node": "ST_lampUp22",
-    "groups": [
-     "lamp:22"
-    ],
-    "table": [
-     true,
-     false
-    ]
+    "groups": [],
+    "table": [],
+    "lamp": "lampUp22"
    },
    {
     "node": "ST_lampUp23",
-    "groups": [
-     "lamp:23"
-    ],
-    "table": [
-     true,
-     false
-    ]
+    "groups": [],
+    "table": [],
+    "lamp": "lampUp23"
    },
    {
     "node": "ST_lampUp24",
-    "groups": [
-     "lamp:24"
-    ],
-    "table": [
-     true,
-     false
-    ]
+    "groups": [],
+    "table": [],
+    "lamp": "lampUp24"
    },
    {
     "node": "ST_lampUp25",
-    "groups": [
-     "lamp:25"
-    ],
-    "table": [
-     true,
-     false
-    ]
+    "groups": [],
+    "table": [],
+    "lamp": "lampUp25"
    },
    {
     "node": "ST_lampUp26",
-    "groups": [
-     "lamp:26"
-    ],
-    "table": [
-     true,
-     false
-    ]
+    "groups": [],
+    "table": [],
+    "lamp": "lampUp26"
    },
    {
     "node": "ST_lampUp4",
-    "groups": [
-     "lamp:4"
-    ],
-    "table": [
-     true,
-     false
-    ]
+    "groups": [],
+    "table": [],
+    "lamp": "lampUp4"
    },
    {
     "node": "ST_lampUp6",
-    "groups": [
-     "lamp:6"
-    ],
-    "table": [
-     true,
-     false
-    ]
+    "groups": [],
+    "table": [],
+    "lamp": "lampUp6"
    },
    {
     "node": "ST_lampUp7",
-    "groups": [
-     "lamp:7"
-    ],
-    "table": [
-     true,
-     false
-    ]
+    "groups": [],
+    "table": [],
+    "lamp": "lampUp7"
    },
    {
     "node": "ST_lampUp8",
-    "groups": [
-     "lamp:8"
-    ],
-    "table": [
-     true,
-     false
-    ]
+    "groups": [],
+    "table": [],
+    "lamp": "lampUp8"
    },
    {
     "node": "ST_lampUp9",
-    "groups": [
-     "lamp:9"
-    ],
-    "table": [
-     true,
-     false
-    ]
+    "groups": [],
+    "table": [],
+    "lamp": "lampUp9"
    },
    {
     "node": "ST_mournBack",
@@ -9400,6 +9791,76 @@
     "table": [
      false,
      true
+    ]
+   },
+   {
+    "node": "ST_red17",
+    "groups": [
+     "work17"
+    ],
+    "table": [
+     true,
+     false
+    ]
+   },
+   {
+    "node": "ST_red18",
+    "groups": [
+     "work18"
+    ],
+    "table": [
+     true,
+     false
+    ]
+   },
+   {
+    "node": "ST_red26",
+    "groups": [
+     "work26"
+    ],
+    "table": [
+     true,
+     false
+    ]
+   },
+   {
+    "node": "ST_red37",
+    "groups": [
+     "work37"
+    ],
+    "table": [
+     true,
+     false
+    ]
+   },
+   {
+    "node": "ST_red43",
+    "groups": [
+     "work43"
+    ],
+    "table": [
+     true,
+     false
+    ]
+   },
+   {
+    "node": "ST_red44",
+    "groups": [
+     "work44"
+    ],
+    "table": [
+     true,
+     false
+    ]
+   },
+   {
+    "node": "ST_red6",
+    "groups": [
+     "work6"
+    ],
+    "table": [
+     true,
+     false
     ]
    },
    {
@@ -9425,40 +9886,136 @@
    {
     "node": "ST_roof冷饭屋",
     "groups": [
-     "roof:冷饭屋"
+     "roof:冷饭屋",
+     "dark:冷饭屋"
     ],
     "table": [
      false,
-     true
+     true,
+     false,
+     false
     ]
    },
    {
     "node": "ST_roof叠院",
     "groups": [
-     "roof:叠院"
+     "roof:叠院",
+     "dark:叠院"
     ],
     "table": [
      false,
-     true
+     true,
+     false,
+     false
     ]
    },
    {
     "node": "ST_roof祠堂",
     "groups": [
-     "roof:祠堂"
+     "roof:祠堂",
+     "dark:祠堂"
     ],
     "table": [
      false,
-     true
+     true,
+     false,
+     false
     ]
    },
    {
     "node": "ST_roof酒坊",
     "groups": [
-     "roof:酒坊"
+     "roof:酒坊",
+     "dark:酒坊"
     ],
     "table": [
      false,
+     true,
+     false,
+     false
+    ]
+   },
+   {
+    "node": "ST_room10",
+    "groups": [],
+    "table": [
+     true
+    ]
+   },
+   {
+    "node": "ST_room16",
+    "groups": [],
+    "table": [
+     true
+    ]
+   },
+   {
+    "node": "ST_room17",
+    "groups": [],
+    "table": [
+     true
+    ]
+   },
+   {
+    "node": "ST_room18",
+    "groups": [],
+    "table": [
+     true
+    ]
+   },
+   {
+    "node": "ST_room20",
+    "groups": [],
+    "table": [
+     true
+    ]
+   },
+   {
+    "node": "ST_room24",
+    "groups": [],
+    "table": [
+     true
+    ]
+   },
+   {
+    "node": "ST_room26",
+    "groups": [],
+    "table": [
+     true
+    ]
+   },
+   {
+    "node": "ST_room37",
+    "groups": [],
+    "table": [
+     true
+    ]
+   },
+   {
+    "node": "ST_room42",
+    "groups": [],
+    "table": [
+     true
+    ]
+   },
+   {
+    "node": "ST_room43",
+    "groups": [],
+    "table": [
+     true
+    ]
+   },
+   {
+    "node": "ST_room44",
+    "groups": [],
+    "table": [
+     true
+    ]
+   },
+   {
+    "node": "ST_room6",
+    "groups": [],
+    "table": [
      true
     ]
    },
@@ -10040,6 +10597,76 @@
      false,
      false
     ]
+   },
+   {
+    "node": "ST_white17",
+    "groups": [
+     "work17"
+    ],
+    "table": [
+     false,
+     true
+    ]
+   },
+   {
+    "node": "ST_white18",
+    "groups": [
+     "work18"
+    ],
+    "table": [
+     false,
+     true
+    ]
+   },
+   {
+    "node": "ST_white20",
+    "groups": [
+     "work20"
+    ],
+    "table": [
+     false,
+     true
+    ]
+   },
+   {
+    "node": "ST_white37",
+    "groups": [
+     "work37"
+    ],
+    "table": [
+     false,
+     true
+    ]
+   },
+   {
+    "node": "ST_white43",
+    "groups": [
+     "work43"
+    ],
+    "table": [
+     false,
+     true
+    ]
+   },
+   {
+    "node": "ST_white44",
+    "groups": [
+     "work44"
+    ],
+    "table": [
+     false,
+     true
+    ]
+   },
+   {
+    "node": "ST_white6",
+    "groups": [
+     "work6"
+    ],
+    "table": [
+     false,
+     true
+    ]
    }
   ],
   "eyeLight": {
@@ -10404,13 +11031,12 @@
    "x": -1.811,
    "y": 19.375,
    "z": -77.542,
-   "color": "#a9c2b4",
+   "color": "#d9a45c",
    "range": 6.5,
    "tv": false,
    "groups": [],
-   "table": [
-    true
-   ]
+   "table": [],
+   "lamp": "house戏台"
   },
   {
    "x": -1.875,
@@ -10429,24 +11055,11 @@
    "y": 11.725,
    "z": -39.801,
    "color": "#d8964e",
-   "range": 4.5,
+   "range": 5,
    "tv": false,
    "groups": [],
-   "table": [
-    true
-   ]
-  },
-  {
-   "x": -5.685,
-   "y": 22.848,
-   "z": -42.536,
-   "color": "#b9d4dc",
-   "range": 9,
-   "tv": false,
-   "groups": [],
-   "table": [
-    true
-   ]
+   "table": [],
+   "lamp": "house冷饭"
   },
   {
    "x": 20.862,
@@ -10468,9 +11081,8 @@
    "range": 6,
    "tv": false,
    "groups": [],
-   "table": [
-    true
-   ]
+   "table": [],
+   "lamp": "house从未"
   },
   {
    "x": 12.513,
@@ -10480,9 +11092,8 @@
    "range": 6,
    "tv": false,
    "groups": [],
-   "table": [
-    true
-   ]
+   "table": [],
+   "lamp": "house从未"
   },
   {
    "x": -3.235,
@@ -10516,9 +11127,8 @@
    "range": 6,
    "tv": false,
    "groups": [],
-   "table": [
-    true
-   ]
+   "table": [],
+   "lamp": "house从未"
   },
   {
    "x": 0,
@@ -10528,9 +11138,8 @@
    "range": 6,
    "tv": false,
    "groups": [],
-   "table": [
-    true
-   ]
+   "table": [],
+   "lamp": "house酒窖"
   },
   {
    "x": 36.311,
@@ -10564,10 +11173,21 @@
   },
   {
    "x": -4.228,
-   "y": 5.173,
+   "y": 5.123,
    "z": -7.944,
    "color": "#d8964e",
-   "range": 4.5,
+   "range": 5.5,
+   "tv": false,
+   "groups": [],
+   "table": [],
+   "lamp": "house从未"
+  },
+  {
+   "x": -2.866,
+   "y": 6.223,
+   "z": -9.381,
+   "color": "#a4bcc2",
+   "range": 5.5,
    "tv": false,
    "groups": [],
    "table": [
@@ -10576,10 +11196,21 @@
   },
   {
    "x": -10.496,
-   "y": 13.607,
+   "y": 13.507,
    "z": -41.721,
    "color": "#d8964e",
-   "range": 5,
+   "range": 5.5,
+   "tv": false,
+   "groups": [],
+   "table": [],
+   "lamp": "house旅店"
+  },
+  {
+   "x": -8.674,
+   "y": 13.957,
+   "z": -43.128,
+   "color": "#a4bcc2",
+   "range": 5.5,
    "tv": false,
    "groups": [],
    "table": [
@@ -10588,22 +11219,21 @@
   },
   {
    "x": 4.777,
-   "y": 5.15,
+   "y": 5.2,
    "z": -7.222,
    "color": "#e09a50",
-   "range": 4.5,
+   "range": 5.5,
    "tv": false,
    "groups": [],
-   "table": [
-    true
-   ]
+   "table": [],
+   "lamp": "house从未"
   },
   {
    "x": 5.561,
    "y": 6.65,
    "z": -4.457,
    "color": "#9fb4b8",
-   "range": 5,
+   "range": 5.5,
    "tv": false,
    "groups": [],
    "table": [
@@ -10615,7 +11245,7 @@
    "y": 3.246,
    "z": -4.901,
    "color": "#9fb4b8",
-   "range": 4,
+   "range": 5.5,
    "tv": false,
    "groups": [],
    "table": [
@@ -10623,23 +11253,52 @@
    ]
   },
   {
-   "x": 3.236,
-   "y": 5,
-   "z": -11.652,
+   "x": 6.655,
+   "y": 3.766,
+   "z": -5.861,
+   "color": "#e09a50",
+   "range": 5.5,
+   "tv": false,
+   "groups": [],
+   "table": [],
+   "lamp": "house从未"
+  },
+  {
+   "x": 3.039,
+   "y": 4.82,
+   "z": -11.923,
    "color": "#e0823c",
-   "range": 4.5,
+   "range": 10,
    "tv": false,
-   "groups": [],
+   "groups": [
+    "work17"
+   ],
    "table": [
+    true,
+    false
+   ]
+  },
+  {
+   "x": 3.802,
+   "y": 6.45,
+   "z": -10.681,
+   "color": "#a4bcc2",
+   "range": 5.5,
+   "tv": false,
+   "groups": [
+    "work17"
+   ],
+   "table": [
+    false,
     true
    ]
   },
   {
-   "x": 7.089,
-   "y": 6.378,
-   "z": -12.87,
+   "x": 7.052,
+   "y": 5.978,
+   "z": -12.98,
    "color": "#9fb4b8",
-   "range": 3.5,
+   "range": 5.5,
    "tv": false,
    "groups": [],
    "table": [
@@ -10651,7 +11310,7 @@
    "y": 9.804,
    "z": -30.926,
    "color": "#9fb4b8",
-   "range": 4,
+   "range": 5.5,
    "tv": false,
    "groups": [],
    "table": [
@@ -10659,11 +11318,11 @@
    ]
   },
   {
-   "x": -9.934,
-   "y": 6.499,
-   "z": -11.175,
+   "x": -9.329,
+   "y": 6.249,
+   "z": -12.013,
    "color": "#9fb4b8",
-   "range": 4.5,
+   "range": 5.5,
    "tv": false,
    "groups": [],
    "table": [
@@ -10675,7 +11334,19 @@
    "y": 9.727,
    "z": -27.772,
    "color": "#a9bcc0",
-   "range": 4.5,
+   "range": 5.5,
+   "tv": false,
+   "groups": [],
+   "table": [
+    true
+   ]
+  },
+  {
+   "x": -15.598,
+   "y": 8.677,
+   "z": -27.437,
+   "color": "#a4bcc2",
+   "range": 5.5,
    "tv": false,
    "groups": [],
    "table": [
@@ -10684,10 +11355,21 @@
   },
   {
    "x": -11.931,
-   "y": 16.194,
+   "y": 16.094,
    "z": -48.198,
    "color": "#d8964e",
-   "range": 4.5,
+   "range": 5.5,
+   "tv": false,
+   "groups": [],
+   "table": [],
+   "lamp": "house从未"
+  },
+  {
+   "x": -15.319,
+   "y": 15.999,
+   "z": -46.712,
+   "color": "#a4bcc2",
+   "range": 5.5,
    "tv": false,
    "groups": [],
    "table": [
@@ -10695,11 +11377,11 @@
    ]
   },
   {
-   "x": 20.542,
-   "y": 9.505,
-   "z": -37.05,
+   "x": 20.426,
+   "y": 9.305,
+   "z": -37.097,
    "color": "#9fb4b8",
-   "range": 3.5,
+   "range": 5.5,
    "tv": false,
    "groups": [],
    "table": [
@@ -10707,27 +11389,48 @@
    ]
   },
   {
-   "x": 17.164,
-   "y": 10.29,
-   "z": -41.663,
+   "x": 17.401,
+   "y": 10.113,
+   "z": -41.695,
    "color": "#e0823c",
-   "range": 4.5,
+   "range": 5.5,
    "tv": false,
-   "groups": [],
+   "groups": [
+    "work43"
+   ],
    "table": [
+    true,
+    false
+   ]
+  },
+  {
+   "x": 15.163,
+   "y": 11.543,
+   "z": -40.85,
+   "color": "#a4bcc2",
+   "range": 5.5,
+   "tv": false,
+   "groups": [
+    "work43"
+   ],
+   "table": [
+    false,
     true
    ]
   },
   {
    "x": 12.087,
-   "y": 12.201,
+   "y": 12.151,
    "z": -44.761,
    "color": "#d8964e",
-   "range": 4,
+   "range": 5.5,
    "tv": false,
-   "groups": [],
+   "groups": [
+    "work44"
+   ],
    "table": [
-    true
+    true,
+    false
    ]
   },
   {
@@ -10750,9 +11453,8 @@
    "range": 6,
    "tv": false,
    "groups": [],
-   "table": [
-    true
-   ]
+   "table": [],
+   "lamp": "house从未"
   },
   {
    "x": 14.73,
@@ -10762,9 +11464,8 @@
    "range": 6,
    "tv": false,
    "groups": [],
-   "table": [
-    true
-   ]
+   "table": [],
+   "lamp": "house从未"
   },
   {
    "x": 7.7,
@@ -10854,316 +11555,232 @@
    "x": -1.54,
    "y": 4.93,
    "z": -5.437,
-   "color": "#ccd6bc",
+   "color": "#d9a860",
    "range": 4.5,
    "tv": false,
-   "groups": [
-    "lamp:2"
-   ],
-   "table": [
-    true,
-    false
-   ]
+   "groups": [],
+   "table": [],
+   "lamp": "lampUp2"
   },
   {
    "x": 0.842,
    "y": 6.92,
    "z": -12.204,
-   "color": "#ccd6bc",
+   "color": "#d9a860",
    "range": 4.5,
    "tv": false,
-   "groups": [
-    "lamp:4"
-   ],
-   "table": [
-    true,
-    false
-   ]
+   "groups": [],
+   "table": [],
+   "lamp": "lampUp4"
   },
   {
    "x": 2.272,
    "y": 6.92,
    "z": -13.028,
-   "color": "#ccd6bc",
+   "color": "#d9a860",
    "range": 4.5,
    "tv": false,
-   "groups": [
-    "lamp:6"
-   ],
-   "table": [
-    true,
-    false
-   ]
+   "groups": [],
+   "table": [],
+   "lamp": "lampUp6"
   },
   {
    "x": 2.916,
    "y": 6.92,
    "z": -16.204,
-   "color": "#ccd6bc",
+   "color": "#d9a860",
    "range": 4.5,
    "tv": false,
-   "groups": [
-    "lamp:7"
-   ],
-   "table": [
-    true,
-    false
-   ]
+   "groups": [],
+   "table": [],
+   "lamp": "lampUp7"
   },
   {
    "x": 4.521,
    "y": 6.84,
    "z": -14.333,
-   "color": "#ccd6bc",
+   "color": "#d9a860",
    "range": 4.5,
    "tv": false,
-   "groups": [
-    "lamp:8"
-   ],
-   "table": [
-    true,
-    false
-   ]
+   "groups": [],
+   "table": [],
+   "lamp": "lampUp8"
   },
   {
    "x": 14.806,
    "y": 7.91,
    "z": -20.523,
-   "color": "#ccd6bc",
+   "color": "#d9a860",
    "range": 4.5,
    "tv": false,
-   "groups": [
-    "lamp:9"
-   ],
-   "table": [
-    true,
-    false
-   ]
+   "groups": [],
+   "table": [],
+   "lamp": "lampUp9"
   },
   {
    "x": 8.83,
    "y": 9.058,
    "z": -27.734,
-   "color": "#ccd6bc",
+   "color": "#d9a860",
    "range": 4.5,
    "tv": false,
-   "groups": [
-    "lamp:10"
-   ],
-   "table": [
-    true,
-    false
-   ]
+   "groups": [],
+   "table": [],
+   "lamp": "lampUp10"
   },
   {
    "x": -3.305,
    "y": 10.915,
    "z": -28.904,
-   "color": "#ccd6bc",
+   "color": "#d9a860",
    "range": 4.5,
    "tv": false,
-   "groups": [
-    "lamp:11"
-   ],
-   "table": [
-    true,
-    false
-   ]
+   "groups": [],
+   "table": [],
+   "lamp": "lampUp11"
   },
   {
    "x": -8.356,
    "y": 14.327,
    "z": -35.187,
-   "color": "#ccd6bc",
+   "color": "#d9a860",
    "range": 4.5,
    "tv": false,
-   "groups": [
-    "lamp:12"
-   ],
-   "table": [
-    true,
-    false
-   ]
+   "groups": [],
+   "table": [],
+   "lamp": "lampUp12"
   },
   {
    "x": -5.363,
    "y": 15.223,
    "z": -42.476,
-   "color": "#ccd6bc",
+   "color": "#d9a860",
    "range": 4.5,
    "tv": false,
-   "groups": [
-    "lamp:13"
-   ],
-   "table": [
-    true,
-    false
-   ]
+   "groups": [],
+   "table": [],
+   "lamp": "lampUp13"
   },
   {
    "x": 6.847,
    "y": 15.017,
    "z": -45.121,
-   "color": "#ccd6bc",
+   "color": "#d9a860",
    "range": 4.5,
    "tv": false,
-   "groups": [
-    "lamp:14"
-   ],
-   "table": [
-    true,
-    false
-   ]
+   "groups": [],
+   "table": [],
+   "lamp": "lampUp14"
   },
   {
    "x": 9.11,
    "y": 15.245,
    "z": -55.902,
-   "color": "#ccd6bc",
+   "color": "#d9a860",
    "range": 4.5,
    "tv": false,
-   "groups": [
-    "lamp:16"
-   ],
-   "table": [
-    true,
-    false
-   ]
+   "groups": [],
+   "table": [],
+   "lamp": "lampUp16"
   },
   {
    "x": 6.329,
    "y": 15.245,
    "z": -58.565,
-   "color": "#ccd6bc",
+   "color": "#d9a860",
    "range": 4.5,
    "tv": false,
-   "groups": [
-    "lamp:18"
-   ],
-   "table": [
-    true,
-    false
-   ]
+   "groups": [],
+   "table": [],
+   "lamp": "lampUp18"
   },
   {
    "x": 0.983,
    "y": 17.347,
    "z": -58.067,
-   "color": "#ccd6bc",
+   "color": "#d9a860",
    "range": 4.5,
    "tv": false,
-   "groups": [
-    "lamp:19"
-   ],
-   "table": [
-    true,
-    false
-   ]
+   "groups": [],
+   "table": [],
+   "lamp": "lampUp19"
   },
   {
    "x": -0.779,
    "y": 19.517,
    "z": -65.962,
-   "color": "#ccd6bc",
+   "color": "#d9a860",
    "range": 4.5,
    "tv": false,
-   "groups": [
-    "lamp:20"
-   ],
-   "table": [
-    true,
-    false
-   ]
+   "groups": [],
+   "table": [],
+   "lamp": "lampUp20"
   },
   {
    "x": 1.087,
    "y": 20.338,
    "z": -66.841,
-   "color": "#ccd6bc",
+   "color": "#d9a860",
    "range": 4.5,
    "tv": false,
-   "groups": [
-    "lamp:21"
-   ],
-   "table": [
-    true,
-    false
-   ]
+   "groups": [],
+   "table": [],
+   "lamp": "lampUp21"
   },
   {
    "x": 1.72,
    "y": 21.221,
    "z": -77.03,
-   "color": "#ccd6bc",
+   "color": "#d9a860",
    "range": 4.5,
    "tv": false,
-   "groups": [
-    "lamp:22"
-   ],
-   "table": [
-    true,
-    false
-   ]
+   "groups": [],
+   "table": [],
+   "lamp": "lampUp22"
   },
   {
    "x": 2.86,
    "y": 20.741,
    "z": -81,
-   "color": "#ccd6bc",
+   "color": "#d9a860",
    "range": 4.5,
    "tv": false,
-   "groups": [
-    "lamp:23"
-   ],
-   "table": [
-    true,
-    false
-   ]
+   "groups": [],
+   "table": [],
+   "lamp": "lampUp23"
   },
   {
    "x": 3.95,
    "y": 20.771,
    "z": -82.2,
-   "color": "#ccd6bc",
+   "color": "#d9a860",
    "range": 4.5,
    "tv": false,
-   "groups": [
-    "lamp:24"
-   ],
-   "table": [
-    true,
-    false
-   ]
+   "groups": [],
+   "table": [],
+   "lamp": "lampUp24"
   },
   {
    "x": 5.322,
    "y": 22.155,
    "z": -83.81,
-   "color": "#ccd6bc",
+   "color": "#d9a860",
    "range": 4.5,
    "tv": false,
-   "groups": [
-    "lamp:25"
-   ],
-   "table": [
-    true,
-    false
-   ]
+   "groups": [],
+   "table": [],
+   "lamp": "lampUp25"
   },
   {
    "x": 5.612,
    "y": 25.394,
    "z": -87.951,
-   "color": "#ccd6bc",
+   "color": "#d9a860",
    "range": 4.5,
    "tv": false,
-   "groups": [
-    "lamp:26"
-   ],
-   "table": [
-    true,
-    false
-   ]
+   "groups": [],
+   "table": [],
+   "lamp": "lampUp26"
   },
   {
    "x": 21.434,
@@ -11693,37 +12310,37 @@
     "land": [
      {
       "x": 20.216,
-      "y": 9.026,
+      "y": 8.823,
       "z": -36.8
      },
      {
       "x": 20.401,
-      "y": 9.026,
+      "y": 9.017,
       "z": -36.85
      },
      {
       "x": 20.047,
-      "y": 9.026,
+      "y": 9.017,
       "z": -36.897
      },
      {
       "x": 20.301,
-      "y": 9.026,
+      "y": 8.892,
       "z": -36.766
      },
      {
       "x": 20.424,
-      "y": 9.026,
+      "y": 8.817,
       "z": -36.711
      },
      {
       "x": 20.124,
-      "y": 9.026,
+      "y": 8.823,
       "z": -37.1
      },
      {
       "x": 20.299,
-      "y": 9.026,
+      "y": 8.817,
       "z": -37.131
      }
     ],
@@ -11831,9 +12448,9 @@
     "size": 0.003,
     "far": 8,
     "center": {
-     "x": -4.257,
+     "x": -4.292,
      "y": 1.9,
-     "z": -23.072
+     "z": -22.983
     },
     "box": {
      "x": 0,
@@ -11844,19 +12461,19 @@
     "sound": false,
     "land": [
      {
-      "x": -4.074,
-      "y": 2.162,
-      "z": -23.268
+      "x": -4.127,
+      "y": 2.066,
+      "z": -23.16
      },
      {
-      "x": -4.984,
-      "y": 2.057,
-      "z": -22.872
+      "x": -4.936,
+      "y": 2.064,
+      "z": -22.85
      },
      {
-      "x": -5.293,
-      "y": 1.352,
-      "z": -24.906
+      "x": -4.288,
+      "y": 2.015,
+      "z": -25.02
      },
      {
       "x": -8.794,
@@ -11874,19 +12491,19 @@
       "z": -15.632
      },
      {
-      "x": -4.179,
-      "y": 1.352,
-      "z": -23.066
+      "x": -4.222,
+      "y": 1.919,
+      "z": -22.978
      },
      {
-      "x": -5.536,
-      "y": 2.057,
-      "z": -22.868
+      "x": -5.493,
+      "y": 2.064,
+      "z": -22.846
      },
      {
-      "x": -5.167,
-      "y": 2.085,
-      "z": -24.629
+      "x": -4.148,
+      "y": 2.181,
+      "z": -24.712
      },
      {
       "x": -8.636,
@@ -12090,12 +12707,12 @@
     "spot": "trough",
     "center": {
      "x": 20.214,
-     "y": 9.015,
+     "y": 8.912,
      "z": -36.924
     },
     "size": {
      "x": 0.542,
-     "y": 0.009,
+     "y": 0.197,
      "z": 0.678
     }
    },
@@ -12103,12 +12720,12 @@
     "spot": "trough",
     "center": {
      "x": 20.182,
-     "y": 8.51,
+     "y": 8.52,
      "z": -37.354
     },
     "size": {
      "x": 1.021,
-     "y": 0,
+     "y": 0.019,
      "z": 1.053
     }
    },
@@ -12116,12 +12733,12 @@
     "spot": "trough",
     "center": {
      "x": 20.386,
-     "y": 8.51,
+     "y": 8.52,
      "z": -37.472
     },
     "size": {
      "x": 0.639,
-     "y": 0,
+     "y": 0.019,
      "z": 0.376
     }
    }

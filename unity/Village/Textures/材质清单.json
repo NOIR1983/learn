@@ -1,0 +1,332 @@
+{
+ "说明": "法线是 OpenGL 约定（绿朝上），Unity 直接可用。遮罩 R=AO G=粗糙度 B=剥落先后（只有石灰墙有）。tiling 乘在模型现有 UV 上。",
+ "normalConvention": "OpenGL",
+ "materials": [
+  {
+   "name": "M_earth",
+   "label": "夯土",
+   "color": "earth_颜色.jpg",
+   "normal": "earth_法线.jpg",
+   "mask": "earth_遮罩.jpg",
+   "tilingU": 1.5,
+   "tilingV": 1.5,
+   "metres": 2.0,
+   "note": "横缝、夯层色差由脚本画",
+   "sources": [
+    {
+     "asset": "clay_block_wall",
+     "author": "Amal Kumar",
+     "url": "https://polyhaven.com/a/clay_block_wall",
+     "license": "CC0"
+    },
+    {
+     "asset": "brown_mud_dry",
+     "author": "Rob Tuytel",
+     "url": "https://polyhaven.com/a/brown_mud_dry",
+     "license": "CC0"
+    }
+   ]
+  },
+  {
+   "name": "M_plaster",
+   "label": "石灰墙",
+   "color": "plaster_颜色.jpg",
+   "normal": "plaster_法线.jpg",
+   "mask": "plaster_遮罩.jpg",
+   "tilingU": 1.5,
+   "tilingV": 1.5,
+   "metres": 2.0,
+   "note": "遮罩 B 是剥落先后，越大越先掉；掉了露夯土",
+   "sources": [
+    {
+     "asset": "worn_mossy_plasterwall",
+     "author": "Amal Kumar",
+     "url": "https://polyhaven.com/a/worn_mossy_plasterwall",
+     "license": "CC0"
+    },
+    {
+     "asset": "worn_plaster_wall",
+     "author": "Dimitrios Savva",
+     "url": "https://polyhaven.com/a/worn_plaster_wall",
+     "license": "CC0"
+    }
+   ]
+  },
+  {
+   "name": "M_stone",
+   "label": "块石墙",
+   "color": "stone_颜色.jpg",
+   "normal": "stone_法线.jpg",
+   "mask": "stone_遮罩.jpg",
+   "tilingU": 0.85,
+   "tilingV": 0.85,
+   "metres": 2.6,
+   "note": "大小石混砌、塞缝小石由脚本排，石面颗粒取自照片",
+   "sources": [
+    {
+     "asset": "rock_face_04",
+     "author": "Dimitrios Savva",
+     "url": "https://polyhaven.com/a/rock_face_04",
+     "license": "CC0"
+    }
+   ]
+  },
+  {
+   "name": "M_pave",
+   "label": "青石板",
+   "color": "pave_颜色.jpg",
+   "normal": "pave_法线.jpg",
+   "mask": "pave_遮罩.jpg",
+   "tilingU": 0.95,
+   "tilingV": 0.95,
+   "metres": 1.8,
+   "note": "取石心重拼，錾痕由脚本画",
+   "sources": [
+    {
+     "asset": "grey_stone_path",
+     "author": "Amal Kumar",
+     "url": "https://polyhaven.com/a/grey_stone_path",
+     "license": "CC0"
+    }
+   ]
+  },
+  {
+   "name": "M_wood",
+   "label": "老木板",
+   "color": "wood_颜色.jpg",
+   "normal": "wood_法线.jpg",
+   "mask": "wood_遮罩.jpg",
+   "tilingU": 1,
+   "tilingV": 1.3,
+   "metres": 2.1,
+   "note": "七块板拉成等宽，裂缝由脚本画",
+   "sources": [
+    {
+     "asset": "old_planks_02",
+     "author": "Rob Tuytel",
+     "url": "https://polyhaven.com/a/old_planks_02",
+     "license": "CC0"
+    }
+   ]
+  },
+  {
+   "name": "M_tile",
+   "label": "小青瓦",
+   "color": "tile_颜色.jpg",
+   "normal": "tile_法线.jpg",
+   "mask": "tile_遮罩.jpg",
+   "tilingU": 1,
+   "tilingV": 1,
+   "metres": 3.7,
+   "note": "瓦形由脚本画，照片只借苔斑和颗粒",
+   "sources": [
+    {
+     "asset": "grey_roof_tiles",
+     "author": "Rob Tuytel",
+     "url": "https://polyhaven.com/a/grey_roof_tiles",
+     "license": "CC0"
+    },
+    {
+     "asset": "rock_face_04",
+     "author": "Dimitrios Savva",
+     "url": "https://polyhaven.com/a/rock_face_04",
+     "license": "CC0"
+    }
+   ]
+  },
+  {
+   "name": "M_brick",
+   "label": "青砖、土坯",
+   "color": "brick_颜色.jpg",
+   "normal": "brick_法线.jpg",
+   "mask": "brick_遮罩.jpg",
+   "tilingU": 1,
+   "tilingV": 1,
+   "metres": 3.0,
+   "note": "全由脚本画，没有合适的实拍",
+   "sources": []
+  },
+  {
+   "name": "M_cobble",
+   "label": "卵石",
+   "color": "cobble_颜色.jpg",
+   "normal": "cobble_法线.jpg",
+   "mask": "cobble_遮罩.jpg",
+   "tilingU": 0.73,
+   "tilingV": 0.73,
+   "metres": 2.4,
+   "note": "石子由脚本排，颗粒取自照片",
+   "sources": [
+    {
+     "asset": "rock_face_04",
+     "author": "Dimitrios Savva",
+     "url": "https://polyhaven.com/a/rock_face_04",
+     "license": "CC0"
+    }
+   ]
+  },
+  {
+   "name": "M_crag",
+   "label": "崖岩",
+   "color": "crag_颜色.jpg",
+   "normal": "crag_法线.jpg",
+   "mask": "crag_遮罩.jpg",
+   "tilingU": 1,
+   "tilingV": 1,
+   "metres": 4.2,
+   "note": "",
+   "sources": [
+    {
+     "asset": "rock_face_04",
+     "author": "Dimitrios Savva",
+     "url": "https://polyhaven.com/a/rock_face_04",
+     "license": "CC0"
+    }
+   ]
+  },
+  {
+   "name": "M_gravel",
+   "label": "机耕路碎石土",
+   "color": "gravel_颜色.jpg",
+   "normal": "gravel_法线.jpg",
+   "mask": "gravel_遮罩.jpg",
+   "tilingU": 1.6,
+   "tilingV": 1.6,
+   "metres": 1.55,
+   "note": "",
+   "sources": [
+    {
+     "asset": "brown_mud_dry",
+     "author": "Rob Tuytel",
+     "url": "https://polyhaven.com/a/brown_mud_dry",
+     "license": "CC0"
+    }
+   ]
+  },
+  {
+   "name": "M_field",
+   "label": "草坡、收过的田",
+   "color": "field_颜色.jpg",
+   "normal": "field_法线.jpg",
+   "mask": "field_遮罩.jpg",
+   "tilingU": 2,
+   "tilingV": 2,
+   "metres": 1.5,
+   "note": "",
+   "sources": [
+    {
+     "asset": "grass_path_3",
+     "author": "Rob Tuytel",
+     "url": "https://polyhaven.com/a/grass_path_3",
+     "license": "CC0"
+    }
+   ]
+  },
+  {
+   "name": "M_ground",
+   "label": "林地、泥",
+   "color": "ground_颜色.jpg",
+   "normal": "ground_法线.jpg",
+   "mask": "ground_遮罩.jpg",
+   "tilingU": 1.28,
+   "tilingV": 1.28,
+   "metres": 2.35,
+   "note": "",
+   "sources": [
+    {
+     "asset": "mud_forest",
+     "author": "eye-candy.xyz",
+     "url": "https://polyhaven.com/a/mud_forest",
+     "license": "CC0"
+    }
+   ]
+  },
+  {
+   "name": "M_floor",
+   "label": "屋内夯土地",
+   "color": "floor_颜色.jpg",
+   "normal": "floor_法线.jpg",
+   "mask": "floor_遮罩.jpg",
+   "tilingU": 1,
+   "tilingV": 1,
+   "metres": 2.2,
+   "note": "踩实的三合土；网页里屋内朝上的石板面自动换成它，按世界坐标铺",
+   "sources": [
+    {
+     "asset": "clay_block_wall",
+     "author": "Amal Kumar",
+     "url": "https://polyhaven.com/a/clay_block_wall",
+     "license": "CC0"
+    },
+    {
+     "asset": "brown_mud_dry",
+     "author": "Rob Tuytel",
+     "url": "https://polyhaven.com/a/brown_mud_dry",
+     "license": "CC0"
+    }
+   ]
+  },
+  {
+   "name": "M_bark",
+   "label": "树皮、原木",
+   "color": "bark_颜色.jpg",
+   "normal": "bark_法线.jpg",
+   "mask": "bark_遮罩.jpg",
+   "tilingU": 1,
+   "tilingV": 0.6,
+   "metres": 1.7,
+   "note": "",
+   "sources": [
+    {
+     "asset": "japanese_camphor_bark",
+     "author": "Charlotte Baglioni",
+     "url": "https://polyhaven.com/a/japanese_camphor_bark",
+     "license": "CC0"
+    }
+   ]
+  },
+  {
+   "name": "M_cloth",
+   "label": "旧布",
+   "color": "cloth_颜色.jpg",
+   "normal": "cloth_法线.jpg",
+   "mask": "cloth_遮罩.jpg",
+   "tilingU": 1,
+   "tilingV": 1,
+   "metres": 1.0,
+   "note": "灰度，颜色由材质的 Base Color 给；全由脚本画",
+   "sources": []
+  },
+  {
+   "name": "M_film",
+   "label": "红塑料膜",
+   "color": "film_颜色.jpg",
+   "normal": "film_法线.jpg",
+   "mask": "film_遮罩.jpg",
+   "tilingU": 1,
+   "tilingV": 1,
+   "metres": 1.5,
+   "note": "喜宴桌布；全由脚本画",
+   "sources": []
+  },
+  {
+   "name": "M_rust",
+   "label": "锈铁",
+   "color": "rust_颜色.jpg",
+   "normal": "rust_法线.jpg",
+   "mask": "rust_遮罩.jpg",
+   "tilingU": 1,
+   "tilingV": 1,
+   "metres": 2.0,
+   "note": "模型里还没有单独的铁件材质，留给本机替换铁栅、锁扣时用",
+   "sources": [
+    {
+     "asset": "rusty_metal_04",
+     "author": "Amal Kumar",
+     "url": "https://polyhaven.com/a/rusty_metal_04",
+     "license": "CC0"
+    }
+   ]
+  }
+ ]
+}
