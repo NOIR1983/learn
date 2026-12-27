@@ -14,10 +14,10 @@
       if (F === CX.C && Math.abs(x0) === 5 && x0 === x1) ops = [...ops, ...V.passes.filter(p => p.a === 'C' && p.sa === (x0 > 0 ? '右' : '左')).map(p => { const c = [0, 1].map(i => (p.A[0][i] + p.A[1][i]) / 2), z = (c[0] - F.x) * F.nx + (c[1] - F.z) * F.nz; return [(z - z0) * uz, p.w, p.y0, p.y0 + p.h, 1]; }).filter(q => q[0] > 0 && q[0] < L && q[2] > y0 - .1 && q[3] < y1)];      // 通到掏空的屋的洞，框子不动公用随机数
       ops.forEach(p => { xs.push(p[0] - p[1] / 2, p[0] + p[1] / 2); ys.push(p[2], p[3]); }); if (base > y0 && base < y1) ys.push(base); const eye = o.eye || {}; for (const k in eye) { xs.push(eye[k][0], eye[k][1]); ys.push(eye[k][2], eye[k][3]); }
       const cut = (a, s) => { a = [...new Set(a.map(v => +v.toFixed(3)))].sort((p, q) => p - q); const r = [a[0]]; for (let i = 1; i < a.length; i++) { const n = Math.ceil((a[i] - a[i - 1]) / s); for (let k = 1; k <= n; k++) r.push(mix(a[i - 1], a[i], k / n)); } return r; };
-      const X = cut(xs, 1), Y = cut(ys, .8);
+      const X = cut(xs, 1), Y = cut(ys, .8), U0 = 13 * V.hash(x0 * 3.1 + x1 * 1.7 + (F.x || 0), z0 * 2.3 + z1 * 5.9), V0 = m === 'wood' ? 0 : 7 * V.hash(z0 * 1.3 + x1 * 4.1, x0 * 2.9 + z1);
       for (let j = 0; j < Y.length - 1; j++) { const mt = Y[j] < base - .01 ? 'stone' : m, sc = mt === 'stone' ? 2.2 : mt === 'wood' ? 1.8 : 3, t = TINT[mt];
         for (let i = 0; i < X.length - 1; i++) { const mx = (X[i] + X[i + 1]) / 2, my = (Y[j] + Y[j + 1]) / 2; if (ops.some(p => Math.abs(mx - p[0]) < p[1] / 2 && my > p[2] && my < p[3])) continue;
-          for (const s of [1, -1]) { if (eye[s] && mx > eye[s][0] && mx < eye[s][1] && my > eye[s][2] && my < eye[s][3]) continue; const P = (l, y) => [x0 + ux * l - uz * T * s, y, z0 + uz * l + ux * T * s], a = s > 0 ? X[i] : X[i + 1], b = s > 0 ? X[i + 1] : X[i]; quad(mt, P(a, Y[j]), P(b, Y[j]), P(b, Y[j + 1]), P(a, Y[j + 1]), q => { return t; }, xf, (u, v) => [(mix(a, b, u) + x0 + z0) / sc, mix(Y[j], Y[j + 1], v) / sc]); } } }
+          for (const s of [1, -1]) { if (eye[s] && mx > eye[s][0] && mx < eye[s][1] && my > eye[s][2] && my < eye[s][3]) continue; const P = (l, y) => [x0 + ux * l - uz * T * s, y, z0 + uz * l + ux * T * s], a = s > 0 ? X[i] : X[i + 1], b = s > 0 ? X[i + 1] : X[i]; quad(mt, P(a, Y[j]), P(b, Y[j]), P(b, Y[j + 1]), P(a, Y[j + 1]), q => { return t; }, xf, (u, v) => [(mix(a, b, u) + U0) / sc, (mix(Y[j], Y[j + 1], v) + V0) / sc]); } } }
       // 洞口侧壁
       for (const p of ops) (p[4] ? V.quiet : f => f())(() => { const E = (l, y, s) => [x0 + ux * l - uz * T * s, y, z0 + uz * l + ux * T * s], a = p[0] - p[1] / 2, b = p[0] + p[1] / 2, c = [.5, .43, .37]; quad('wood', E(a, p[2], 1), E(a, p[2], -1), E(a, p[3], -1), E(a, p[3], 1), c, xf); quad('wood', E(b, p[2], -1), E(b, p[2], 1), E(b, p[3], 1), E(b, p[3], -1), c, xf); quad('wood', E(a, p[3], 1), E(a, p[3], -1), E(b, p[3], -1), E(b, p[3], 1), c, xf); quad('wood', E(a, p[2], -1), E(a, p[2], 1), E(b, p[2], 1), E(b, p[2], -1), c, xf);
         const TB = 2 * T + .08, bar = (l, y, w, h) => { const q = [x0 + ux * l, y, z0 + uz * l]; box('wood', q[0], q[1], q[2], Math.abs(ux) * w + Math.abs(uz) * TB, h, Math.abs(uz) * w + Math.abs(ux) * TB, c, xf); };
@@ -45,7 +45,10 @@
       for (const f of [-.55, 0, .55]) box('wood', 0, pr(f * d / 2) - .28, f * d / 2, w - .1, .15, .15, [.55, .46, .39], ux);
       for (const s of [1, -1]) surf(o.gable || 'earth', 8, 2, (u, v) => { const z = (u - .5) * d * -s; return [s * w / 2, v * Math.max(0, pr(z) - .04) - .1 * (1 - v), z]; }, (u, v, q) => [q[2] / 3, q[1] / 3], TINT[o.gable || 'earth'], ux), surf(o.gable || 'earth', 8, 2, (u, v) => { const z = (u - .5) * d * s; return [s * (w / 2 - .22), v * Math.max(0, pr(z) - .04) - .1 * (1 - v), z]; }, (u, v, q) => [q[2] / 3, q[1] / 3], [.7, .68, .64], ux); };
     const leaf = d => { const F = d.F, th = d.grate; G.leaf.push(d); const p = F.at(d.lx, d.lz); d.px = p[0]; d.y ??= d.v.y1; d.pz = p[1]; };
-    const jar = (F, x, z, y, r) => { const p = F.at(x, z); pot(p[0], y, p[1], r, r * 2, [.085 + rnd() * .03, .064, .048]); obst.push({ x: p[0], z: p[1], y, r: r * .9 }); };
+    const jar = (F, x, z, y, r, dim = 0) => { const p = F.at(x, z), c = [.085 + rnd() * .03, .064, .048]; if (!dim) { pot(p[0], y, p[1], r, r * 2, c); obst.push({ x: p[0], z: p[1], y, r: r * .9 }); return; }
+      const Q = [[.55, 0], [.85, .25], [1, .55], [.85, .85], [.62, .95], [.72, 1], [.55, 1], [.5, .8]], part = (m, i0, i1, t) => surf(m, 14, i1 - i0, (u, v) => { const q = Q[i0 + Math.round(v * (i1 - i0))], a = -u * 6.28318; return [p[0] + Math.cos(a) * r * q[0], y + q[1] * r * 2, p[1] + Math.sin(a) * r * q[0]]; }, (u, v) => [u * 2, v], t);
+      part('earth', 0, 4, (u, v) => { const k = mix(.1, .3, v); return [k, k * .86, k * .74]; }); part('prop', 4, 7, [c[0] * 1.9, c[1] * 1.3, c[2] * .8]);      // dim：身子沉在黑里，只有坛口接得住灯
+      obst.push({ x: p[0], z: p[1], y, r: r * .9 }); };
     // 木箱：一块块拼的板，板缝里是黑的；木档、铁箍，盖板翘一块，正面缺一截
     let crn = 0; const crate = (F, x, y, z, w, h, d, c = [.7, .6, .5], plain = 0) => { const xf = XF(F), k = ++crn, X = (a, b, e) => xf(x + a, y + b, z + e), n = Math.max(3, Math.round(h / .17)), t = .028, hs = (i, j) => V.hash(k * 7.3 + i, j * 3.7 + k), rh = (h - .05) / n, dim = [.045, .038, .03], tone = i => c.map(v => v * (.74 + .4 * hs(i, 1)));
       box('prop', 0, h / 2, 0, w - .07, h - .05, d - .07, [.012, .011, .01], X);
@@ -212,7 +215,7 @@
     }
     // ===== 隘门与柴门 =====
     for (const d of V.bars) { if (d.slab) continue;
-      G.owner = 'GATE_' + V.bars.filter(q => !q.slab).indexOf(d); d.node = G.owner; const F = d.F, xf = XF(F), y = d.y, dk = [.5, .42, .35];
+      G.owner = 'GATE_' + V.bars.filter(q => !q.slab).indexOf(d); d.node = G.owner; const F = d.F, xf0 = XF(F), g = CX.G, xf = Math.hypot(d.x - g.x, d.z - g.z) > 5 ? xf0 : (x, yy, z) => { const p = xf0(x, yy, z), k = g.D + .15 - (p[0] - g.x) * g.nx - (p[2] - g.z) * g.nz; if (k > 0) { p[0] += g.nx * k; p[2] += g.nz * k; } return p; }, y = d.y, dk = [.5, .42, .35];      // 坪门挨着祠堂：柱和小檐截在外墙面上，不戳进屋里
       if (d.big) {
         const h = 2.45, W = d.hw + .12; for (const s of [-1, 1]) { const w = W - d.ow - .08; box('stone', s * (d.ow + .08 + w / 2), y + .1, 0, w, 3.1, .62, [.92, .94, .9], xf, .45, 2); box('earth', s * (d.ow + .08 + w / 2), y + 2.25, 0, w, 1.2, .56, [.95, .92, .86], xf, .33, 2); box('wood', s * (d.ow + .06), y + h / 2 - .1, 0, .17, h + .2, .5, dk, xf); box('wood', s * (d.ow + .06), y + h / 2, .34, .2, h, .2, dk, xf); box('pave', s * (d.ow + .06), y + .08, .3, .34, .3, .4, [.85, .85, .82], xf); }
         box('wood', 0, y + h + .13, 0, 2 * W, .26, .5, dk, xf); box('wood', 0, y + h + .32, .34, 2 * W, .16, .2, dk, xf); for (let i = 0; i < 9; i++) box('wood', mix(-d.ow, d.ow, i / 8), y + h + .55, 0, .05, .5, .06, dk, xf); box('wood', 0, y + h + .82, 0, 2 * W, .14, .3, dk, xf);
@@ -252,7 +255,7 @@
       { const z = -D + 1.47, c = [3.0, 2.3, 1.7]; for (const s of [-1, 1]) for (let i = 0; i < 3; i++) box('wood', -2.4 + s * (.095 + i * .18), 2.3, z, .172, 2.08, .05, c.map(v => v * (.8 + .1 * (i * 2 % 3))), xf); box('prop', -2.4, 2.3, z + .02, .02, 2.08, .02, [.02, .02, .02], xf);
         for (const s of [-1, 1]) { box('wood', -2.4 + s * .6, 2.33, z, .12, 2.2, .14, [1.5, 1.05, .8], xf); for (const y of [1.55, 3.05]) box('wood', -2.4 + s * .28, y, z + .035, .5, .09, .04, [1.7, 1.3, 1], xf); } box('wood', -2.4, 3.42, z, 1.34, .14, .16, [1.5, 1.05, .8], xf); box('wood', -2.4, 2.32, z + .07, 1.0, .11, .08, [4, 3.2, 2.4], xf); for (const s of [-1, 1]) box('prop', -2.4 + s * .42, 2.32, z + .08, .05, .2, .12, [.12, .1, .09], xf); }
       // 戏台西侧那道看着像路的缝，砌死
-      const F = { at: (x, z) => [T.x + x, T.z + z] }, y = T.y - .4, h = T.y + 3.1; wall(F, -W - 2.6, D - .7, -W + .06, D - .7, y, h, [], 'earth', { base: T.y + 1.25, t: .2 }); box('tile', -W - 1.28, h + .06, D - .7, 2.7, .12, .62, [.75, .75, .75], XF(F)); }
+      const F = { x: T.x, z: T.z, nx: 0, nz: 1, at: (x, z) => [T.x + x, T.z + z] }, y = T.y - .4, h = T.y + 3.1; wall(F, -W - 2.6, D - .7, -W + .06, D - .7, y, h, [], 'earth', { base: T.y + 1.25, t: .2 }); box('tile', -W - 1.28, h + .06, D - .7, 2.7, .12, .62, [.75, .75, .75], XF(F)); }
     // ===== 社坛：全村最高处。矮石坛、绳桩、一棵歪树 =====
     {
       G.owner = 'CX_H'; const F = CX.H, L = F.L, R = F.R, xf = XF(F), p = V.shrine.post, st = [.92, .95, .9];
@@ -275,7 +278,7 @@
     // ===== 祠堂 G：从后墙进，从正对戏台坪的大门出 =====
     {
       G.owner = 'CX_G'; const F = CX.G, { W, D, L } = F, xf = XF(F), lo = L - 1, e = L + 3.1;
-      wall(F, -W, D, W, D, lo, e, [[W - 2.4, .9, L + 1.1, L + 1.9], [W + .6, .9, L + 1.1, L + 1.9], [W + 3, .8, L + 1.1, L + 1.9]], 'plaster', { base: L + .7 }); wall(F, W, D, W, -D, lo, e, [], 'earth', { base: L + 1.1 }); wall(F, W, -D, -W, -D, lo, e, [[W + 2.9, 1.2, L, L + 1.95]], 'earth', { base: L + 2.0 });
+      wall(F, -W, D, W, D, lo, e, [[W - .75, .9, L + 1.1, L + 1.9], [W + .6, .9, L + 1.1, L + 1.9], [W + 3, .8, L + 1.1, L + 1.9]], 'plaster', { base: L + .7 }); wall(F, W, D, W, -D, lo, e, [], 'earth', { base: L + 1.1 }); wall(F, W, -D, -W, -D, lo, e, [[W + 2.9, 1.2, L, L + 1.95]], 'earth', { base: L + 2.0 });
       wall(F, -W, -D, -W, D, lo, e, [[D + .9, 1.3, L, L + 2.1]], 'plaster', { base: L + 1.2 });
       floor(F, -W, W, -D, D, L, 'pave', [], { solid: 1 }); top(F, -W, W, -D, D, e, { pitch: .6 });
       for (const x of [-1.5, 2.6]) for (const z of [-1.0, 1.3]) { post(F, x, z, L, e + .3); box('stone', x, L + .1, z, .36, .22, .36, [.9, .9, .86], xf, .6); const p = F.at(x, z); obst.push({ x: p[0], z: p[1], y: L, r: .16 }); } for (const z of [-1.0, 1.3]) box('wood', 0, e - .15, z, 2 * W, .24, .17, [.55, .46, .39], xf); for (const x of [-1.5, 2.6]) box('wood', x, e - .4, 0, .16, .22, 2 * D, [.55, .46, .39], xf);
@@ -287,6 +290,7 @@
       { const p = F.at(-2.9, -D); light.push([p[0], L + 1.2, p[1], .4]); const r = F.at(-W, .9); light.push([r[0], L + 1.2, r[1], .4]); }
       for (const x of [-W, W]) for (const z of [-D, D]) quoin(F, x, z, lo, e, L + 1.2);
       leaf(doors.find(d => d.id === '祠堂大门'));
+      { const p = F.at(-.75, D - 1.15); G.glow.push({ p: [p[0], L + .7, p[1]], c: 0x9fb4b8, i: 1.7, r: 2.1, s: .01 }); }      // 窗光只落在中间那扇窗下的地上，一片软的，两米内散完
     }
     // ===== 地下：对可走范围求轮廓，拱顶随距离起拱 =====
     {
@@ -307,7 +311,7 @@
       }
       const A = CX.A; stairs(A, 3.3, 4.5, .55, 5.05, A.C, A.L0, 0, 'pave');
       // 酒窖：半人高的酒坛排成弯路
-      for (const [z, a, b] of [[-3.9, -4.4, 1.6], [-1.9, -2.6, 4.2]]) for (let x = a; x <= b; x += .98) jar(A, x + rr(-.06, .06), z + rr(-.08, .08), A.C, rr(.42, .5));
+      for (const [z, a, b] of [[-3.9, -4.4, 1.6], [-1.9, -2.6, 4.2]]) for (let x = a; x <= b; x += .98) jar(A, x + rr(-.06, .06), z + rr(-.08, .08), A.C, rr(.42, .5), 1);
       for (const x of [-2.2, 1.8]) box('wood', x, A.C + 1.4, -2.8, .24, 2.8, .24, [.6, .5, .42], XF(A)); { const dx = 0 - A.x, dz = -21.7 - A.z; lamp(A, dx * A.nz - dz * A.nx, 2.7, dx * A.nx + dz * A.nz, 0xc07a35, 6.5, '酒窖'); light.push([0, 2.4, -21.7, .7]); }   // 灯挂在通蓄水池的洞口
       // 蓄水池：四根石柱，水面贴着脚背
       const T = CX.T; for (const x of [-1.6, 1.6]) for (const z of [-1.1, 1.1]) { box('stone', x, 1.6, z, .5, 3.6, .5, [.8, .85, .78], XF(T), .5); const p = T.at(x, z); obst.push({ x: p[0], z: p[1], y: -.1, r: .34 }); }
@@ -320,8 +324,8 @@
       for (const [a, b] of [[0, 6], [6, 12], [12, 17]]) { const p = CX.bank[a], q = CX.bank[b], l = Math.hypot(q.x - p.x, q.z - p.z), nx = -(q.z - p.z) / l, nz = (q.x - p.x) / l, W = 1.0; surf('ground', 2, 6, (u, v) => { const k = (u * 2 - 1) * W, f = mix(-.12, 1.12, v); return [mix(p.x, q.x, f) + nx * k, mix(p.y, q.y, f) - .03, mix(p.z, q.z, f) + nz * k]; }, (u, v, q) => [q[0] / 2, q[2] / 2], [.8, .8, .7]); }
       for (let i = 0; i < CX.bank.length; i += 2) { const q = CX.bank[i], w = rr(.35, .5), k = rr(.75, 1.05); quad('pave', [q.x - w, q.y + .02, q.z + .3], [q.x + w, q.y + .03, q.z + .3], [q.x + w, q.y + .02, q.z - .3], [q.x - w, q.y + .03, q.z - .3], [k, k, k]); }
       // 小坪入口：两根刷了石灰的木桩，一根横杆一头还在桩上、一头耷到地上，旁边堆着清沟扒上来的烂泥和破桶——是沟口，不是路
-      { const y = -.56, LM = [1.5, 1.48, 1.36], W = [.62, .52, .42], P = [[1.62, 3.02], [1.98, 1.86]]; for (const [i, [x, z]] of P.entries()) { box('bark', x, y + .3, z, .11, 1.05, .11, W); box('plaster', x, y + .3, z, .118, .72, .118, LM); obst.push({ x, z, y, r: .1 }); }
-        for (const [h, e] of [[.74, .74], [.42, .52]]) { tube('bark', v3(1.6, y + h, 3.08), v3(1.6 + .3 * e, y + h - .05, 3.08 - e), .036, .03, [1.3, 1.22, 1.05], 6); tube('bark', v3(1.6 + .3 * e, y + h - .05, 3.08 - e), v3(1.6 + .32 * e, y + h - .02, 3.03 - e), .024, .006, [1.6, 1.4, 1.1], 5); } tube('plaster', v3(1.52, y + .05, 2.5), v3(2.06, y + .06, 1.98), .034, .03, LM, 6); for (const [i, [x, z, w]] of [[1.36, 2.98, .15], [1.5, 2.5, .12], [1.72, 2.2, .1]].entries()) surf('plaster', 8, 5, (u, v) => { const a = -u * 6.28318, g = (v - .5) * 3.14159, q = w * (.85 + .3 * V.hash(Math.round(u * 8) % 8 + i * 9, v < .1 ? 0 : v > .9 ? 1 : 2 + Math.round(v * 5))); return [x + Math.cos(a) * Math.cos(g) * q, y + .02 + Math.sin(g) * q * .75, z + Math.sin(a) * Math.cos(g) * q]; }, (u, v) => [u * .4, v * .3], LM); obst.push({ x: 1.68, z: 2.76, y, r: .16 });
+      { const y = -.56, LM = [.95, .93, .85], W = [.5, .42, .34], P = [[1.62, 3.02], [1.98, 1.86]]; for (const [i, [x, z]] of P.entries()) { box('bark', x, y + .3, z, .11, 1.05, .11, W); box('plaster', x, y + .3, z, .118, .72, .118, LM); obst.push({ x, z, y, r: .1 }); }
+        for (const [h, e] of [[.74, .74], [.42, .52]]) { tube('bark', v3(1.6, y + h, 3.08), v3(1.6 + .3 * e, y + h - .05, 3.08 - e), .036, .03, [.6, .54, .45], 6); tube('bark', v3(1.6 + .3 * e, y + h - .05, 3.08 - e), v3(1.6 + .32 * e, y + h - .02, 3.03 - e), .024, .006, [.75, .65, .5], 5); } tube('plaster', v3(1.52, y + .05, 2.5), v3(2.06, y + .06, 1.98), .034, .03, LM, 6); for (const [i, [x, z, w]] of [[1.36, 2.98, .15], [1.5, 2.5, .12], [1.72, 2.2, .1]].entries()) surf('plaster', 8, 5, (u, v) => { const a = -u * 6.28318, g = (v - .5) * 3.14159, q = w * (.85 + .3 * V.hash(Math.round(u * 8) % 8 + i * 9, v < .1 ? 0 : v > .9 ? 1 : 2 + Math.round(v * 5))); return [x + Math.cos(a) * Math.cos(g) * q, y + .02 + Math.sin(g) * q * .75, z + Math.sin(a) * Math.cos(g) * q]; }, (u, v) => [u * .4, v * .3], LM); obst.push({ x: 1.68, z: 2.76, y, r: .16 });
         surf('ground', 14, 5, (u, v) => { const a = -u * 6.28318, r = .6 * (1 - v) * (1 + .5 * (noise(Math.cos(a) * 2, Math.sin(a) * 2) - .5)), x = 1.42 + Math.cos(a) * r * .8, z = 2.62 + Math.sin(a) * r * .55; return [x, y - .1 + (.12 + .2 * v) * smooth(0, .5, v) * (.7 + .6 * noise(x * 6, z * 6)), z]; }, (u, v, q) => [q[0] / 1.2, q[2] / 1.2], [.7, .64, .52]); }
       leaf(CX.grate);
     }
@@ -351,7 +355,7 @@
   // 室内亮度：离洞口越远越黑。返回 null 表示在室外
   G.indoor = (x, y, z) => {
     let under_ = z < 1.4 && y < 4.95 && underSd(x, z) < .35 && y < underAt(x, z) + 5 && y > underAt(x, z) - .5 && y < H(x, z) - .1, cov = under_;
-    if (!cov) for (const v of vols) if (v.cover && (x - v.x) ** 2 + (z - v.z) ** 2 < (v.w * v.w + v.d * v.d) / 4 + .01 && y > Math.min(v.y0, v.y1) - .32 && y < Math.max(v.y0, v.y1) + 3.6 && rectSd(v, x, z) < -.02) { cov = true; break; }
+    if (!cov) for (const v of vols) if (v.cover && (x - v.x) ** 2 + (z - v.z) ** 2 < (v.w * v.w + v.d * v.d) / 4 + .01 && y > Math.min(v.y0, v.y1) - .32 && y < Math.max(v.y0, v.y1) + (v.ug ? 2.3 : 3.6) && rectSd(v, x, z) < -.02) { cov = true; break; }
     if (!cov) return null; let a = under_ ? .13 : .2; for (const l of light) { if (Math.abs(x - l[0]) > 9 || Math.abs(z - l[2]) > 9) continue; const d = Math.hypot(x - l[0], (y - l[1]) * .9, z - l[2]); if (d < 9) a += l[3] * Math.exp(-d / 1.9); } return Math.min(.85, a);
   };
   // 主巷伸到溪边那截改成了桥。铺路照旧按原来的高度铺一遍（随机数一个不差，村里的摆设不动），再把桥那段的面片拿掉

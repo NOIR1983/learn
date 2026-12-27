@@ -1,6 +1,7 @@
 // 材质库：贴图来自 matlib.js，平铺和平均色在 matidx.js（都由 tools/materials.py 打包），这里只管怎么贴、怎么混、怎么受光。换图不用改这里。
 // 混合全按世界坐标和离地高度算：大块色差、墙脚返潮、檐下水痕、缝里青苔、踩亮的路心、石灰剥落露夯土。
-const MATS = { tier: 'high', lib: {}, has: k => typeof MATLIB !== 'undefined' && !!MATLIB[k] };
+const MATS = { SUN: [-.30, .5736, -.7622],      // 主光方向（指向光）：戏台后山口，仰角 35 度，偏左一点，巷子两边墙才分得出明暗
+  tier: 'high', lib: {}, has: k => typeof MATLIB !== 'undefined' && !!MATLIB[k] };
 {
   const px = (r, g, b) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, 255]), 1, 1); t.needsUpdate = true; return t; };
   // 先用一个像素的平均色顶着进村，大图在后台读好一张换一张；检查模式只有占位，不碰 matlib.js
@@ -21,7 +22,7 @@ const MATS = { tier: 'high', lib: {}, has: k => typeof MATLIB !== 'undefined' &&
   })();
 
   // 统一修贴图坐标：一片面（surf 或盒子的一面）里被拉长、放大得离谱的占到一成，就整片重铺。竖面按水平弧长和高度铺，弯墙也不断；平面按平面图铺；木头顺着长边走。没毛病的一个数不动
-  const SPAN = { earth: [3, 1.5], plaster: [3, 1.5], stone: [2.2, 1.5], brick: [3, 1.5, 1.2], cobble: [1.77, 1.5], pave: [1.7, 1.6], ground: [3, 2.2], field: [3, 2.2], wood: [2.13, 2.3] };      // 一个贴图单位合几米、容许拉长几倍
+  const SPAN = { earth: [3, 1.5], plaster: [3, 1.5], stone: [2.2, 1.22, 1.35], brick: [3, 1.5, 1.2], cobble: [1.77, 1.5], pave: [1.7, 1.6], ground: [3, 2.2], field: [3, 2.2], wood: [2.13, 2.3] };      // 一个贴图单位合几米、容许拉长几倍
   MATS.fixed = {};
   MATS.uv = (k, geo) => {
     const cf = SPAN[k]; if (!cf) return geo; const P = geo.attributes.position.array, T = geo.attributes.uv.array, NN = geo.attributes.normal.array, I = geo.index.array, n = P.length / 3, up = new Int32Array(n).map((_, i) => i), find = a => { while (up[a] !== a) a = up[a] = up[up[a]]; return a; };
@@ -71,7 +72,11 @@ const MATS = { tier: 'high', lib: {}, has: k => typeof MATLIB !== 'undefined' &&
   };
   const UN = { uNz: { value: null }, uGd: { value: null }, uEarC: { value: null }, uEarN: { value: null }, uFlC: { value: null }, uFlN: { value: null } };
 
+  MATS.UN = UN;      // 雾也要用地面高程图（main.js）
   const VP = `uniform sampler2D uGd; varying vec2 vGd;
+    #if KIND == 1 || KIND == 3 || KIND == 4
+      uniform sampler2D map; varying vec3 vLm;      // 贴图的大块底色在顶点里取，逐像素取一次太贵
+    #endif
     #if KIND == 2
       attribute vec2 aW; varying vec2 vW;
     #endif
@@ -80,8 +85,8 @@ const MATS = { tier: 'high', lib: {}, has: k => typeof MATLIB !== 'undefined' &&
       return texelFetch(uGd, a + ivec2(step(.5, f)), 0).xy;      // 低档一次取数，顶点多，省在这里最值
     #endif
       return mix(mix(texelFetch(uGd, a, 0).xy, texelFetch(uGd, a + ivec2(1, 0), 0).xy, f.x), mix(texelFetch(uGd, a + ivec2(0, 1), 0).xy, texelFetch(uGd, a + ivec2(1, 1), 0).xy, f.x), f.y); }`;
-  const VM = 'vec3 gwp = (modelMatrix * vec4(transformed, 1.)).xyz; vGd = gdAt(gwp.xz); vGd.x = gwp.y - vGd.x;\n#if KIND == 2\nvW = aW;\n#endif';
-  const FP = 'uniform sampler2D uNz, uEarC, uEarN, uFlC, uFlN; varying vec2 vGd;\n#if KIND == 2\nvarying vec2 vW;\n#endif';
+  const VM = 'vec3 gwp = (modelMatrix * vec4(transformed, 1.)).xyz; vGd = gdAt(gwp.xz); vGd.x = gwp.y - vGd.x;\n#if KIND == 2\nvW = aW;\n#endif\n#if KIND == 1 || KIND == 3 || KIND == 4\nvLm = textureLod(map, vMapUv, 6.).rgb;\n#endif';
+  const FP = 'uniform sampler2D uNz, uEarC, uEarN, uFlC, uFlN; \n#if KIND == 2\nvarying vec2 vW;\n#endif\n#if KIND == 1 || KIND == 3 || KIND == 4\nvarying vec3 vLm;\n#endif';
   // 取色与混合。KIND：1 墙（夯土、砖） 2 石灰 3 块石 4 石板、卵石 5 木 6 瓦 7 地
   const FMAP = `
     vec4 lc = texture2D(map, vMapUv), ln = texture2D(normalMap, vNormalMapUv); vec3 gN = normalize(cross(dFdx(vFW), dFdy(vFW))); float hg = vGd.x, rgh = ln.b;
@@ -89,18 +94,26 @@ const MATS = { tier: 'high', lib: {}, has: k => typeof MATLIB !== 'undefined' &&
     float out1 = 1. - clamp(vE.x, 0., 1.), wallk = 1. - smoothstep(.35, .75, abs(gN.y)), upk = smoothstep(.5, .85, gN.y); float edge = 0.;
     #if KIND == 2
       // 从墙脚返潮处、檐下漏水处往里掉，大片连着；中间只在少数几处开大口子，其余整面是好的，不撒小斑
-      float dT = vW.x > .5 ? vW.x - 1. : 3., dB = min(vW.y > .5 ? vW.y - 1. : 9., max(hg, 0.)), foot = smoothstep(1.7 * (.1 + 1.2 * n1.r), .0, dB), eave = smoothstep(1.1 * (.1 + 1.2 * n1.g), .0, dT) * smoothstep(.42, .62, n1.b), big = smoothstep(.62, .84, texture2D(uNz, nq * .03 + .21).r);
+      float dT = vW.x > .5 ? vW.x - 1. : 3., dB = min(vW.y > .5 ? vW.y - 1. : 9., max(hg, 0.)), foot = smoothstep(1.0 * (.1 + 1.2 * n1.r), .0, dB), eave = smoothstep(.75 * (.1 + 1.2 * n1.g), .0, dT) * smoothstep(.42, .62, n1.b), big = smoothstep(.62, .84, texture2D(uNz, nq * .03 + .21).r);
       float want = 1.06 * max(foot, max(eave, big * .7)) - .1, bigP = texture2D(normalMap, vNormalMapUv * .31 + .13).b, pe = .62 * bigP + .38 * ln.b + .05 * (n2.b - .5), kp = smoothstep(1. - want - .008, 1. - want + .008, pe) * step(.02, want); edge = smoothstep(1. - want - .035, 1. - want - .005, pe) * (1. - kp) * step(.02, want);
       vec4 ec = texture2D(uEarC, vMapUv), en = texture2D(uEarN, vNormalMapUv); lc.rgb = mix(lc.rgb * (1. + .2 * edge) * mix(vec3(1.), vec3(.8, .79, .72), smoothstep(.0, .5, want) * (1. - edge)), ec.rgb * mix(.3, 1., smoothstep(0., .05, pe - 1. + want)), kp); ln = mix(ln, en, kp); rgh = mix(.86, en.b, kp);     // 剥落口：石灰翘边发亮，里圈的夯土压在影子里
     #endif
     #ifdef FARMIX
       vec3 lf = texture2D(map, vMapUv * .21 + .37).rgb, l0 = textureLod(map, vMapUv, 10.).rgb; lc.rgb *= mix(vec3(1.), lf / max(l0, vec3(.004)), .55);     // 大尺度再叠一遍自己，压掉平铺的格子
     #endif
+    #if KIND == 1 || KIND == 3 || KIND == 4
+      // 大墙降噪：贴图自己的细纹收掉四到五成，十米外再收；龟裂、碎口只在墙脚和少数几块地方留着
+      { vec3 lm = vLm; float fd0 = smoothstep(4., 14., length(vViewPosition)), kd = KIND == 4 ? mix(.72, .5, fd0) : KIND == 3 ? mix(.74, .66, fd0) : EARTHK > .5 ? .3 : mix(.52, .32, fd0); float hot = KIND == 1 ? max(EARTHK > .5 ? smoothstep(.45, .2, hg) * .8 : smoothstep(.7, .15, hg), (1. - EARTHK) * smoothstep(.66, .8, n2.r)) * (1. - fd0) : 0.;
+      #ifdef DRYK
+        kd = .92;
+      #endif
+       kd = mix(kd, .9, hot * wallk); lc.rgb = mix(lm, min(lc.rgb, lm * (KIND == 1 ? 1.6 : 2.2)), kd); ln.xy = mix(vec2(.5), ln.xy, min(1., kd + .16)); }
+    #endif
     float cl = dot(lc.rgb, vec3(.3, .59, .11)), cav = smoothstep(.13, .035, cl);
-    float macro = (n1.r - .5) * .5 + (n2.g - .5) * .26; vec3 tn = vec3(1. + macro) * mix(vec3(1.035, 1., .955), vec3(.96, 1., 1.035), n1.g);
+    float macro = (n1.r - .5) * (KIND == 1 ? .95 : KIND == 3 ? .8 : .5) + (n2.g - .5) * (KIND == 1 || KIND == 3 ? .12 : .26); vec3 tn = vec3(1. + macro) * mix(vec3(1.035, 1., .955), vec3(.96, 1., 1.035), n1.g);
     float wet = 0.;
     #if KIND <= 3 || KIND == 5
-      float damp = smoothstep(.75, .0, hg - .7 * (n1.b - .35) - .5 * (n2.r - .5)) * wallk * out1 * step(-1.2, hg); wet = damp;
+      float damp = smoothstep(KIND == 3 ? .45 : .75, .0, hg - .7 * (n1.b - .35) - .5 * (n2.r - .5)) * wallk * out1 * step(-1.2, hg); wet = damp;
       
       #ifdef LOWQ
         float run = smoothstep(.62, .8, n2.a) * .5 * wallk * out1;
@@ -115,8 +128,8 @@ const MATS = { tier: 'high', lib: {}, has: k => typeof MATLIB !== 'undefined' &&
       float ms = smoothstep(.45, .72, n1.g * .6 + n2.r * .5 + .22 * cav * SEAM - .08 + MOFF) * mix(1., .55 + .9 * n2.b, MOFF * 8.) * out1; float mk = ms * mix(MKB, 1., cav * SEAM); lc.rgb = mix(lc.rgb, vec3(.054, .06, .034) * (.6 + cl * 5.), mk * .55); rgh = mix(rgh, 1., mk);
     #endif
     #if KIND == 4
-      float path = smoothstep(.05, -.55, vGd.y) * smoothstep(.5, .1, abs(hg)) * upk, pud = smoothstep(.5, .75, n2.g * .7 + n1.b * .4 - .02) * upk * out1; tn *= (1. + .14 * path * (1. - ms)) * mix(.72, 1.12, smoothstep(.25, .75, n2.r)) * mix(1., .7, pud); rgh = mix(rgh, rgh * .72, path);
-      wet = max(wet, max(.45 * upk * out1, pud)); rgh = mix(rgh, .17, pud * .8);
+      float path = smoothstep(.05, -.55, vGd.y) * smoothstep(.5, .1, abs(hg)) * upk, wz = max(smoothstep(7., 4., length(vFW.xz - vec2(13.3, -15.7))), smoothstep(11., 14., vFW.x) * smoothstep(-20., -23., vFW.z) * smoothstep(-53., -50., vFW.z)), pud = smoothstep(.5, .75, n2.g * .7 + n1.b * .4 - .02) * upk * out1 * wz; tn *= (1. + .42 * path * smoothstep(.3, .62, n2.b * .5 + n2.g * .5) * (1. - ms)) * mix(.72, 1.12, smoothstep(.25, .75, n2.r)) * mix(1., .7, pud); rgh = mix(rgh, rgh * .72, path);      // 还没下雨：只有井边、水圳边是湿的
+      wet = max(wet, max(mix(.12, .45, wz) * upk * out1, pud)); rgh = mix(rgh, .17, pud * .8);
     #endif
     #if KIND == 6
       float ms = smoothstep(.55, .8, n1.r * .55 + n2.r * .55) * out1; lc.rgb = mix(lc.rgb, vec3(.05, .06, .03) * (.5 + cl * 9.), ms * .55); rgh = mix(rgh, 1., ms); wet = .35 * out1;
@@ -133,6 +146,12 @@ const MATS = { tier: 'high', lib: {}, has: k => typeof MATLIB !== 'undefined' &&
     #endif
     #ifdef DRYK
       { float g = dot(tn, vec3(.3, .59, .11)); tn = mix(tn, vec3(g), .6); float q = dot(lc.rgb, vec3(.3, .59, .11)); lc.rgb = mix(lc.rgb, vec3(q) * vec3(1.03, 1., .95), .55); wet *= .45; rgh = max(rgh, .8); }     // 崖壁：苔只留一点灰绿，湿的地方发暗，不整面反光
+    #endif
+    #if KIND <= 3
+      { float dk = smoothstep(.12 + .16 * n2.g, .02, hg) * step(-.6, hg) * wallk * out1; tn *= mix(vec3(1.), vec3(.42, .40, .36), dk * .85); rgh = mix(rgh, 1., dk); }      // 墙脚一道脏带：溅泥、积尘，高低不齐
+    #endif
+    #if KIND == 4 || KIND == 7
+      { float ek = smoothstep(-.24 - .2 * n2.g, -.02, vGd.y) * smoothstep(.6, .2, vGd.y) * smoothstep(.4, .15, abs(hg)) * out1; tn *= mix(vec3(1.), vec3(.55, .5, .42), ek * .8); rgh = mix(rgh, 1., ek * .7); }      // 路边挨着墙的地方积泥
     #endif
     lc.rgb *= tn;
     #if (KIND <= 3 || KIND == 5) && !defined(LOWQ)
@@ -162,10 +181,14 @@ const MATS = { tier: 'high', lib: {}, has: k => typeof MATLIB !== 'undefined' &&
       { vec3 sp = totalSpecular * (1. - SPK); float m = max(sp.r, max(sp.g, sp.b)), cp = .02 + .6 * max(totalDiffuse.r, max(totalDiffuse.g, totalDiffuse.b)); outgoingLight += sp * min(1., cp / max(m, 1e-4)) - totalSpecular; }     // 木头、墙吃不住高光：灯贴近、视线擦着墙时，别冒碎白点
     #endif
     #ifdef WETREF
-    { vec3 vD = normalize(vFW - cameraPosition), wN = normalize((vec4(normal, 0.) * viewMatrix).xyz), rD = reflect(vD, wN); float nv = clamp(dot(-vD, wN), 0., 1.), gl = 1. - rgh; float fz = .03 + max(gl - .03, 0.) * pow(1. - nv, 5.); float oc = smoothstep(.12, .75, dot(vColor, vec3(.333))); outgoingLight += fogColor * (.85 + .5 * clamp(rD.y, 0., 1.)) * fz * gl * oc * out1 * smoothstep(-.1, .25, rD.y) * WETREF; }
+    { vec3 vD = normalize(vFW - cameraPosition), wN = normalize((vec4(normal, 0.) * viewMatrix).xyz), rD = reflect(vD, wN); float nv = clamp(dot(-vD, wN), 0., 1.), gl = 1. - rgh; float fz = .03 + max(gl - .03, 0.) * pow(1. - nv, 5.); float oc = smoothstep(.12, .75, dot(vColor, vec3(.333))); outgoingLight += fogColor * (.85 + .5 * clamp(rD.y, 0., 1.)) * fz * gl * oc * out1 * smoothstep(-.1, .25, rD.y) * WETREF
+      #if KIND == 4
+        * mix(.25, 1., wz)
+      #endif
+      ; }
     #endif`;
   const DEF = {
-    earth: { KIND: 1, ns: .95 }, brick: { KIND: 1, ns: .9 }, plaster: { KIND: 2, ns: 1 }, stone: { KIND: 3, ns: 1.05, ref: .7, seam: 1 }, pave: { KIND: 4, ns: 1.2, ref: .95, seam: .3 }, cobble: { KIND: 4, ns: 1.1, ref: 1, seam: 1 }, wood: { KIND: 5, ns: .9 }, bark: { KIND: 5, ns: .9 }, tile: { KIND: 6, ns: 1.1, ref: .55 }, ground: { KIND: 7, ns: 1, far: 1 }, crag: { KIND: 3, ns: 1.2, seam: .6, far: 1, dry: 1 }, field: { KIND: 7, ns: 1, far: 1 }, gravel: { KIND: 7, ns: 1, ref: .4, far: 1 },
+    earth: { KIND: 1, ns: .95 }, brick: { KIND: 1, ns: .9 }, plaster: { KIND: 2, ns: 1 }, stone: { KIND: 3, ns: 1.05, ref: .7, seam: 1 }, pave: { KIND: 4, ns: 1.2, ref: .95, seam: .3 }, cobble: { KIND: 4, ns: 1.1, ref: 1, seam: 1 }, wood: { KIND: 5, ns: .9 }, bark: { KIND: 5, ns: .9 }, tile: { KIND: 6, ns: 1.1, ref: .55 }, ground: { KIND: 7, ns: 1, far: 1 }, crag: { KIND: 3, ns: .75, seam: .6, far: 1, dry: 1 }, field: { KIND: 7, ns: 1, far: 1 }, gravel: { KIND: 7, ns: 1, ref: .4, far: 1 },
   };
   // 小物件和布没有贴图，只有顶点色：按世界坐标加一层旧渍和粗糙度起伏，布再加一点纱纹，免得像塑料
   MATS.plain = (k, U, o) => {
@@ -182,7 +205,7 @@ const MATS = { tier: 'high', lib: {}, has: k => typeof MATLIB !== 'undefined' &&
   MATS.make = (k, U) => {
     const D = DEF[k], L = MATS.lib[k], low = MATS.tier === 'low'; if (!D || !L) return null; if (!UN.uNz.value) { UN.uNz.value = noiseTex(); UN.uGd.value = groundTex(); } UN.uEarC.value = MATS.lib.earth.c; UN.uEarN.value = MATS.lib.earth.n; UN.uFlC.value = MATS.lib.floor.c; UN.uFlN.value = MATS.lib.floor.n;
     const m = new THREE[low ? 'MeshLambertMaterial' : 'MeshStandardMaterial']({ vertexColors: true, map: L.c, normalMap: L.n, normalScale: new THREE.Vector2(D.ns, D.ns), ...(low ? {} : { roughness: 1, metalness: 0 }) }); m.name = k;
-    m.defines = { ...m.defines, KIND: D.KIND, MOSSK: k === 'wood' || k === 'bark' ? '.4' : '1.', SEAM: (D.seam || 0).toFixed(2), MOFF: D.KIND === 4 ? '.1' : '0.', MKB: D.KIND === 4 ? '.75' : '.2', ...(D.far && !low ? { FARMIX: 1 } : {}), ...(low ? { LOWQ: 1 } : {}), ...(D.dry ? { DRYK: 1 } : {}), ...(!low && (!D.ref || D.KIND === 3 || D.KIND === 4) ? { SPK: D.KIND === 5 || D.dry ? '.85' : D.ref ? '.15' : '.5' } : {}), ...(D.ref && !low ? { WETREF: D.ref.toFixed(2) } : {}) };
+    m.defines = { ...m.defines, KIND: D.KIND, SEAMK: D.KIND === 3 ? (D.dry ? '.2' : '1.15') : '.5', EARTHK: k === 'earth' ? '1.' : '0.', MOSSK: k === 'wood' || k === 'bark' ? '.4' : '1.', SEAM: (D.seam || 0).toFixed(2), MOFF: D.KIND === 4 ? '.1' : '0.', MKB: D.KIND === 4 ? '.75' : '.2', ...(D.far && !low ? { FARMIX: 1 } : {}), ...(low ? { LOWQ: 1 } : {}), ...(D.dry ? { DRYK: 1 } : {}), ...(!low && (!D.ref || D.KIND === 3 || D.KIND === 4) ? { SPK: D.KIND === 5 || D.dry ? '.85' : D.ref ? '.15' : '.5' } : {}), ...(D.ref && !low ? { WETREF: D.ref.toFixed(2) } : {}) };
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, U, UN); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VP).replace('#include <project_vertex>', '#include <project_vertex>\n' + VM);
       s.fragmentShader = s.fragmentShader.replace('#include <map_pars_fragment>', '#include <map_pars_fragment>\n' + FP).replace('#include <map_fragment>', '').replace('#include <color_fragment>', FMAP + '\n#include <color_fragment>').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rgh;').replace('#include <normal_fragment_maps>', FNOR).replace('#include <opaque_fragment>', FSKY + '\n#include <opaque_fragment>');
