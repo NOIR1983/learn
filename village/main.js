@@ -98,12 +98,13 @@
   const hemi = new THREE.HemisphereLight(0xc4d0d0, 0x5a574c, 2.6), key = new THREE.DirectionalLight(0xe4e6dd, .9); key.position.set(-70, 60, 38); scene.add(hemi, key);
   const flash = new THREE.SpotLight(0xc8d0cc, 0, 7, .75, 1, 1.25); flash.position.set(.22, -.2, .1); const ft = new THREE.Object3D(); ft.position.set(0, -1.4, -2.5); cam.add(flash, ft); flash.target = ft;
   // 随身微光。黑天从胸口斜着往前落，照亮前方两三米的地面，墙只带到腰高，不跟着抬头低头走；面前一米来宽就是墙时（白天也一样）改成落在墙上，免得贴墙一片死黑
-  let wallD = 3.2; const tv = [0, 1, 2, 3].map(() => new THREE.Vector3()), torchDown = dt => { const w = smooth(.02, .5, nk), [a, b, c, e] = tv, sx = -Math.sin(P.yaw), sz = -Math.cos(P.yaw); let d = .1; for (let y = P.fy; d < 3.2; d += .15) { const f = V.floorAt(P.x + sx * d, P.z + sz * d, y, .02); if (f === null) break; y = f; } wallD += (d - wallD) * (window.__snap ? 1 : Math.min(1, dt * 6));
+  let wallD = 3.2, wallQ = 1; const WQ = { earth: .5, plaster: .56, wood: .88 }, tv = [0, 1, 2, 3].map(() => new THREE.Vector3()), torchDown = dt => { const w = smooth(.02, .5, nk), [a, b, c, e] = tv, sx = -Math.sin(P.yaw), sz = -Math.cos(P.yaw); let d = .1; for (let y = P.fy; d < 3.2; d += .15) { const f = V.floorAt(P.x + sx * d, P.z + sz * d, y, .02); if (f === null) break; y = f; } const kq = window.__snap ? 1 : Math.min(1, dt * 6); wallD += (d - wallD) * kq; if (d < 2) { const x = P.x + sx * (d + .45), z = P.z + sz * (d + .45), o = V.B.find(o => V.rectSd(o, x, z) < 0); wallQ += ((WQ[o && (o.mat || 'earth')] || .7) - wallQ) * kq; }      // 浅色的墙少给一点光，量下来各种墙面差不多一样亮
+   
     const n = smooth(1.75, 1.05, wallD); cam.updateMatrixWorld(); a.set(.22, -.2, .1); b.set(0, -1.4, -2.5); c.set(P.x + sx * .25, P.fy + 1.4, P.z + sz * .25); e.set(P.x + sx * 3, P.fy, P.z + sz * 3); cam.worldToLocal(c); cam.worldToLocal(e); a.lerp(c, w); b.lerp(e, w); c.set(P.x - sx * .5, P.fy + 1.5, P.z - sz * .5); e.set(P.x + sx * wallD, P.fy + 1.05, P.z + sz * wallD); cam.worldToLocal(c); cam.worldToLocal(e); a.lerp(c, n); b.lerp(e, n); flash.position.copy(a); ft.position.copy(b); flash.angle = mix(mix(.75, .62, w), 1, n);
-    flash.intensity = Math.max(flash.intensity * (1 - n), flashOn && !air ? n * mix(LT.wall, LT.wallN * seeK, w) * (wallD + .5) ** 1.25 : 0) * (1 - lampK); };
+    flash.intensity = Math.max(flash.intensity * (1 - n), flashOn && !air ? n * wallQ * mix(LT.wall * Math.max(G.indoor(P.x, P.fy + 1.4, P.z) !== null ? .3 : 0, smooth(.15, .6, P.dark)), LT.wallN * seeK, w) * (wallD + .5) ** 1.25 : 0) * (1 - lampK); };
   const pts = []; for (let i = 0; i < 3; i++) { const p = new THREE.PointLight(0, 0, 8, 1.6); scene.add(p); pts.push(p); }
   // 全图只有这几个灯光系数，谁也不许逐处调：room 屋里的灯火，sky 窗洞天光，dark 暗处随身微光，torch 近夜随身光，wall/wallN 白天、黑天贴着墙时落在墙上的光
-  const LT = { room: 7, sky: 2, dark: 16, torch: 24, wall: 6, wallN: 6 };
+  const LT = { room: 7, sky: 2, dark: 16, torch: 24, wall: 6, wallN: 5 };
   const halos = [], shafts = [];
 
   // ---------- 后期 ----------
