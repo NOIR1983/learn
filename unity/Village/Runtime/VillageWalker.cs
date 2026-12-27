@@ -42,7 +42,7 @@ namespace WuCun
 
         bool Use()
         {
-            var p = transform.position;
+            var p = transform.position; foreach (var s in Object.FindObjectsOfType<VillageStory>()) if (s.Board()) return false;
             foreach (var s in Object.FindObjectsOfType<VillageSlab>()) if (s.Use(p, transform.forward)) return false;
             foreach (var l in Object.FindObjectsOfType<VillageLink>())
             {
