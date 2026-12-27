@@ -61,7 +61,9 @@
     t('bark'); M.prop = MATS.plain('prop', U); M.cloth = MATS.plain('cloth', U, { side: THREE.DoubleSide }); std('dark', { color: 0x040504, roughness: 1 });
     for (const k of ['grass', 'vine', 'bamboo', 'leaf']) std(k, { matte: 1, map: TEX[k], alphaTest: .4, side: THREE.DoubleSide });
     std('paper', { map: TEX.text, transparent: true, alphaTest: .05, polygonOffset: true, polygonOffsetFactor: -2 });
-    M.rock = M.stone; std('scum', {}); std('gap', { basic: 1, color: 0xa9c4bf }); std('lit', { basic: 1, color: 0xffb060 }); std('tv', { basic: 1, color: 0x88aadd }); std('water', { color: 0x33403c, roughness: .12 });
+    M.rock = M.stone; std('scum', {}); std('gap', { basic: 1, color: 0xa9c4bf }); std('lit', { basic: 1, color: 0xffb060 }); std('tv', { basic: 1, color: 0x88aadd }); std('water', { color: 0x33403c, roughness: .17 });
+    // 水面的细浪：法线只顺着视线方向歪，灯的反光就拉成一条碎的长影，不再是一个圆斑
+    { const m = M.water, f = m.onBeforeCompile; m.onBeforeCompile = s => { f(s); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', `{ vec2 e = normalize(vFW.xz - cameraPosition.xz), q = vec2(dot(vFW.xz, e), dot(vFW.xz, vec2(-e.y, e.x))); vec2 w1 = q + vec2(sin(q.y * 3.1 + 1.7), sin(q.x * 2.3 + q.y * 1.9)) * .3 + vec2(sin(q.y * 7. - q.x * 4.1), sin(q.x * 6.3 + 2.)) * .07; float fw = fwidth(q.x), a = (sin(w1.x * 9.5 + uT * .4) * .5 + sin(w1.x * 5.3 - w1.y * 3.1) * .4) / (1. + fw * fw * 300.) + sin(w1.x * 21. + w1.y * 8. - uT * .6) * .35 / (1. + fw * fw * 2000.), b = sin(w1.y * 13. + w1.x * 7.) * .5; vec3 n = normalize(vec3(e * a * .16 + vec2(-e.y, e.x) * b * .02, 1.).xzy); normal = normalize((viewMatrix * vec4(n, 0.)).xyz); }`); }; m.customProgramCacheKey = () => 'water'; }
   };
 
   // ---------- 天 ----------
