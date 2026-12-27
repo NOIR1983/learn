@@ -48,11 +48,12 @@ const G = {};
   // ---------- 每条巷一张自己的皮 ----------
   // 土坯、毛石、卵石、板壁、青砖、白灰：看墙就知道在哪条巷。wall 墙身，low 墙脚，up 墙脚高，house 沿巷房子的墙
   const SKIN = G.SKIN = {
-    lower: { wall: 'plaster', tint: [.86, .88, .86], low: 'stone', up: .1, house: 'plaster', ht: [.92, .93, .9] },
-    well: { wall: 'stone', tint: [.6, .72, .58], low: 'stone', up: .6, house: 'stone', ht: [.66, .76, .64] },
+    lower: { wall: 'stone', tint: [.94, .92, .85], low: 'stone', up: 3, house: 'plaster', ht: [.92, .93, .9], pl: 1.3 },
+    over: { wall: 'wood', tint: [.66, .56, .46], low: 'stone', up: -.25, house: 'wood', ht: [.64, .55, .46], uv: 1.4 },
+    well: { wall: 'cobble', tint: [.74, .86, .7], low: 'stone', up: -.2, house: 'cobble', ht: [.76, .86, .72], uv: 1.7 },
     wide: { wall: 'plaster', tint: [1.3, 1.28, 1.2], low: 'stone', up: -.15, house: 'plaster', ht: [1.3, 1.28, 1.2], floor: 'flag' },
     upper: { wall: 'brick', tint: [.8, .88, .92], low: 'stone', up: .1, house: 'brick', ht: [.8, .88, .92], uv: 2.5 },
-    top: { wall: 'plaster', tint: [.62, .66, .68], low: 'stone', up: .5, house: 'plaster', ht: [.66, .7, .72] },
+    top: { wall: 'brick', tint: [.6, .67, .74], low: 'stone', up: .1, house: 'brick', ht: [.62, .69, .76], uv: 2.5, pl: 1.02 },
     clamp: { wall: 'brick', tint: [1.12, .95, .72], low: 'stone', up: -.25, house: 'brick', ht: [1.14, .97, .74] },
     high: { wall: 'earth', tint: [1.17, .99, .73], low: 'earth', up: 0, foot: .5, house: 'earth', ht: [1.16, .99, .75], thatch: 1, floor: 'ground', ft: [1.22, 1.1, .88] },
     link: { wall: 'stone', tint: [.92, .94, .92], low: 'stone', up: 3, house: 'stone', ht: [.95, .96, .94] },
@@ -64,7 +65,7 @@ const G = {};
     altar: { wall: 'stone', tint: [.8, .9, .8], low: 'stone', up: 2, house: 'stone', ht: [.8, .9, .8] },
     exit: { wall: 'wood', tint: [.6, .55, .5], low: 'stone', up: -.3, house: 'wood', ht: [.6, .55, .5], uv: 1.4 },
   };
-  const zoneOf = q => { if (q.yard) return { well: 'well', tree: 'high', stage: 'top', grain: 'ditch' }[q.yard] || 'top'; if (q.lane !== 'main') return q.lane === 'hole' ? 'dead' : q.lane; const s = q.s; return s < 29 ? 'lower' : s < 45 ? 'well' : s < 72 ? 'wide' : s < 101 ? 'upper' : 'top'; };
+  const zoneOf = q => { if (q.yard) return { well: 'well', tree: 'high', stage: 'top', grain: 'ditch' }[q.yard] || 'top'; if (q.lane !== 'main') return q.lane === 'hole' ? 'dead' : q.lane; const s = q.s; return s < 24.6 ? 'lower' : s < 30 ? 'over' : s < 45 ? 'well' : s < 72 ? 'wide' : s < 103 ? 'upper' : 'top'; };
   const inTree = (x, z, m) => Math.hypot(x - YARDS[1].x, z - YARDS[1].z) < YARDS[1].r + m;      // 高台坪周围的梯巷墙、填缝小屋都跟着坪走
   G.zone = (x, z) => { let m = 1e9, r = null; for (const q of S) { const d = Math.hypot(q.x - x, q.z - z) - q.r; if (d < m) { m = d; r = q; } } return SKIN[zoneOf(r)] ? zoneOf(r) : 'upper'; };
   const TOPS = []; G.wallTop = (x, z) => { let m = .6, r = 0; for (const t of TOPS) { const d = Math.hypot(t[0] - x, t[1] - z); if (d < m) { m = d; r = t[2]; } } return r; };
@@ -119,12 +120,12 @@ const G = {};
     };
     b.xf = xf;
     const D = d / 2, W = w / 2, T = rr(.86, 1.12), warm = rr(.94, 1.05), base = [T * warm, T, T / warm];
-    const zn = b.zone = kind === 'stage' || kind === 'rice' ? null : b.infill ? inTree(b.x, b.z, 6) ? 'high' : null : (z => z === 'link' && inTree(b.x, b.z, 4.5) ? 'high' : z)(G.zone(b.x + b.nx * (d / 2 + .6), b.z + b.nz * (d / 2 + .6))), sk = zn && SKIN[zn]; if (sk) { const k = mix(1, T, .5); base[0] = sk.ht[0] * k; base[1] = sk.ht[1] * k; base[2] = sk.ht[2] * k; }
+    const zn = b.zone = kind === 'stage' || kind === 'rice' ? null : b.infill ? inTree(b.x, b.z, 6) ? 'high' : Math.hypot(b.x - YARDS[2].x, b.z - YARDS[2].z) < YARDS[2].r + 4.5 ? 'top' : null : (z => z === 'link' && inTree(b.x, b.z, 4.5) ? 'high' : z)(G.zone(b.x + b.nx * (d / 2 + .6), b.z + b.nz * (d / 2 + .6))), sk = zn && SKIN[zn]; if (sk) { const k = mix(1, T, .5); base[0] = sk.ht[0] * k; base[1] = sk.ht[1] * k; base[2] = sk.ht[2] * k; }
     const mat0 = kind === 'shed' ? (rnd() < .5 ? 'stone' : 'wood') : kind === 'stage' ? 'wood' : kind === 'rice' ? 'earth' : kind, mat = sk ? sk.house : mat0;
     let pl = !sk && kind === 'stone' || (kind === 'shed' && mat === 'stone') ? h : kind === 'stage' ? 1.25 : b.infill ? rr(.3, .8) : Math.min(h - 1.6, rr(.55, .95) + Math.max(0, b.uphill) * rr(.0, .2)) * (sk?.foot ? .62 : 1), low = sk?.foot ? [...Array(24)].map((_, i) => { const a = i / 24 * 6.28318, [X, Z] = [b.x + Math.cos(a) * (w / 2 + .9), b.z + Math.sin(a) * (w / 2 + .9)]; return laneSd(X, Z) < .9 ? laneY(X, Z) + sk.foot + .08 - b.y : 9; }).reduce((a, c) => Math.min(a, c), 9) : 9;
     // 潮气：墙脚发黑发绿，往上才露出黄泥
     const damp = (u, v, q) => { const k = smooth(-.1, 2.5, q[1] + 1.1 * noise(q[0] * 1.3 + sd, q[2] * 1.3)), m = mix(.3, 1, k); return [base[0] * m * mix(.84, 1, k), base[1] * m, base[2] * m * mix(.88, 1, k)]; };
-    const st = (u, v, q) => { const m = T * mix(.5, .95, smooth(-.9, .7, q[1] + .7 * noise(q[0] * 1.1 + sd, q[2] * 1.1))); return [m * .97, m, m * .95]; }; b.pl = pl = Math.max(b.lo - b.y + .3, Math.min(pl, low));      // 高台一带石脚从路面算起，只到膝盖
+    const st = (u, v, q) => { const m = T * mix(.5, .95, smooth(-.9, .7, q[1] + .7 * noise(q[0] * 1.1 + sd, q[2] * 1.1))); return [m * .97, m, m * .95]; }; if (sk?.pl) pl = Math.min(sk.pl, h - 1.4); b.pl = pl = Math.max(b.lo - b.y + .3, Math.min(pl, low));      // 高台一带石脚从路面算起，只到膝盖
     const cut = b.tower ? [] : V.cuts[B.indexOf(b)] || [], HS = ['前', '右', '后', '左'], cx2 = (idx, x, z) => idx % 2 ? z : x;      // 掏空的屋：外壳上要开的洞
     // 画还是照画（随机数一次不少），画完把面片拿掉
     const mute = (on, f) => { if (!on) return f(); const n = {}; for (const k in K) n[k] = K[k].i.length; f(); for (const k in K) K[k].i.length = n[k] || 0; };
