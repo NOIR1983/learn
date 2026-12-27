@@ -74,6 +74,9 @@ const MATS = { SUN: [-.30, .5736, -.7622],      // 主光方向（指向光）�
 
   MATS.UN = UN;      // 雾也要用地面高程图（main.js）
   const VP = `uniform sampler2D uGd; varying vec2 vGd;
+    #if KIND == 1 || KIND == 3 || KIND == 4
+      uniform sampler2D map; varying vec3 vLm;      // 贴图的大块底色在顶点里取，逐像素取一次太贵
+    #endif
     #if KIND == 2
       attribute vec2 aW; varying vec2 vW;
     #endif
@@ -82,8 +85,8 @@ const MATS = { SUN: [-.30, .5736, -.7622],      // 主光方向（指向光）�
       return texelFetch(uGd, a + ivec2(step(.5, f)), 0).xy;      // 低档一次取数，顶点多，省在这里最值
     #endif
       return mix(mix(texelFetch(uGd, a, 0).xy, texelFetch(uGd, a + ivec2(1, 0), 0).xy, f.x), mix(texelFetch(uGd, a + ivec2(0, 1), 0).xy, texelFetch(uGd, a + ivec2(1, 1), 0).xy, f.x), f.y); }`;
-  const VM = 'vec3 gwp = (modelMatrix * vec4(transformed, 1.)).xyz; vGd = gdAt(gwp.xz); vGd.x = gwp.y - vGd.x;\n#if KIND == 2\nvW = aW;\n#endif';
-  const FP = 'uniform sampler2D uNz, uEarC, uEarN, uFlC, uFlN; \n#if KIND == 2\nvarying vec2 vW;\n#endif';
+  const VM = 'vec3 gwp = (modelMatrix * vec4(transformed, 1.)).xyz; vGd = gdAt(gwp.xz); vGd.x = gwp.y - vGd.x;\n#if KIND == 2\nvW = aW;\n#endif\n#if KIND == 1 || KIND == 3 || KIND == 4\nvLm = textureLod(map, vMapUv, 6.).rgb;\n#endif';
+  const FP = 'uniform sampler2D uNz, uEarC, uEarN, uFlC, uFlN; \n#if KIND == 2\nvarying vec2 vW;\n#endif\n#if KIND == 1 || KIND == 3 || KIND == 4\nvarying vec3 vLm;\n#endif';
   // 取色与混合。KIND：1 墙（夯土、砖） 2 石灰 3 块石 4 石板、卵石 5 木 6 瓦 7 地
   const FMAP = `
     vec4 lc = texture2D(map, vMapUv), ln = texture2D(normalMap, vNormalMapUv); vec3 gN = normalize(cross(dFdx(vFW), dFdy(vFW))); float hg = vGd.x, rgh = ln.b;
@@ -100,7 +103,11 @@ const MATS = { SUN: [-.30, .5736, -.7622],      // 主光方向（指向光）�
     #endif
     #if KIND == 1 || KIND == 3 || KIND == 4
       // 大墙降噪：贴图自己的细纹收掉四到五成，十米外再收；龟裂、碎口只在墙脚和少数几块地方留着
-      { vec3 lm = textureLod(map, vMapUv, 5.).rgb; float fd0 = smoothstep(4., 14., length(vViewPosition)), kd = KIND == 4 ? mix(.72, .5, fd0) : KIND == 3 ? mix(.74, .66, fd0) : mix(.52, .32, fd0); float hot = KIND == 1 ? max(smoothstep(.7, .15, hg), smoothstep(.66, .8, n2.r)) * (1. - fd0) : 0.; kd = mix(kd, .9, hot * wallk); lc.rgb = mix(lm, min(lc.rgb, lm * (KIND == 1 ? 1.6 : 2.2)), kd); ln.xy = mix(vec2(.5), ln.xy, min(1., kd + .16)); }
+      { vec3 lm = vLm; float fd0 = smoothstep(4., 14., length(vViewPosition)), kd = KIND == 4 ? mix(.72, .5, fd0) : KIND == 3 ? mix(.74, .66, fd0) : EARTHK > .5 ? .3 : mix(.52, .32, fd0); float hot = KIND == 1 ? max(EARTHK > .5 ? smoothstep(.45, .2, hg) * .8 : smoothstep(.7, .15, hg), (1. - EARTHK) * smoothstep(.66, .8, n2.r)) * (1. - fd0) : 0.;
+      #ifdef DRYK
+        kd = .92;
+      #endif
+       kd = mix(kd, .9, hot * wallk); lc.rgb = mix(lm, min(lc.rgb, lm * (KIND == 1 ? 1.6 : 2.2)), kd); ln.xy = mix(vec2(.5), ln.xy, min(1., kd + .16)); }
     #endif
     float cl = dot(lc.rgb, vec3(.3, .59, .11)), cav = smoothstep(.13, .035, cl);
     float macro = (n1.r - .5) * (KIND == 1 ? .95 : KIND == 3 ? .8 : .5) + (n2.g - .5) * (KIND == 1 || KIND == 3 ? .12 : .26); vec3 tn = vec3(1. + macro) * mix(vec3(1.035, 1., .955), vec3(.96, 1., 1.035), n1.g);
@@ -181,7 +188,7 @@ const MATS = { SUN: [-.30, .5736, -.7622],      // 主光方向（指向光）�
       ; }
     #endif`;
   const DEF = {
-    earth: { KIND: 1, ns: .95 }, brick: { KIND: 1, ns: .9 }, plaster: { KIND: 2, ns: 1 }, stone: { KIND: 3, ns: 1.05, ref: .7, seam: 1 }, pave: { KIND: 4, ns: 1.2, ref: .95, seam: .3 }, cobble: { KIND: 4, ns: 1.1, ref: 1, seam: 1 }, wood: { KIND: 5, ns: .9 }, bark: { KIND: 5, ns: .9 }, tile: { KIND: 6, ns: 1.1, ref: .55 }, ground: { KIND: 7, ns: 1, far: 1 }, crag: { KIND: 3, ns: 1.2, seam: .6, far: 1, dry: 1 }, field: { KIND: 7, ns: 1, far: 1 }, gravel: { KIND: 7, ns: 1, ref: .4, far: 1 },
+    earth: { KIND: 1, ns: .95 }, brick: { KIND: 1, ns: .9 }, plaster: { KIND: 2, ns: 1 }, stone: { KIND: 3, ns: 1.05, ref: .7, seam: 1 }, pave: { KIND: 4, ns: 1.2, ref: .95, seam: .3 }, cobble: { KIND: 4, ns: 1.1, ref: 1, seam: 1 }, wood: { KIND: 5, ns: .9 }, bark: { KIND: 5, ns: .9 }, tile: { KIND: 6, ns: 1.1, ref: .55 }, ground: { KIND: 7, ns: 1, far: 1 }, crag: { KIND: 3, ns: .75, seam: .6, far: 1, dry: 1 }, field: { KIND: 7, ns: 1, far: 1 }, gravel: { KIND: 7, ns: 1, ref: .4, far: 1 },
   };
   // 小物件和布没有贴图，只有顶点色：按世界坐标加一层旧渍和粗糙度起伏，布再加一点纱纹，免得像塑料
   MATS.plain = (k, U, o) => {
@@ -198,7 +205,7 @@ const MATS = { SUN: [-.30, .5736, -.7622],      // 主光方向（指向光）�
   MATS.make = (k, U) => {
     const D = DEF[k], L = MATS.lib[k], low = MATS.tier === 'low'; if (!D || !L) return null; if (!UN.uNz.value) { UN.uNz.value = noiseTex(); UN.uGd.value = groundTex(); } UN.uEarC.value = MATS.lib.earth.c; UN.uEarN.value = MATS.lib.earth.n; UN.uFlC.value = MATS.lib.floor.c; UN.uFlN.value = MATS.lib.floor.n;
     const m = new THREE[low ? 'MeshLambertMaterial' : 'MeshStandardMaterial']({ vertexColors: true, map: L.c, normalMap: L.n, normalScale: new THREE.Vector2(D.ns, D.ns), ...(low ? {} : { roughness: 1, metalness: 0 }) }); m.name = k;
-    m.defines = { ...m.defines, KIND: D.KIND, SEAMK: D.KIND === 3 && !D.dry ? '1.15' : '.5', MOSSK: k === 'wood' || k === 'bark' ? '.4' : '1.', SEAM: (D.seam || 0).toFixed(2), MOFF: D.KIND === 4 ? '.1' : '0.', MKB: D.KIND === 4 ? '.75' : '.2', ...(D.far && !low ? { FARMIX: 1 } : {}), ...(low ? { LOWQ: 1 } : {}), ...(D.dry ? { DRYK: 1 } : {}), ...(!low && (!D.ref || D.KIND === 3 || D.KIND === 4) ? { SPK: D.KIND === 5 || D.dry ? '.85' : D.ref ? '.15' : '.5' } : {}), ...(D.ref && !low ? { WETREF: D.ref.toFixed(2) } : {}) };
+    m.defines = { ...m.defines, KIND: D.KIND, SEAMK: D.KIND === 3 ? (D.dry ? '.2' : '1.15') : '.5', EARTHK: k === 'earth' ? '1.' : '0.', MOSSK: k === 'wood' || k === 'bark' ? '.4' : '1.', SEAM: (D.seam || 0).toFixed(2), MOFF: D.KIND === 4 ? '.1' : '0.', MKB: D.KIND === 4 ? '.75' : '.2', ...(D.far && !low ? { FARMIX: 1 } : {}), ...(low ? { LOWQ: 1 } : {}), ...(D.dry ? { DRYK: 1 } : {}), ...(!low && (!D.ref || D.KIND === 3 || D.KIND === 4) ? { SPK: D.KIND === 5 || D.dry ? '.85' : D.ref ? '.15' : '.5' } : {}), ...(D.ref && !low ? { WETREF: D.ref.toFixed(2) } : {}) };
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, U, UN); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VP).replace('#include <project_vertex>', '#include <project_vertex>\n' + VM);
       s.fragmentShader = s.fragmentShader.replace('#include <map_pars_fragment>', '#include <map_pars_fragment>\n' + FP).replace('#include <map_fragment>', '').replace('#include <color_fragment>', FMAP + '\n#include <color_fragment>').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rgh;').replace('#include <normal_fragment_maps>', FNOR).replace('#include <opaque_fragment>', FSKY + '\n#include <opaque_fragment>');

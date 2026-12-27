@@ -134,7 +134,7 @@
 
   // ---------- 喜宴成品 ----------
   // f 是 V.story.feast。两桌十六个位子齐得过分，只有一个动过
-  const FRED = [.075, .012, .01];   // 只吃阴天冷光，压到发黑，像浸过水
+  const FRED = [.21, .016, .012];   // 只吃阴天冷光，压到发黑，像浸过水
   const fold = t => Math.abs(t * 4 - Math.round(t * 4)) < .02 && t > .1 && t < .9;
   G.feastTables = (f, bench) => {
     const Y = f.y, W = 1, H = .8; f.tables.forEach((t, ti) => {
