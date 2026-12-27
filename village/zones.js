@@ -226,7 +226,7 @@
   // ---------- 五组道具，一大一中一小，都贴墙，离墙不过三十五厘米。每组红白两态；红态里的纸钱筐用草席盖死 ----------
   const sets = () => {
     // 昼：每组一个大件，剪影靠背景托；全组只一块旧红。夜：白的那件拖到地上，脚边那点光照得着。洗嫁妆、隘门封路两组贴着墙只看得见侧棱，认不出，撤了
-    for (const [k, [ln, s, side]] of Object.entries(V.SETS)) { if (k === 'setWash' || k === 'setBar') continue;
+    for (const [k, [ln, s, side]] of Object.entries(V.SETS)) {
       const X = k === 'setTree' ? (() => { const n = [.24, .97], c = [-20 + n[0] * .53, -43.8 + n[1] * .53], ly = YARDS[1].h; return Object.assign((a, y, o) => [c[0] + n[1] * a + n[0] * o, ly + y, c[1] - n[0] * a + n[1] * o], { f: { ly } }); })() : (H => Object.assign(k === 'setGift' ? (a, y, o) => H(a, y, .02 + (o - .055) * .85) : (a, y, o) => H(a + .74, y, o), { f: H.f }))(hang(ln, s, side));
       const g = (a, o) => { const p = X(a, 0, o); return laneY(p[0], p[2]) - X.f.ly; }, base = g(0, .2), G0 = (a, o) => g(a, o) - base, Z = (a, y, o) => X(a, base + y, o);
       const WD = [.36, .3, .24], RED = [.2, .034, .026], HEMP = [.38, .365, .315], red = f => { G.tag = k + 'R'; f(); G.tag = 0; }, white = f => { G.tag = k + 'W'; f(); G.tag = 0; };

@@ -591,9 +591,9 @@ const V = {};
     story.spot.mournRice = [...t, CX.R.L + .8]; story.spot.mournSeal = story.spot.home2;
     Object.assign(story.tags, { mournXi: () => up('mournXi'), riceFlat: () => !up('mournRice'), riceStand: () => up('mournRice'), knifeOld: () => !up('mournKnife'), knifeNew: () => up('mournKnife') }); for (const [k, w] of [['Home', 'home'], ['Bench', 'bench']]) { story.tags['sealRed' + k] = () => story.now.doors === w && !up('mournSeal'); story.tags['sealWhite' + k] = () => story.now.doors === w && up('mournSeal'); } }
   // 五组红白两态的道具（画在 zones.js）：上山是喜事的样子，绳松以后、人看不见时换成白的
-  V.SETS = { setGift: ['main', 13.9, -1], setSedan: ['main', 51.6, 1], setWash: ['ditch', 11, -1], setTree: ['high', 21.5, -1], setBar: ['main', 70.1, 1] };
+  V.SETS = { setGift: ['main', 13.9, -1], setSedan: ['main', 51.6, 1], setTree: ['high', 21.5, -1] };
   for (const [k, [ln, s, side]] of Object.entries(V.SETS)) { const q = laneAt(ln, s), l = Math.hypot(q.tx, q.tz) || 1; story.now[k] = 'none'; story.spot[k] = [q.x - q.tz / l * side * q.r, q.z + q.tx / l * side * q.r, q.y + .5]; story.tags[k + 'R'] = () => story.now[k] !== 'up'; story.tags[k + 'W'] = () => story.now[k] === 'up'; }
-  const MOURN = ['mourn24', 'mourn32', 'mourn44', 'mournBack', 'mournRice', 'mournSeal', 'mournKnife', 'mournXi', 'clinic', 'setGift', 'setSedan', 'setWash', 'setTree', 'setBar'], backSeen = P => ['back', 'court'].some(k => LANES[k].S.some(q => Math.hypot(q.x - P.x, q.z - P.z) < 9 && Math.abs(q.y - P.y + 1.6) < 3));
+  const MOURN = ['mourn24', 'mourn32', 'mourn44', 'mournBack', 'mournRice', 'mournSeal', 'mournKnife', 'mournXi', 'clinic', 'setGift', 'setSedan', 'setTree'], backSeen = P => ['back', 'court'].some(k => LANES[k].S.some(q => Math.hypot(q.x - P.x, q.z - P.z) < 9 && Math.abs(q.y - P.y + 1.6) < 3));
   const WORK = Object.values(ROOMS).filter(R => R.tags.red).map(R => 'work' + R.id);
   // 某个落脚点属于哪几栋屋子（不含过道）
   const homesAt = (x, z, y) => { const o = new Set(); for (const v of vols) if (v.home && !v.off && rectSd(v, x, z) < -.24 && !inHole(v, x, z) && Math.abs(volY(v, x, z) - y) < .06) o.add(v.home); for (const R of rects) if (R.clip && rectSd(R, x, z) < -.24 && R.clip(x, z) > .24 && Math.abs(R.y - y) < .06) o.add('冷饭屋'); return [...o]; };
