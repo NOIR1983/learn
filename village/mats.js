@@ -95,8 +95,9 @@ const MATS = { SUN: [-.30, .5736, -.7622],      // 主光方向（指向光）�
     #if KIND == 2
       // 从墙脚返潮处、檐下漏水处往里掉，大片连着；中间只在少数几处开大口子，其余整面是好的，不撒小斑
       float dT = vW.x > .5 ? vW.x - 1. : 3., dB = min(vW.y > .5 ? vW.y - 1. : 9., max(hg, 0.)), foot = smoothstep(1.0 * (.1 + 1.2 * n1.r), .0, dB), eave = smoothstep(.75 * (.1 + 1.2 * n1.g), .0, dT) * smoothstep(.42, .62, n1.b), big = smoothstep(.62, .84, texture2D(uNz, nq * .03 + .21).r);
-      float want = 1.06 * max(foot, max(eave, big * .7)) - .1, bigP = texture2D(normalMap, vNormalMapUv * .31 + .13).b, pe = .62 * bigP + .38 * ln.b + .05 * (n2.b - .5), kp = smoothstep(1. - want - .008, 1. - want + .008, pe) * step(.02, want); edge = smoothstep(1. - want - .035, 1. - want - .005, pe) * (1. - kp) * step(.02, want);
-      vec4 ec = texture2D(uEarC, vMapUv), en = texture2D(uEarN, vNormalMapUv); lc.rgb = mix(lc.rgb * (1. + .2 * edge) * mix(vec3(1.), vec3(.8, .79, .72), smoothstep(.0, .5, want) * (1. - edge)), ec.rgb * mix(.3, 1., smoothstep(0., .05, pe - 1. + want)), kp); ln = mix(ln, en, kp); rgh = mix(.86, en.b, kp);     // 剥落口：石灰翘边发亮，里圈的夯土压在影子里
+      float want = 1.06 * max(foot, max(eave, big * .7)) - .1, bigP = .5; vec2 pdx = dFdx(vMapUv), pdy = dFdy(vMapUv); if (want > .02) bigP = textureGrad(normalMap, vNormalMapUv * .31 + .13, pdx * .31, pdy * .31).b; float pe = .62 * bigP + .38 * ln.b + .05 * (n2.b - .5), kp = smoothstep(1. - want - .008, 1. - want + .008, pe) * step(.02, want); edge = smoothstep(1. - want - .035, 1. - want - .005, pe) * (1. - kp) * step(.02, want);
+      vec4 ec = vec4(0.), en = ln; if (kp > 0.) { ec = textureGrad(uEarC, vMapUv, pdx, pdy); en = textureGrad(uEarN, vNormalMapUv, pdx, pdy); }      // 没剥落的地方不取底下那层土
+      lc.rgb = mix(lc.rgb * (1. + .2 * edge) * mix(vec3(1.), vec3(.8, .79, .72), smoothstep(.0, .5, want) * (1. - edge)), ec.rgb * mix(.3, 1., smoothstep(0., .05, pe - 1. + want)), kp); ln = mix(ln, en, kp); rgh = mix(.86, en.b, kp);     // 剥落口：石灰翘边发亮，里圈的夯土压在影子里
     #endif
     #ifdef FARMIX
       vec3 lf = texture2D(map, vMapUv * .21 + .37).rgb, l0 = textureLod(map, vMapUv, 10.).rgb; lc.rgb *= mix(vec3(1.), lf / max(l0, vec3(.004)), .55);     // 大尺度再叠一遍自己，压掉平铺的格子
@@ -122,7 +123,7 @@ const MATS = { SUN: [-.30, .5736, -.7622],      // 主光方向（指向光）�
       #endif
       tn *= 1. - .34 * run * (.35 + n1.b); wet = max(wet, run * .4);
       tn *= mix(vec3(1.), vec3(.64, .65, .6), damp);
-      tn = mix(tn, tn * vec3(.84, .93, .7), smoothstep(.55, .9, n2.r + .35 * damp - .1) * (.25 + .75 * damp) * out1 * ${'MOSSK'});
+      tn = mix(tn, tn * vec3(.84, .93, .7), smoothstep(.55, .9, n2.r + .35 * damp - .1) * ((EARTHK > .5 ? .06 : .25) + .75 * damp) * out1 * ${'MOSSK'});
     #endif
     #if KIND == 3 || KIND == 4
       float ms = smoothstep(.45, .72, n1.g * .6 + n2.r * .5 + .22 * cav * SEAM - .08 + MOFF) * mix(1., .55 + .9 * n2.b, MOFF * 8.) * out1; float mk = ms * mix(MKB, 1., cav * SEAM); lc.rgb = mix(lc.rgb, vec3(.054, .06, .034) * (.6 + cl * 5.), mk * .55); rgh = mix(rgh, 1., mk);
@@ -139,10 +140,13 @@ const MATS = { SUN: [-.30, .5736, -.7622],      // 主光方向（指向光）�
     #endif
     #if KIND == 4
       float fl = smoothstep(.45, .7, vE.x) * upk; vec2 fuv = vec2(vFW.x, -vFW.z) * .455; vec3 fn1 = vec3(.5, .5, .85);
-      #ifndef LOWQ
-        fn1 = texture2D(uFlN, fuv).rgb;
+      #ifdef LOWQ
+        #define FLC(u) texture2D(uFlC, u)
+      #else
+        #define FLC(u) textureGrad(uFlC, u, fdx, fdy)
+        vec2 fdx = dFdx(fuv), fdy = dFdy(fuv); if (fl > 0.) fn1 = textureGrad(uFlN, fuv, fdx, fdy).rgb;
       #endif
-      lc.rgb *= .88; if (fl > 0.) { lc.rgb = mix(lc.rgb, texture2D(uFlC, fuv).rgb * 1.3, fl); rgh = mix(rgh, max(fn1.b, .8), fl); tn = mix(tn, vec3(1. + macro * .7), fl); wet *= 1. - fl; pud *= 1. - fl; }     // 屋里不铺青石：换成踩实的土地
+      lc.rgb *= .88; if (fl > 0.) { lc.rgb = mix(lc.rgb, FLC(fuv).rgb * 1.3, fl); rgh = mix(rgh, max(fn1.b, .8), fl); tn = mix(tn, vec3(1. + macro * .7), fl); wet *= 1. - fl; pud *= 1. - fl; }     // 屋里不铺青石：换成踩实的土地
     #endif
     #ifdef DRYK
       { float g = dot(tn, vec3(.3, .59, .11)); tn = mix(tn, vec3(g), .6); float q = dot(lc.rgb, vec3(.3, .59, .11)); lc.rgb = mix(lc.rgb, vec3(q) * vec3(1.03, 1., .95), .55); wet *= .45; rgh = max(rgh, .8); }     // 崖壁：苔只留一点灰绿，湿的地方发暗，不整面反光
@@ -157,7 +161,7 @@ const MATS = { SUN: [-.30, .5736, -.7622],      // 主光方向（指向光）�
     #if (KIND <= 3 || KIND == 5) && !defined(LOWQ)
       // 贴到跟前，贴图不够细了，补一层毫米级的砂粒和细纹；一米外没有
       float nearK = smoothstep(.9, .25, length(vViewPosition)); vec2 gx = vMapUv * 9., dgx = dFdx(gx), dgy = dFdy(gx);
-      if (nearK > 0.) { vec4 g1 = textureGrad(uNz, gx, dgx, dgy), g2 = textureGrad(uNz, gx.yx * 3.7 + .31, dgx.yx * 3.7, dgy.yx * 3.7); float gr = (g1.b - .5) * .9 + (g2.b - .5) * .8 + (g2.g - .5) * .35; lc.rgb *= 1. + nearK * clamp(gr, -.55, .7); ln.xy += nearK * .28 * (vec2(g1.b, g2.b) - .5); rgh = clamp(rgh - nearK * gr * .12, .3, 1.); }
+      if (nearK > 0.) { vec4 g1 = textureGrad(uNz, gx, dgx, dgy), g2 = textureGrad(uNz, gx.yx * 3.7 + .31, dgx.yx * 3.7, dgy.yx * 3.7); float gr = (g1.b - .5) * (KIND <= 2 ? .12 : .9) + (g2.b - .5) * (KIND <= 2 ? .4 : .8) + (g2.g - .5) * .35; lc.rgb *= 1. + nearK * clamp(gr, -.55, KIND <= 2 ? .3 : .7); ln.xy += nearK * .28 * (vec2(g1.b, g2.b) - .5); rgh = clamp(rgh - nearK * gr * .12, .3, 1.); }
     #endif
     #if KIND == 5
       float foot = smoothstep(.15, .02, hg - .1 * (n2.g - .5)) * step(-.3, hg) * out1 * (.35 + .65 * smoothstep(.35, .6, n2.a)); lc.rgb = mix(lc.rgb, vec3(.036, .042, .024) * (.5 + 6. * cl), foot * .7);     // 木脚沾地的一截发黑带苔
