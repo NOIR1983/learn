@@ -34,7 +34,8 @@ const CULL = { on: true, list: [], far: 1e9 };
   CULL.tick = (cam, den, air, roomFar) => {
     if (box) box.visible = false;      // 塘面倒影那一遍不许画查询盒：倒影里看不见的，人眼未必看不见（远田里的白方块就是这么来的）
     const p = cam.position, F = CULL.far = air || !CULL.on ? 1e9 : 5.8 / Math.max(den, .002) + 4; if (p.distanceTo(last) > 1.5) hold = 6; else if (hold) hold--; last.copy(p); tk++;      // 一下子换了地方：先全画几帧
-    for (const q of CULL.list) { const d = q.b.distanceToPoint(p); q.d = d; q.v = d < F && (!q.room || air || !CULL.on || d < roomFar); show(q, q.v); }
+    for (const q of CULL.list) { const d = q.b.distanceToPoint(p); q.d = d; q.v = d < F && (!q.room || air || !CULL.on || d < (q.room == 16 ? 60 : roomFar));      // 16 号屋的阁楼前头敞着，隔着塘也看得进去
+      show(q, q.v); }
   };
   // 倒影画完以后再按遮挡收一遍（倒影的视线和人眼不一样，不能共用）
   let fw = [0, 0, 0]; const inside = b => fr.planes.every((p, i) => i > 3 || (p.normal.x > 0 ? b.min.x : b.max.x) * p.normal.x + (p.normal.y > 0 ? b.min.y : b.max.y) * p.normal.y + (p.normal.z > 0 ? b.min.z : b.max.z) * p.normal.z + p.constant > 0);      // 整个盒子都在画面里；一边转头时，半截在画面外的一律照画
