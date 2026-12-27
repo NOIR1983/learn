@@ -187,13 +187,13 @@
     else if (l.k === '油灯') { const q = R.props.find(p => Math.abs(l.x - p.x) < p.w / 2 && Math.abs(l.z - p.z) < p.d / 2 && p.y + p.h < l.y); if (q) put(R, l, l.x, l.z, q.y + q.h + .25); } }
   // 哪几盏真的点着：上山只有 17、43 的灶火和 44 的红烛；到过戏台后旅店柜上亮一盏；其余煤油灯都没点，屋里靠窗洞天光
   for (const R of Object.values(rooms)) for (const l of R.lamps) if (l.k === '油灯') l.tag = R.id === 44 ? 'red44' : V.story.house(R.id === 10 ? '旅店' : '从未', R.id === 10 ? [l.p[0], l.p[2], l.p[1]] : 0);
-  add(6, '窗光', -.8, -.08, 2.45); add(10, '窗光', .4, .3, 1.7);
+  add(9, '门缝光', .3, 1.0, 1.55, { r: 3 }); add(6, '窗光', -.8, -.08, 2.45); add(10, '窗光', .4, .3, 1.7);
   // 煤油灯：搁在桌上柜上，底下没有东西的就吊着
   const oil = (R, l) => { const F = R.F, X = (a, b, c) => { const p = F.at(l.x + a, l.z + c); return [p[0], l.y + b, p[1]]; }, q = R.props.find(p => Math.abs(l.x - p.x) < p.w / 2 && Math.abs(l.z - p.z) < p.d / 2 && p.y + p.h < l.y && l.y - p.y - p.h < .6), y0 = q ? q.y + q.h - l.y : -.24, y = Math.max(y0, -.3), m = -.1; if (y0 < y) box('wood', ...X(0, (y0 + y) / 2, 0), .09, y - y0, .09, WD2);
     lathe('prop', X, 0, y, 0, [[.055, 0], [.06, .012], [.05, .02], [.054, .035], [.05, m - y - .03], [.02, m - y], [.026, m - y + .012], [0, m - y + .012]], [.07, .085, .075], 14); G.tag = l.tag || 0; surf('lit', 6, 4, (u, v) => { const a = -u * PI2, r = [.004, .013, .012, .006, 0][Math.round(v * 4)]; return X(Math.cos(a) * r, m + .015 + v * .062, Math.sin(a) * r); }, uv0, (u, v) => mix(0, 1, 1) && [1.5 - .2 * v, 1.0 - .25 * v, .45 - .2 * v]); G.tag = 0;
     if (!q) { path('prop', X, [[-.055, y + .03, 0], [-.07, .1, 0], [0, .19, 0], [.07, .1, 0], [.055, y + .03, 0]], .003, IRON, 3); const w = Math.abs(l.z - R.z0) < .3; w ? box('wood', ...X(0, .2, l.z > R.z0 ? (R.z0 - l.z) / 2 : 0), .025, .025, Math.abs(l.z - R.z0) + .02, WD2) : rod('prop', X, [0, .19, 0], [0, R.L + R.H - l.y, 0], .003, IRON, 3); } };
   for (const R of Object.values(rooms)) for (const l of R.lamps) if (l.k === '油灯') { l.k = '煤油灯'; l.s = .2; }
-  for (const [id, k] of [[24, .5], [10, 1.8], [44, .88]]) for (const l of rooms[id].lamps) l.i *= k;
+  for (const [id, k] of [[24, .5], [10, 1.8], [44, .88], [9, .6]]) for (const l of rooms[id].lamps) l.i *= k;
   for (const l of rooms[17].lamps) if (l.k === '灶火') { l.i *= .5; l.r = 10; }      // 24 窗大、10 窗小，没点灯的屋彼此别差太远；44 的红烛压一点
   // 供销社、灶间：瓦缝正开在活计上头，光只落在柜台、案板那一片，到墙角和门口就没了
   const SLIT = { 6: [-.8, -.08], 17: [.3, 1.25] }; for (const [id, k] of [[6, '窗光'], [17, '缝光']]) for (const l of rooms[id].lamps) if (l.k === k) l.r = 3.4;
