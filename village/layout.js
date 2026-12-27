@@ -194,7 +194,8 @@ const V = {};
   const underSd = (x, z) => { let m = 1e9; for (const u of under) { const s = uSd1(u, x, z); if (s < m) m = s; } return m; };
   const underAt = (x, z, k = 'y') => { let w = 0, y = 0, a = 1; for (const u of under) { const s = uSd1(u, x, z); if (s > 2.5) continue; const g = Math.exp(-7 * s) * (u.stair ? 40 : 1); w += g; y += g * (k === 'y' ? (u.c ? u.y0 : volY(u, x, z)) : u.h); } return w ? y / w : 0; };
   // 横在巷子上的门：门垛那截永远不通，门洞那截开了才通。厚度大于一步，不会一脚跨过去
-  const barAt = (x, z, y) => { for (const d of bars) { const F = d.F, dx = x - F.x, dz = z - F.z, lz = dx * F.nx + dz * F.nz; if (Math.abs(lz) > d.t || Math.abs(y - d.y) > 2) continue; const lx = Math.abs(dx * F.nz - dz * F.nx); if (lx < d.hw && (!d.open || lx > d.ow - .24)) return true; } return false; };
+  const barAt = (x, z, y) => { for (const d of bars) { const F = d.F, dx = x - F.x, dz = z - F.z, lz = dx * F.nx + dz * F.nz; const lx = Math.abs(dx * F.nz - dz * F.nx), side = lx > d.ow - .1; if (Math.abs(lz) > (d.big && side ? .56 : d.t) || Math.abs(y - d.y) > 2) continue; if (lx < d.hw + (d.big ? .3 : 0) && (!d.open || lx > d.ow - .24)) return true;      // 大隘门两边的砖垛有六十公分厚，按厚的挡，免得人钻进墙里
+     } return false; };
   const inHole = (v, x, z) => v.out && rectSd(v.out, x, z) < .24 || v.holes && v.holes.some(h => { const lx = (x - v.x) * v.nz - (z - v.z) * v.nx + v.hx, lz = (x - v.x) * v.nx + (z - v.z) * v.nz + v.hz; return lx > h[0] && lx < h[1] && lz > h[2] && lz < h[3]; });
   const fixHoles = () => { for (const v of vols) if (v.holes && v.hx === undefined) { const F = Object.values(CX).find(f => f.at && Math.abs(f.nx - v.nx) < 1e-9 && Math.hypot(f.x - v.x, f.z - v.z) < 9); const dx = v.x - F.x, dz = v.z - F.z; v.hx = dx * F.nz - dz * F.nx; v.hz = dx * F.nx + dz * F.nz; } }; fixHoles();
   const ramps = vols.filter(v => v.stair);          // 楼梯底下太矮的地方不让钻
@@ -304,7 +305,7 @@ const V = {};
 
     // 横巷的门。side +1 表示从巷子 s 增大的那一侧开，0 表示两侧都能开
     const bar = (id, name, k, s, side, o = {}) => { const q = near(k, s), y = q.y; if (o.flat) for (const p of LANES[k].S) p.y = mix(y, p.y, smooth(.75, 2.4, Math.abs(p.s - q.s))); const D = { id, name, open: false, side, F: frame(q.x, -q.z, Math.atan2(q.tx, q.tz) * 180 / Math.PI), lx: 0, lz: 0, x: q.x, z: q.z, y, t: .2, ow: q.r, hw: q.r + .45, lane: k, bar: 1, ...o }; doors.push(D); bars.push(D); return D; };
-    bar('主巷隘门', '隘门', 'main', 71, 1, { ow: .9, flat: 1, big: 1 }); bar('水圳隘门', '隘门', 'ditch', 24.2, 1, { ow: .85, flat: 1, big: 1 });
+    bar('主巷隘门', '隘门', 'main', 71, 1, { ow: 1.2, flat: 1, big: 1 }); bar('水圳隘门', '隘门', 'ditch', 24.2, 1, { ow: .85, flat: 1, big: 1 });
     bar('祠后巷下门', '下柴门', 'back', 2.3, 1); bar('祠后巷坪门', '坪边门', 'back', 18.7, 0);
 
     // 过街楼上层：骑在主巷上，从酒坊二层下三级进来，活板跳回巷子
@@ -525,9 +526,9 @@ const V = {};
     // 一户三级：44 堂屋 → 43 灶间 → 42 牛栏。43 另有门通大屋二层东廊
     { const l3 = 9.84, r44 = room(44, '三级屋堂屋', { H: 2.7, pit: [-2.05, -.62, -1.27, -.27] }), r43 = room(43, '三级屋灶间', { H: 2.75, mat: 'earth', x1: 1.3 }), r42 = room(42, '三级屋牛栏', { H: 3.35, mat: 'earth', floor: 'ground' });
       base(r44); base(r43); base(r42);
-      front(r44, '三级屋上门', '三级屋的上门', [.94, .24, 1.04, 1.91], 0, { door: { ajar: .3 } }); front(r42, '牛栏门', '牛栏门', [0, .06, 1.04, 1.91], -1, { door: { bolt: 1 } });
+      front(r44, '三级屋上门', '三级屋的上门', [.94, .24, 1.04, 1.91], 0, { door: { ajar: .3 } }); front(r42, '牛栏门', '牛栏门', [0, .06, 1.04, 1.91], 0, { door: { ajar: .35, inw: 0 } });      // 牛栏能进，闩移到里头那道梯门上：进去望得见灶间，知道以后会从上头绕回来
       stair(r44, -2.045, -.62, -1.265, -.27, l3, r44.L, 'x'); link(r44, '左', -.767, r43, '右', l3, l3, { in: -.02 });
-      stair(r42, -.15, 1.595, -1.305, -.305, r42.L, l3, 'x'); link(r42, '右', -.805, r43, '左', l3, l3, { in: -.02 });
+      stair(r42, -.15, 1.595, -1.305, -.305, r42.L, l3, 'x'); { const g = link(r42, '右', -.805, r43, '左', l3, l3, { in: -.02 }); door('牛栏梯门', '牛栏上灶间的门', g.v, 1, { F: r42.F, lx: r42.x1 + .16, lz: -.805, y: l3, axis: 'x', w: .96, h: 1.86, turn: 1.5, bolt: 1, peek: 1, room: 42 }); }
       const g = link(CW, '右', 1.2, r43, '后', CX.C.L1, l3, {}); g.v.way = 1; door('灶间门', '灶间通大屋的门', g.v, 1, { F: CX.C, lx: 5.02, lz: 1.2, y: CX.C.L1, axis: 'x', w: .94, h: 1.88, turn: 1.5, bolt: 1, room: 43 }); link(CW, '右', .19, r43, '后', CX.C.L1 + 1.0, l3 + 1.0, { win: 1, w: .74, h: .75, bars: 1 });
       win(r42, '前', -1.05, .9, r42.L + .3, r42.L + 1.3, { bars: 1, skew: -.35 });      // 隘门下侧隔着栅、穿过牛栏和门洞，正望到灶间尽头灶王龛里那点火
       prop(r43, '灶台', .62, 1.45, 1.3, .85, .85); prop(r43, '方桌', -.95, 1.45, .75, .75, .76); prop(r44, '供桌', 1.5, -1.0, 1.0, .45, .95); prop(r44, '长凳', -1.2, .95, 1.2, .28, .45); prop(r42, '石槽', -1.15, .75, .75, .5, .5); prop(r42, '牛桩', -1.2, -.2, .16, .16, 1.1);
