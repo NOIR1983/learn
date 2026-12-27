@@ -251,7 +251,9 @@
   const mkBar = d => {
     const g = new THREE.Group(), n = d.big ? 2 : 1, W = 2 * d.ow - (d.big ? .06 : .1), lw = W / n, h = d.big ? 2.36 : 1.85, H = [], k = d.big ? 5 : 6; g.position.set(d.x, d.y + .05, d.z); g.rotation.y = Math.atan2(d.F.nx, d.F.nz);
     for (let i = 0; i < n; i++) { const hinge = new THREE.Group(), s = i ? -1 : 1, add = (sx, sy, sz, x, y, z, c, m = 'wood') => { const ge = grain(new THREE.BoxGeometry(sx, sy, sz), sx, sy); ge.setAttribute('color', new THREE.BufferAttribute(new Float32Array(ge.attributes.position.count * 3).fill(c), 3)); ge.setAttribute('aE', new THREE.BufferAttribute(new Float32Array(ge.attributes.position.count * 2).map((_, i) => i % 2), 2)); const q = new THREE.Mesh(ge, M[m]); q.position.set(s * x, y, z); hinge.add(q); };
-      hinge.position.x = -s * W / 2; for (let j = 0; j < k; j++) add(lw / k - .025, h - (d.big ? 0 : (j * 7 % 5) * .05), .05, (j + .5) * lw / k, h / 2, 0, .24 + .04 * (j * 3 % 4)); for (const y of [.3, h * .5, h - .4]) add(lw - .06, .11, .06, lw / 2, y, .055, .3); add(lw * .8, .09, .09, lw / 2 + (n > 1 ? lw * .15 : 0), 1.12, .13, .5); hinge.userData.s = s; g.add(hinge); H.push(hinge); }
+      hinge.position.x = -s * W / 2; const hole = d.id === '主巷隘门' && i;      // 隘门右扇靠门缝三块板上半截没了：手伸不到闩，眼睛看得过去，正对肉案
+      for (let j = 0; j < k; j++) { const c = .24 + .04 * (j * 3 % 4), x = (j + .5) * lw / k; if (hole && j > 1) { const y0 = [1.14, 1.08, 1.19][j - 2], y1 = [2.2, 2.17, 2.23][j - 2]; add(lw / k - .025, y0, .05, x, y0 / 2, 0, c); add(lw / k - .025, h - y1, .05, x, (h + y1) / 2, 0, c); } else add(lw / k - .025, h - (d.big ? 0 : (j * 7 % 5) * .05), .05, x, h / 2, 0, c); }
+      for (const y of [.3, h * .5, h - .4]) { const l = hole && y > 1 ? lw * .42 : lw - .06; add(l, .11, .06, .03 + l / 2, y, .055, .3); } add(lw * .8, .09, .09, lw / 2 + (n > 1 ? lw * .15 : 0), d.id === '主巷隘门' ? .72 : 1.12, .13, .5); hinge.userData.s = s; g.add(hinge); H.push(hinge); }
     scene.add(g); leaves.set(d, { rotation: { get y() { return H[0].rotation.y; }, set y(v) { H.forEach(q => q.rotation.y = v * q.userData.s); } } });
   };
   const mkDoors = () => G.leaf.forEach(d => {
