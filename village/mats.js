@@ -121,7 +121,7 @@ const MATS = { SUN: [-.30, .5736, -.7622],      // 主光方向（指向光）�
       float ms = smoothstep(.45, .72, n1.g * .6 + n2.r * .5 + .22 * cav * SEAM - .08 + MOFF) * mix(1., .55 + .9 * n2.b, MOFF * 8.) * out1; float mk = ms * mix(MKB, 1., cav * SEAM); lc.rgb = mix(lc.rgb, vec3(.054, .06, .034) * (.6 + cl * 5.), mk * .55); rgh = mix(rgh, 1., mk);
     #endif
     #if KIND == 4
-      float path = smoothstep(.05, -.55, vGd.y) * smoothstep(.5, .1, abs(hg)) * upk, wz = max(smoothstep(7., 4., length(vFW.xz - vec2(13.3, -15.7))), smoothstep(11., 14., vFW.x) * smoothstep(-20., -23., vFW.z) * smoothstep(-53., -50., vFW.z)), pud = smoothstep(.5, .75, n2.g * .7 + n1.b * .4 - .02) * upk * out1 * wz;      // 还没下雨：只有井边、水圳边是湿的 tn *= (1. + .42 * path * smoothstep(.3, .62, n2.b * .5 + n2.g * .5) * (1. - ms)) * mix(.72, 1.12, smoothstep(.25, .75, n2.r)) * mix(1., .7, pud); rgh = mix(rgh, rgh * .72, path);
+      float path = smoothstep(.05, -.55, vGd.y) * smoothstep(.5, .1, abs(hg)) * upk, wz = max(smoothstep(7., 4., length(vFW.xz - vec2(13.3, -15.7))), smoothstep(11., 14., vFW.x) * smoothstep(-20., -23., vFW.z) * smoothstep(-53., -50., vFW.z)), pud = smoothstep(.5, .75, n2.g * .7 + n1.b * .4 - .02) * upk * out1 * wz; tn *= (1. + .42 * path * smoothstep(.3, .62, n2.b * .5 + n2.g * .5) * (1. - ms)) * mix(.72, 1.12, smoothstep(.25, .75, n2.r)) * mix(1., .7, pud); rgh = mix(rgh, rgh * .72, path);      // 还没下雨：只有井边、水圳边是湿的
       wet = max(wet, max(mix(.12, .45, wz) * upk * out1, pud)); rgh = mix(rgh, .17, pud * .8);
     #endif
     #if KIND == 6
