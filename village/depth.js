@@ -288,6 +288,7 @@
       { const p = F.at(-2.9, -D); light.push([p[0], L + 1.2, p[1], .4]); const r = F.at(-W, .9); light.push([r[0], L + 1.2, r[1], .4]); }
       for (const x of [-W, W]) for (const z of [-D, D]) quoin(F, x, z, lo, e, L + 1.2);
       leaf(doors.find(d => d.id === '祠堂大门'));
+      { const p = F.at(-.75, D - 1.15); G.glow.push({ p: [p[0], L + .7, p[1]], c: 0x9fb4b8, i: 1.7, r: 2.1, s: .01 }); }      // 窗光只落在中间那扇窗下的地上，一片软的，两米内散完
     }
     // ===== 地下：对可走范围求轮廓，拱顶随距离起拱 =====
     {
