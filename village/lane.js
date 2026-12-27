@@ -170,6 +170,8 @@
     for (const t of FIX) { let cur = N[N.length - 1], guard = 0; while (guard++ < 14 && !(Math.hypot(t.x - cur.x, t.z - cur.z) < 13.5 && (() => { const l = clear(cur, t); return l !== null && l < .5; })())) { let best = null; for (let s = Math.min(t.s - .8, cur.s + 13); s > cur.s + 1 && !best; s -= .4) for (const sd of [1, -1]) { const c = node(s, sd); if (Math.hypot(c.x - cur.x, c.z - cur.z) > 12.5) continue; const l = clear(cur, c); if (l === null || l > .7) continue; c.y += l * 1.6; best = c; break; } if (!best) best = node(cur.s + 2.2, cur.side || 1); N.push(best); cur = best; } N.push(t); }
     for (const n of N) if (n.f && n.s > 28 && n.s < 30.2) n.y = Math.min(n.y, n.g + 2.5);   // 刚出过街楼那盏压低，免得被楼板挡住
     for (const n of N) { const dx = n.x - E.x, dz = n.z - E.z, lx = dx * E.nz - dz * E.nx, lz = dx * E.nx + dz * E.nz; if (lx > E.x0 - .5 && lx < E.x1 + .5 && Math.abs(lz) < E.D + .5 && n.y > E.L - .42 && n.y < E.L + 1) n.y = E.L - .42; }   // 过街楼底下的一律压到梁下，不许从楼板里穿过去
+    // 几处原来从屋檐、楼板里穿过去，看着像断了：挪到不碰东西的墙面上，条数和编号不变
+    for (const [i, s, sd, y] of [[1, 20.6, 1, 2.75], [10, 65.6, -1, 2.45], [18, 108.5, -1, 2.75], [19, 110.4, -1, 2.6]]) N[i] = node(s, sd, y);
     // 上戏台：台口柱 → 入相门楣 → 台后 → 石阶 → 坛前木桩
     const Q = CX.S, st = (lx, lz, h, o) => { const p = Q.at(lx, lz); return { x: p[0], z: p[1], y: Q.L + h, g: Q.L, ...o }; }, p = V.shrine.post, al = (s, o, y) => { const q = laneAt('altar', s), l = Math.hypot(q.tx, q.tz) || 1; return { x: q.x - q.tz / l * o, z: q.z + q.tx / l * o, y: q.y + y, g: q.y }; };
     N.push(st(1.72, 2.62, 2.5, {}), st(2.86, -1.35, 2.02, { bare: 0 }), st(3.95, -2.55, 2.05, {}), al(1.7, .5, 2.5), al(6.1, .52, 2.45), { x: p[0] - .06, z: p[1] + .06, y: p[2] + 1.05, g: p[2], end: 1 });
