@@ -123,6 +123,7 @@
     // 囍门：门板是旧木色，红只在纸和对联上；门缝全黑；墙上那团没来由的红光撤掉，换成灯笼往下落的一片软光
     { const b = B.find(b => b.dw && b.dw.red); if (b) { const { dx, dy, a, dh, z } = b.dw, o = b.xf(0, 0, 0), ex = b.xf(1, 0, 0).map((v, i) => v - o[i]), ez = b.xf(0, 0, 1).map((v, i) => v - o[i]); const X = (x, y, e) => b.xf(x, y, e); surf('dark', 1, 1, (u, v) => X(dx + (u - .5) * .02, dy + v * dh, z + .062), (u, v) => [u, v], [1, 1, 1]);
       G.glow.splice(0, G.glow.length, ...G.glow.filter(g => !(g.c === 0x8a1f14))); const L = G.glow.find(g => g.tag === 'lampLast'); if (L) { const e = b.xf(dx - .5, dy + dh - .42, z + .95); L.p = e; L.i = 7.5; L.r = 4.6; L.pr = .6; L.dim = .75; L.c = 0xe09a58; L.s = .01; } } }
+    for (const g of G.glow) if (+g.room === 17) g.i *= .84;      // 灶间的灯收一点，灯下和屋角别差太多
     for (const k in K) if (/^cloth@sealWhite/.test(k)) for (let i = 0; i < K[k].c.length; i += 3) { K[k].c[i] *= .82; K[k].c[i + 1] *= .74; K[k].c[i + 2] *= .6; }      // 白封条是旧白，蓝天光底下也不发蓝
     G.owner = 'WALLBITS'; const tri = () => Object.values(K).reduce((a, b) => a + b.i.length / 3, 0), t0 = tri();
     L.forEach((f, i) => { const [ax, ay, w, h] = f.at, { D, X } = f; G.tag = D.late || 0; surf('mark', f.nu, f.nv, (u, v) => X((u - .5) * D.w, (v - .5) * D.h, .007), (u, v) => [(ax + u * w) / AT, 1 - (ay + (1 - v) * h) / AT], [1, 1, 1]); G.tag = 0; if (D.make) D.make(X, rng(i + 41)); }); DONE.tris = tri() - t0;
