@@ -134,7 +134,7 @@
 
   // ---------- 喜宴成品 ----------
   // f 是 V.story.feast。两桌十六个位子齐得过分，只有一个动过
-  const FRED = [.075, .012, .01];   // 只吃阴天冷光，压到发黑，像浸过水
+  const FRED = [.21, .016, .012];   // 只吃阴天冷光，压到发黑，像浸过水
   const fold = t => Math.abs(t * 4 - Math.round(t * 4)) < .02 && t > .1 && t < .9;
   G.feastTables = (f, bench) => {
     const Y = f.y, W = 1, H = .8; f.tables.forEach((t, ti) => {
@@ -179,7 +179,7 @@
   const LV = { 灶火: 3.4, 油灯: 4.5, 窗光: 3.4, 亮瓦: 3, 门缝光: 3, 缝光: 1.8 }, COOL = 0xa4bcc2, put = (R, l, x, z, y) => { l.x = x; l.z = z; l.y = y; const [a, b] = R.F.at(x, z); l.p = [a, y, b]; };
   const add = (id, k, x, z, y, o = {}) => { const R = rooms[id]; if (!R) return; const l = { k, c: k === '油灯' ? 0xe09a50 : COOL, i: LV[k], r: 5.5, ...o }; put(R, l, x, z, R.L + y); R.lamps.push(l); };
   // 灶冷了以后，43、17 只剩一条缝光
-  add(43, '缝光', .6, -1.3, 1.7, { tag: 'white43' }); add(17, '缝光', -.3, .3, 1.9, { tag: 'white17' }); add(37, '窗光', .58, 1.6, 1.5); add(26, '窗光', .95, 1.6, 1.4);
+  add(43, '缝光', .6, -1.3, 1.7, { tag: 'white43' }); add(17, '缝光', .3, 1.25, 2.2, { tag: 'white17' }); add(37, '窗光', .58, 1.6, 1.5); add(26, '窗光', .95, 1.6, 1.4);
   add(16, '油灯', -.95, -2.36, 1.72);
   for (const R of Object.values(rooms)) for (const l of R.lamps) { l.i = LV[l.k] ?? l.i; l.r = 5.5;
     if (l.k === '灶火') { const p = R.props.find(p => p.k === '灶台'); if (p) { put(R, l, p.x - .3, p.z - Math.sign(p.z) * (p.d / 2 - .05), R.L + .27); l.s = .01; l.tag = 'red' + R.id; } }
@@ -187,16 +187,18 @@
     else if (l.k === '油灯') { const q = R.props.find(p => Math.abs(l.x - p.x) < p.w / 2 && Math.abs(l.z - p.z) < p.d / 2 && p.y + p.h < l.y); if (q) put(R, l, l.x, l.z, q.y + q.h + .25); } }
   // 哪几盏真的点着：上山只有 17、43 的灶火和 44 的红烛；到过戏台后旅店柜上亮一盏；其余煤油灯都没点，屋里靠窗洞天光
   for (const R of Object.values(rooms)) for (const l of R.lamps) if (l.k === '油灯') l.tag = R.id === 44 ? 'red44' : V.story.house(R.id === 10 ? '旅店' : '从未', R.id === 10 ? [l.p[0], l.p[2], l.p[1]] : 0);
-  add(6, '窗光', 0, 1.3, 2.3); add(10, '窗光', .4, .3, 1.7);
+  add(9, '门缝光', .42, 1.0, 1.65, { r: 3 }); add(6, '窗光', -.8, -.08, 2.45); add(10, '窗光', .4, .3, 1.7);
   // 煤油灯：搁在桌上柜上，底下没有东西的就吊着
   const oil = (R, l) => { const F = R.F, X = (a, b, c) => { const p = F.at(l.x + a, l.z + c); return [p[0], l.y + b, p[1]]; }, q = R.props.find(p => Math.abs(l.x - p.x) < p.w / 2 && Math.abs(l.z - p.z) < p.d / 2 && p.y + p.h < l.y && l.y - p.y - p.h < .6), y0 = q ? q.y + q.h - l.y : -.24, y = Math.max(y0, -.3), m = -.1; if (y0 < y) box('wood', ...X(0, (y0 + y) / 2, 0), .09, y - y0, .09, WD2);
     lathe('prop', X, 0, y, 0, [[.055, 0], [.06, .012], [.05, .02], [.054, .035], [.05, m - y - .03], [.02, m - y], [.026, m - y + .012], [0, m - y + .012]], [.07, .085, .075], 14); G.tag = l.tag || 0; surf('lit', 6, 4, (u, v) => { const a = -u * PI2, r = [.004, .013, .012, .006, 0][Math.round(v * 4)]; return X(Math.cos(a) * r, m + .015 + v * .062, Math.sin(a) * r); }, uv0, (u, v) => mix(0, 1, 1) && [1.5 - .2 * v, 1.0 - .25 * v, .45 - .2 * v]); G.tag = 0;
     if (!q) { path('prop', X, [[-.055, y + .03, 0], [-.07, .1, 0], [0, .19, 0], [.07, .1, 0], [.055, y + .03, 0]], .003, IRON, 3); const w = Math.abs(l.z - R.z0) < .3; w ? box('wood', ...X(0, .2, l.z > R.z0 ? (R.z0 - l.z) / 2 : 0), .025, .025, Math.abs(l.z - R.z0) + .02, WD2) : rod('prop', X, [0, .19, 0], [0, R.L + R.H - l.y, 0], .003, IRON, 3); } };
   for (const R of Object.values(rooms)) for (const l of R.lamps) if (l.k === '油灯') { l.k = '煤油灯'; l.s = .2; }
-  for (const [id, k] of [[24, .5], [10, 1.8], [44, .88]]) for (const l of rooms[id].lamps) l.i *= k;
+  for (const [id, k] of [[24, .5], [10, 1.8], [44, .88], [9, .6]]) for (const l of rooms[id].lamps) l.i *= k;
   for (const l of rooms[17].lamps) if (l.k === '灶火') { l.i *= .5; l.r = 10; }      // 24 窗大、10 窗小，没点灯的屋彼此别差太远；44 的红烛压一点
+  // 供销社、灶间：瓦缝正开在活计上头，光只落在柜台、案板那一片，到墙角和门口就没了
+  const SLIT = { 6: [-.8, -.08], 17: [.3, 1.25] }; for (const [id, k] of [[6, '窗光'], [17, '缝光']]) for (const l of rooms[id].lamps) if (l.k === k) { l.r = 3.4; if (id === 17) l.i *= .5; }
   // 瓦缝、板缝：一条看得见的亮线
-  const slits = () => { for (const R of Object.values(rooms)) { G.owner = R.b.key; const F = R.F, xf = (x, y, z) => { const p = F.at(x, z); return [p[0], y, p[1]]; }, top = Math.max(R.L + R.H, ...R.floors.map(f => f.L + f.H)), x = mix(R.x0, R.x1, hr(R.id, 81, .3, .7)), z = mix(R.z0, R.z1, .3), L = .8; for (const [dx, k, l] of [[0, 1, L], [.055, .5, L * .6], [-.19, .35, L * .4]]) quad('gap', [x + dx - .009, top - .012, z - l / 2], [x + dx + .009, top - .012, z - l / 2], [x + dx + .009, top - .012, z + l / 2], [x + dx - .009, top - .012, z + l / 2], [.7 * k, .75 * k, .75 * k], xf); G.lights.push([...xf((R.x0 + R.x1) / 2, R.L + 1.3, (R.z0 + R.z1) / 2), R.id === 17 ? .6 : .3]); for (const o of R.ops) if (o.kind !== 'win') { const q = { 前: [0, 1], 后: [0, -1], 右: [1, 0], 左: [-1, 0] }[o.s], w = q[0] ? [(q[0] > 0 ? R.x1 : R.x0) - q[0] * .5, o.c] : [o.c, (q[1] > 0 ? R.z1 : R.z0) - q[1] * .5]; G.lights.push([...xf(w[0], o.y0 + .5, w[1]), .3]); } } };
+  const slits = () => { for (const R of Object.values(rooms)) { G.owner = R.b.key; const F = R.F, xf = (x, y, z) => { const p = F.at(x, z); return [p[0], y, p[1]]; }, top = Math.max(R.L + R.H, ...R.floors.map(f => f.L + f.H)), x = SLIT[R.id]?.[0] ?? mix(R.x0, R.x1, hr(R.id, 81, .3, .7)), z = SLIT[R.id]?.[1] ?? mix(R.z0, R.z1, .3), L = .8; const g0 = G.tag; for (const [dx, k, l, t] of R.id === 17 ? [[0, 1, L, 'red17'], [.055, .5, L * .6, 'red17'], [-.19, .35, L * .4, 'red17'], [0, .3, L * .75, 'white17']] : [[0, 1, L], [.055, .5, L * .6], [-.19, .35, L * .4]]) { G.tag = t || g0; quad('gap', [x + dx - .009, top - .012, z - l / 2], [x + dx + .009, top - .012, z - l / 2], [x + dx + .009, top - .012, z + l / 2], [x + dx - .009, top - .012, z + l / 2], [.7 * k, .75 * k, .75 * k], xf); } G.tag = g0; G.lights.push([...xf((R.x0 + R.x1) / 2, R.L + 1.3, (R.z0 + R.z1) / 2), R.id === 17 ? .6 : .3]); for (const o of R.ops) if (o.kind !== 'win') { const q = { 前: [0, 1], 后: [0, -1], 右: [1, 0], 左: [-1, 0] }[o.s], w = q[0] ? [(q[0] > 0 ? R.x1 : R.x0) - q[0] * .5, o.c] : [o.c, (q[1] > 0 ? R.z1 : R.z0) - q[1] * .5]; G.lights.push([...xf(w[0], o.y0 + .5, w[1]), .3]); } } };
   // 门板被拆走以后：门框上下的门轴眼露出白茬
   const pivots = () => { G.owner = 'STORY'; (V.story.homes || []).forEach((q, i) => { const X = (x, y, z) => { const p = q.at(x, z); return [p[0], q.y + y, p[1]]; }, W = q.w / 2; as('doorBench' + (i + 1), () => { for (const y of [.03, q.h - .035]) { box('wood', -W + .05, y, -.05, .07, .07, .08, [1.5, 1.28, .9], X); box('dark', -W + .05, y + (y < 1 ? .037 : -.037), -.05, .035, .004, .035, [1, 1, 1], X); } for (let k = 0; k < 6; k++) box('wood', -W + .006, .12 + .3 * h(i, k) + k * .27, -.03 + .02 * h(k, i), .012, .05 + .1 * h(k, 3 + i), .03, [1.4, 1.2, .85], X); }); }); };
   // 烟囱：几户灶上的，外加囍门那户

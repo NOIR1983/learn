@@ -5,8 +5,8 @@ const POST = { EX: 1.4, dark: 0 };      // dark 0 白天 1 黑天：黑天遮蔽
   POST.LOOKS = {
     甲: { fog: [1, 1, 1], fogK: 0, sky: [1, 1, 1], skyK: 0, sat: 1, green: 0, cold: 0, warm: 0 },                                       // 现状
     乙: { fog: [1, 1, 1], fogK: .35, sky: [1, 1, 1], skyK: .3, sat: .82, green: .6, cold: .12, warm: .15 },                              // 去绿膜、降饱和
-    丙: { fog: [.72, 1.05, 1.2], fogK: .9, sky: [.84, 1.03, 1.16], skyK: .8, sat: 1.3, green: .5, cold: .38, warm: 0 },                  // 加浓，转青蓝灰
-    丁: { fog: [.72, 1.05, 1.2], fogK: .9, sky: [1.03, .998, .95], skyK: .8, sat: 1.2, green: .5, cold: 0, warm: .16 },                   // 冷雾暖物
+    丙: { fog: [.82, 1.03, 1.11], fogK: .9, sky: [.88, 1.02, 1.12], skyK: .8, sat: 1.15, green: .5, cold: .24, warm: 0 },                  // 加浓，转青蓝灰
+    丁: { fog: [.82, 1.03, 1.11], fogK: .9, sky: [1.03, .998, .95], skyK: .8, sat: 1.2, green: .5, cold: 0, warm: .16 },                   // 冷雾暖物
   };
   // 定案：村子冷，只有喜事那处暖。人走到哪儿就在丙、丁之间按路程慢慢混（main.js 的 lookTick），每十米不超过四分之一；POST.look 填一种就锁死，试色用
   POST.look = null; POST.mixLook = (a, b, k, o = POST.now ||= {}) => { for (const n in a) o[n] = Array.isArray(a[n]) ? (o[n] ||= [0, 0, 0]).map((_, i) => a[n][i] + (b[n][i] - a[n][i]) * k) : a[n] + (b[n] - a[n]) * k; return o; };
@@ -40,7 +40,7 @@ const POST = { EX: 1.4, dark: 0 };      // dark 0 白天 1 黑天：黑天遮蔽
       void main(){ vec2 c=v-.5; float r=dot(c,c); vec2 o=c*r*.005*vig; vec3 a=vec3(texture2D(t,v+o).r, texture2D(t,v).g, texture2D(t,v-o).b); float ao=texture2D(tA,v).r; a*=mix(vec3(ao),vec3(1.),.05*vec3(1.,.97,.9)*(1.-ao)); a=(a+texture2D(tB,v).rgb*.35)*ex;
         float L=max(dot(a,vec3(.25,.6,.15)),1e-4); a=mix(aces(a), min(a*aces(vec3(L)).g/L,1.), .6); a=pow(a,vec3(1./2.2)); float l=dot(a,vec3(.3,.59,.11)); a=mix(vec3(l),a,sat); a*=mix(vec3(.94,.985,.975),vec3(1.02,1.,.965),smoothstep(.1,.7,l));
         { l=dot(a,vec3(.3,.59,.11)); vec3 b=a; b.g-=max(0.,b.g-max(b.r,b.b))*lk.x; float mx=max(b.r,max(b.g,b.b)), sa=(mx-min(b.r,min(b.g,b.b)))/max(mx,.004), gy=1.-smoothstep(.08,.3,sa)*step(b.b,b.r); b*=mix(vec3(1.),vec3(.78,1.01,1.26),lk.y*gy); b*=mix(vec3(1.),vec3(1.12,.99,.80),lk.z*(1.-gy*.6)*step(b.b,b.r*1.04)); a=b*l/max(dot(b,vec3(.3,.59,.11)),1e-4);
-          a*=mix(1.,mix(.6,1.,smoothstep(.0,.12,l))*mix(1.,1.25,smoothstep(.14,.32,l)*(1.-smoothstep(.34,.55,l))),cu); }     // 颜色怎么换都把亮度还回去；cu 是村里的明暗曲线，暗处压、亮块抬，来路远景不用
+          a*=mix(1.,mix(.8,1.,smoothstep(.0,.12,l))*mix(1.,1.25,smoothstep(.14,.32,l)*(1.-smoothstep(.34,.55,l))),cu); }     // 颜色怎么换都把亮度还回去；cu 是村里的明暗曲线，暗处压、亮块抬，来路远景不用
         a*=1.-vig*smoothstep(.12,.62,r*1.25)*.55; float n=fract(sin(dot(gl_FragCoord.xy+fract(uT)*91.7,vec2(12.9898,78.233)))*43758.5453); float n2=fract(sin(dot(gl_FragCoord.xy+fract(uT*1.31)*57.3,vec2(39.3468,11.1351)))*24634.6345); a+=(n-.5)*.03*(1.-l*.5)*smoothstep(.02,.22,l)+(n+n2-1.)/255.; gl_FragColor=vec4(a,1.); }`,
       { t: { value: rt.texture }, tA: { value: one }, tB: { value: zero }, uT: U.uT, ex: { value: 1 }, vig: { value: 1 }, sat: { value: .8 }, asp: { value: 1 }, cu: { value: 0 }, lk: { value: new THREE.Vector3() } });
     const pass = (m, to) => { tri.material = m; renderer.setRenderTarget(to); renderer.render(ps, pc); };

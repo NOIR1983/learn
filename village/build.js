@@ -44,7 +44,7 @@ const G = {};
   const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
   const pot = (x, y, z, r, h, tint) => { const p = [[.55, 0], [.85, .25], [1, .55], [.85, .85], [.62, .95], [.72, 1], [.55, 1], [.5, .8]]; surf('prop', 12, p.length - 1, (u, v) => { const q = p[Math.round(v * (p.length - 1))], a = -u * 6.28318; return [x + Math.cos(a) * r * q[0], y + q[1] * h, z + Math.sin(a) * r * q[0]]; }, (u, v) => [u, v], tint); };
   const card = (k, x, y, z, w, h, a, tint = [1, 1, 1]) => { const c = Math.cos(a) * w / 2, s = Math.sin(a) * w / 2; surf(k, 1, 1, (u, v) => [x + c * (u * 2 - 1), y + v * h, z + s * (u * 2 - 1)], (u, v) => [u, v], tint); };
-  const label = (key, x, y, z, w, h, xf) => { const q = TEX.uv[key]; surf('paper', 1, 1, (u, v) => [x + (u - .5) * w, y + (v - .5) * h, z], (u, v) => [(q[0] + u * q[2]) / 1024, 1 - (q[1] + (1 - v) * q[3]) / 1024], [1, 1, 1], xf); };
+  const label = (key, x, y, z, w, h, xf, t = [1, 1, 1]) => { const q = TEX.uv[key]; surf('paper', 1, 1, (u, v) => [x + (u - .5) * w, y + (v - .5) * h, z], (u, v) => [(q[0] + u * q[2]) / 1024, 1 - (q[1] + (1 - v) * q[3]) / 1024], t, xf); };
   // ---------- 每条巷一张自己的皮 ----------
   // 土坯、毛石、卵石、板壁、青砖、白灰：看墙就知道在哪条巷。wall 墙身，low 墙脚，up 墙脚高，house 沿巷房子的墙
   const SKIN = G.SKIN = {
@@ -247,7 +247,7 @@ const G = {};
         G.tag = 'riceFlat'; V.quiet(() => { for (const s of [-.012, .012]) { const w = x ? [s, -.12, s, .12] : [-.12, s, .12, s], a = xf(tb[0] + x + w[0], .832, tb[1] + z + w[1]), b = xf(tb[0] + x + w[2], .832, tb[1] + z + w[3]); tube('prop', v3(...a), v3(...b), .004, .0035, [.5, .4, .25], 4); } }); G.tag = 0; }  // 四碗饭，筷子竖插；上山时平搁
       const q = xf(tb[0], .765, tb[1]); pot(q[0], q[1], q[2], .15, .08, [.45, .5, .48]);
       box('wood', tv[0], .35, tv[1], .7, .7, .5, [.6, .48, .4], xf); box('prop', tv[0], .95, tv[1] - .03, .56, .5, .46, [.12, .12, .13], xf); quad('tv', [tv[0] - .22, .78, tv[1] + .21], [tv[0] + .22, .78, tv[1] + .21], [tv[0] + .22, 1.14, tv[1] + .21], [tv[0] - .22, 1.14, tv[1] + .21], [1, 1, 1], xf);
-      label('award', -1.7, 1.75, -d1 + .02, .5, .38, xf); label('award', -1.1, 1.72, -d1 + .02, .5, .38, xf); label('award', -.5, 1.77, -d1 + .02, .5, .38, xf);
+      label('award', -1.7, 1.75, -d1 + .02, .5, .38, xf, [.12, .11, .1]); label('award', -1.1, 1.72, -d1 + .02, .5, .38, xf, [.12, .11, .1]); label('award', -.5, 1.77, -d1 + .02, .5, .38, xf, [.12, .11, .1]);
       G.tv = xf(tv[0], 1.05, tv[1] + .55); G.glow.push({ p: G.tv, c: 0x5f86b8, i: 4, r: 6, s: .9, tv: true });
       { const l = xf(tb[0] + .02, .9, tb[1] - .02); G.glow.push({ p: [l[0], l[1] + .32, l[2]], c: 0xd8964e, i: 4.5, r: 5, s: .22, tag: V.story.house('冷饭', [l[0], l[2], l[1]]) }); G.tag = 'house冷饭'; box('lit', l[0], l[1] + .02, l[2], .035, .07, .035, [1, .75, .4]); G.tag = 0; G.rice = xf(tb[0], 0, tb[1]); }   // 桌心一盏油灯，从巷口就能看见四碗饭
       for (const [x, z, r] of [[tb[0], tb[1], .72], [tv[0], tv[1], .42]]) { const e = xf(x, 0, z); obst.push({ x: e[0], z: e[2], r }); }
@@ -444,7 +444,7 @@ const G = {};
         const b = K[k], N = b.n, geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2)); geo.setIndex(b.i); geo.computeVertexNormals();
         { const na = geo.attributes.normal.array, ua = geo.attributes.uv.array; for (let i = 0; i < N * 3; i += 3) if (!(na[i] * na[i] + na[i + 1] * na[i + 1] + na[i + 2] * na[i + 2] > 1e-6)) { na[i] = na[i + 2] = 0; na[i + 1] = 1; } for (let i = 0; i < N * 2; i++) if (!Number.isFinite(ua[i])) ua[i] = 0; }      // 压扁的面算不出法线，画到会让整屏变灰；给它朝上的法线
         const kk = k.split('@')[0];
-        const nn = geo.attributes.normal.array, c = b.c, e2 = new Float32Array(N * 2);
+        const nn = geo.attributes.normal.array, c = b.c, e2 = new Float32Array(N * 2), shade = window.__SHADE && new Float32Array(N).fill(1);      // 导出时另记一份遮蔽，网页不留
         if (['dark', 'lit', 'water', 'mirror', 'paper'].includes(kk)) for (let i = 0; i < N; i++) { const x = b.p[i * 3], y = b.p[i * 3 + 1], z = b.p[i * 3 + 2]; e2[i * 2] = /@lamp/.test(k) ? 2 : /@roof/.test(k) ? 3 : G.inside(x, y + .1, z); e2[i * 2 + 1] = Math.max(e2[i * 2], kk === 'dark' ? 1 : G.sun(x, y + .3, z)); }
         if (kk === 'mount') for (let i = 0; i < N; i++) e2[i * 2] = 4;   // 山：雾里另算
         if (!['bamboo', 'leaf', 'lit', 'tv', 'dark', 'water', 'mirror', 'paper', 'gap', 'mount'].includes(kk)) {
@@ -461,10 +461,10 @@ const G = {};
             // 顶点第二通道：[室内程度, 照不到斜光的程度]。室内程度管雾，见 main.js
             const inn = kk === 'tile' ? 0 : flat ? G.inside(x, y, z) : G.inside(x + n[0] * .55, y + n[1] * .25, z + n[2] * .55); e2[i * 2] = inn;
             if (!flat && n[0] * sd0[0][0] + n[1] * sd0[0][1] + n[2] * sd0[0][2] < 0) e2[i * 2 + 1] = 1; else if (big) { const key = `${Math.round(x / .5)},${Math.round(y / .5)},${Math.round(z / .5)}`; let v = ms.get(key); if (v === undefined) ms.set(key, v = G.sun(x, y + .3, z)); e2[i * 2 + 1] = v; } else if (Math.abs(x) < 50 && z < 66 && z > -92) e2[i * 2 + 1] = G.sun(x + n[0] * .35, y + n[1] * .2, z + n[2] * .35);
-            if (kk !== 'tile') { const q = indoor(x, y, z); if (q !== null) a = q; if (inn > 0) { const h = G.hall(x, y, z); if (h !== null) a = Math.max(h, q === null ? 0 : q); e2[i * 2 + 1] = Math.max(e2[i * 2 + 1], inn); } } c[i * 3] *= a; c[i * 3 + 1] *= a; c[i * 3 + 2] *= a;
+            if (kk !== 'tile') { const q = indoor(x, y, z); if (q !== null) a = q; if (inn > 0) { const h = G.hall(x, y, z); if (h !== null) a = Math.max(h, q === null ? 0 : q); e2[i * 2 + 1] = Math.max(e2[i * 2 + 1], inn); } } c[i * 3] *= a; c[i * 3 + 1] *= a; c[i * 3 + 2] *= a; if (shade) shade[i] = a;
           }
         }
-        geo.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); geo.setAttribute('aE', new THREE.BufferAttribute(e2, 2)); G.geo = G.geo || {}; G.geo[k] = MATS.uv(kk, geo); b.p = b.u = b.c = b.i = null;
+        geo.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); geo.setAttribute('aE', new THREE.BufferAttribute(e2, 2)); if (shade) geo.setAttribute('aS', new THREE.BufferAttribute(shade, 1)); G.geo = G.geo || {}; G.geo[k] = MATS.uv(kk, geo); b.p = b.u = b.c = b.i = null;
       }
     }],
   ];

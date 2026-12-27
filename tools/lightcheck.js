@@ -4,7 +4,8 @@
 const { chromium } = require('playwright'), path = require('path'), fs = require('fs');
 const T = { // 地、墙、瓷（均值区间），源（P95 区间）
   // 明暗新规：白天压一档，黑天（松绳后过了戏台坪）允许整屏黑，只量脚前微光
-  阴天室外: { 地: [45, 60], 墙: [35, 50], 瓷: [95, 115], 天: [65, 85] }, 屋檐下: { 地: [26, 38], 墙: [20, 30] }, 屋内有灯: { 灯旁地: [65, 90], 远地: [14, 24], 墙: [14, 40], 源: [200, 225] },
+  // v14 美术定稿：A4 村内白天中位 14～30、脚边地面收暗，E3 檐下往外看是亮口（65～80），所以室外地面下限放低、檐下地面上限放高
+  阴天室外: { 地: [35, 60], 墙: [35, 50], 瓷: [95, 115], 天: [65, 85] }, 屋檐下: { 地: [26, 45], 墙: [20, 30] }, 屋内有灯: { 灯旁地: [65, 90], 远地: [14, 24], 墙: [14, 40], 源: [200, 225] },
   屋内无灯: { 地: [16, 26], 墙: [9, 17] }, 黑天: { 环境地: [0, 8], 环境墙: [0, 6], 天: [6, 14], 脚前: [14, 22] }, 车灯近处: { 束内: [100, 130], 源: [245, 256] } }, TOL = { 黑天: 3 };
 (async () => {
   const q = process.argv[2] || 'high', out = process.argv[3], b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 480, height: 270 } }); p.on('pageerror', e => { console.error('页面报错', e.message); process.exitCode = 1; });
