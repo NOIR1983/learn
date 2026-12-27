@@ -19,7 +19,18 @@ const CULL = { on: true, list: [], far: 1e9 };
     if (!q) { G0.set(k, q = { m: [], b: new THREE.Box3(), room, hid: 0, wait: 0, q: null, box: null, n: G0.size }); CULL.list.push(q); } q.m.push(mesh); q.b.union(b);
   };
   // 没切开的（带剧情标签的、本来就小的）只要个头不大，也归进所在的格
-  CULL.small = m => { m.geometry.computeBoundingSphere(); if (m.geometry.boundingSphere.radius < 13) CULL.add(m, 0, 0); };
+  // 面数很多的小物件（喜宴两桌）：离开三米、六米各换一份简化的，走近换回原件。
+  // 做法是同一件里挨得很近、朝向相近的点并成一个；每件按自己的厚薄定并多近，筷子、鱼刺这类面少的不动
+  const simp = (geo, c0, th) => {
+    const ix = geo.index.array, P = geo.attributes.position.array, N = geo.attributes.normal.array, n = P.length / 3, up = new Int32Array(n).map((_, i) => i), find = a => { while (up[a] !== a) a = up[a] = up[up[a]]; return a; }; for (let i = 0; i < ix.length; i += 3) { const a = find(ix[i]); up[find(ix[i + 1])] = a; up[find(ix[i + 2])] = a; }
+    const S = new Map(); for (let i = 0; i < ix.length; i += 3) { const r = find(ix[i]); let q = S.get(r); if (!q) S.set(r, q = { n: 0, b: new THREE.Box3() }); q.n++; } const v = new THREE.Vector3(); for (let i = 0; i < n; i++) S.get(find(i))?.b.expandByPoint(v.fromArray(P, i * 3));
+    for (const q of S.values()) { const e = q.b.getSize(v).toArray().sort((a, b) => a - b); q.c = q.n <= 24 ? 0 : Math.min(c0, Math.max(.002, e[1] * th)); }
+    const at = new Int32Array(n), cell = new Map(); for (let i = 0; i < n; i++) { const r = find(i), c = S.get(r)?.c; if (!c) { at[i] = i; continue; } const o = i * 3, k = r + ',' + Math.round(P[o] / c) + ',' + Math.round(P[o + 1] / c) + ',' + Math.round(P[o + 2] / c) + ',' + Math.round(N[o]) + Math.round(N[o + 1]) + Math.round(N[o + 2]); const j = cell.get(k); if (j === undefined) cell.set(k, at[i] = i); else at[i] = j; }
+    const out = []; for (let i = 0; i < ix.length; i += 3) { const a = at[ix[i]], b = at[ix[i + 1]], c = at[ix[i + 2]]; if (a !== b && b !== c && a !== c) out.push(a, b, c); }
+    const g = new THREE.BufferGeometry(); for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); g.setIndex(new THREE.BufferAttribute(new Uint32Array(out), 1)); g.boundingSphere = geo.boundingSphere; g.boundingBox = geo.boundingBox; return g;
+  };
+  CULL.lod = m => { const g = m.geometry; if (window.__LOW || g.index.count < 6e4) return; g.computeBoundingSphere(); g.computeBoundingBox(); const L = [g, simp(g, .009, .3), simp(g, .02, .5)], w = new THREE.Vector3(); CULL.lods = L.map(q => q.index.count / 3); let k = 0; m.onBeforeRender = (r, s, cam) => { const d = g.boundingBox.distanceToPoint(w.setFromMatrixPosition(cam.matrixWorld)); k = d > 6 + (k > 1 ? -.3 : .3) ? 2 : d > 3 + (k > 0 ? -.2 : .2) ? 1 : 0; m.geometry = L[CULL.on ? k : 0]; }; };
+  CULL.small = m => { CULL.lod(m); m.geometry.computeBoundingSphere(); if (m.geometry.boundingSphere.radius < 13) CULL.add(m, 0, 0); };
   // 遮挡查询：每组画一个看不见的盒子（比实物大一圈），整个盒子都被墙挡住，这组就先不画。盒子一露头，下一两帧就恢复，所以不会眼看着跳出来
   CULL.init = (renderer, scene) => {
     gl = renderer.capabilities.isWebGL2 && !window.__LOW ? renderer.getContext() : null; const pad = 1.4, ge = new THREE.BoxGeometry(1, 1, 1), mat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, transparent: true, fog: false, side: THREE.DoubleSide }); box = new THREE.Group(); box.matrixAutoUpdate = false; scene.add(box);
