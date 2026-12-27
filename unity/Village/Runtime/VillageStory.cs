@@ -33,13 +33,13 @@ namespace WuCun
         public Item[] items = new Item[0]; public Group[] groups = new Group[0];
         public bool topOpened, staged, shrined; public List<string> seen = new List<string>();
 
-        [Header("山顶与出村")] public Vector3 village; public float watch = 1.5f, idle = 10f; public Area leave = new Area(); public float stay = 2f;
+        [Header("山顶与出村")] public Vector3 village; public float watch = 1.5f, idle = 10f; public Area leave = new Area(); 
         [Tooltip("停车坪背后那段路，从坪边往外排；没到过社坛走出 turnAt 米就原地掉头")] public Vector3[] turnBack = new Vector3[0]; public float turnAt = 8f;
         [Header("灯")] public Lamp[] lamps = new Lamp[0]; public float lampEnd = 12f, lampQuiet = 2f, lampNear = 8f, black = 1.5f, recover = 3f;
         [Tooltip("可空：绳松以后的随身微光；灯在眼前灭掉时先全黑，再慢慢回来")] public Light torch;
         bool lampsReady; float clock, snuffed = 99f, torchFull = -1f;
         [Tooltip("可空：绳桩一响、黑里绳拖过石阶")] public AudioSource ropeKnock, ropeDrag;
-        bool letGo; float watched, idled, since, dark, atCar, gone; Vector3 last;
+        bool letGo; float watched, idled, since, dark, gone; bool atCar, board; Vector3 last;
 
         void Start() { LampSet(0); Apply(); }
 
@@ -113,6 +113,9 @@ namespace WuCun
             if (torch == null) return; if (torchFull < 0f) torchFull = torch.intensity; snuffed += Time.deltaTime; torch.enabled = Slack; torch.intensity = torchFull * Mathf.SmoothStep(0f, 1f, (snuffed - black) / Mathf.Max(.01f, recover));
         }
 
+        /// 走到车边按 E 上车才收场；不按就不结束
+        public bool Board() { if (!atCar) return false; board = true; return true; }
+
         /// 没到过社坛就往来处走：雾里原地掉个头，出来还是停车处
         void TurnBack(Vector3 p)
         {
@@ -121,17 +124,17 @@ namespace WuCun
             if (best < 25f && s > turnAt + 4f && s > gone) player.Rotate(0f, 180f, 0f); gone = s;
         }
 
-        /// 到过社坛，走到山嘴的车旁站上一会儿：四秒淡黑，然后可以再走一次（重新载入场景就是整局重置）
+        /// 到过社坛，走到山嘴的车旁上了车：四秒淡黑，然后可以再走一次（重新载入场景就是整局重置）
         bool Leave(Vector3 p)
         {
-            TurnBack(p); atCar = shrined && IsDone("lit") && IsDone("bench") && leave.Has(p, 0f, 1f, 2f) ? atCar + Time.deltaTime : 0f;
-            if (dark <= 0f && atCar < stay) return false; if (dark <= 0f && ropeDrag != null) ropeDrag.PlayDelayed(2.6f); dark += Time.deltaTime;
+            TurnBack(p); atCar = dark <= 0f && shrined && IsDone("lit") && IsDone("bench") && leave.Has(p, 0f, 1f, 2f);
+            if (dark <= 0f && !board) return false; if (dark <= 0f && ropeDrag != null) ropeDrag.PlayDelayed(2.6f); dark += Time.deltaTime;
             if (dark > 4f) { var w = player.GetComponent<VillageWalker>(); if (w != null) w.enabled = false; } if (dark > 7f) { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; } return true;
         }
 
         void OnGUI()
         {
-            if (dark <= 0f) return; float w = Screen.width, h = Screen.height; GUI.color = new Color(0f, 0f, 0f, Mathf.SmoothStep(0f, 1f, dark / 4f)); GUI.DrawTexture(new Rect(0f, 0f, w, h), Texture2D.whiteTexture); GUI.color = Color.white;
+            if (atCar) GUI.Label(new Rect(Screen.width * .5f - 60f, Screen.height * .82f, 120f, 30f), "上车（E）"); if (dark <= 0f) return; float w = Screen.width, h = Screen.height; GUI.color = new Color(0f, 0f, 0f, Mathf.SmoothStep(0f, 1f, dark / 4f)); GUI.DrawTexture(new Rect(0f, 0f, w, h), Texture2D.whiteTexture); GUI.color = Color.white;
             if (dark < 7f) return; var s = new GUIStyle(GUI.skin.label) { fontSize = 40, alignment = TextAnchor.MiddleCenter }; GUI.Label(new Rect(0f, h * .36f, w, 60f), "雾中老村", s);
             if (GUI.Button(new Rect(w * .5f - 80f, h * .36f + 90f, 160f, 44f), "再走一次")) SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
@@ -175,7 +178,7 @@ namespace WuCun
         /// 0 初始，1 开过顶门，2 上过戏台，3 到过社坛（绳松）。2、3 算四处屋子都进过
         public void Set(int state)
         {
-            letGo = false; watched = idled = since = dark = atCar = gone = 0f; topOpened = state > 0; staged = state > 1; shrined = state > 2; if (topDoor != null) topDoor.open = topOpened; seen.Clear(); if (state > 1) foreach (var r in rooms) seen.Add(r.name);
+            letGo = false; watched = idled = since = dark = gone = 0f; atCar = board = false; topOpened = state > 0; staged = state > 1; shrined = state > 2; if (topDoor != null) topDoor.open = topOpened; seen.Clear(); if (state > 1) foreach (var r in rooms) seen.Add(r.name);
             foreach (var g in groups) { if (g.flag == -1) continue; g.done = state >= g.flag && (string.IsNullOrEmpty(g.room) || state > 1); if (g.done && g.opensDoor != null) g.opensDoor.open = true; }
             LampSet(state); Apply();
         }
