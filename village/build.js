@@ -50,13 +50,13 @@ const G = {};
   const SKIN = G.SKIN = {
     lower: { wall: 'plaster', tint: [.86, .88, .86], low: 'stone', up: .1, house: 'plaster', ht: [.92, .93, .9] },
     well: { wall: 'stone', tint: [.6, .72, .58], low: 'stone', up: .6, house: 'stone', ht: [.66, .76, .64] },
-    wide: { wall: 'wood', tint: [.98, .9, .8], low: 'stone', up: 0, house: 'wood', ht: [1.0, .92, .82], uv: 1.5 },
-    upper: { wall: 'earth', tint: [1.12, 1.02, .88], low: 'stone', up: .25, house: 'earth', ht: [1.12, 1.03, .9] },
+    wide: { wall: 'plaster', tint: [1.3, 1.28, 1.2], low: 'stone', up: -.15, house: 'plaster', ht: [1.3, 1.28, 1.2], floor: 'flag' },
+    upper: { wall: 'brick', tint: [.8, .88, .92], low: 'stone', up: .1, house: 'brick', ht: [.8, .88, .92], uv: 2.5 },
     top: { wall: 'plaster', tint: [.62, .66, .68], low: 'stone', up: .5, house: 'plaster', ht: [.66, .7, .72] },
     clamp: { wall: 'brick', tint: [1.12, .95, .72], low: 'stone', up: -.25, house: 'brick', ht: [1.14, .97, .74] },
-    high: { wall: 'earth', tint: [1.2, .92, .62], low: 'earth', up: 0, house: 'earth', ht: [1.18, .92, .64], thatch: 1 },
+    high: { wall: 'earth', tint: [1.3, .98, .62], low: 'earth', up: 0, house: 'earth', ht: [1.28, .98, .64], thatch: 1, floor: 'ground', ft: [1.5, 1.25, .88] },
     link: { wall: 'stone', tint: [.92, .94, .92], low: 'stone', up: 3, house: 'stone', ht: [.95, .96, .94] },
-    ditch: { wall: 'cobble', tint: [1.25, 1.27, 1.2], low: 'cobble', up: 0, house: 'cobble', ht: [1.2, 1.22, 1.16], uv: 1.7, coarse: 1 },
+    ditch: { wall: 'earth', tint: [.86, .84, .8], low: 'stone', up: -.3, house: 'earth', ht: [.88, .86, .82], floor: 'ground', ft: [1.05, 1.08, 1.02] },
     gate: { wall: 'plaster', tint: [1.22, 1.22, 1.16], low: 'stone', up: -.1, house: 'plaster', ht: [1.2, 1.2, 1.14] },
     dead: { wall: 'earth', tint: [.5, .47, .44], low: 'stone', up: -.2, house: 'earth', ht: [.52, .49, .46] },
     back: { wall: 'brick', tint: [.62, .7, .74], low: 'stone', up: -.2, house: 'brick', ht: [.62, .7, .74], uv: 2.5 },
@@ -189,6 +189,7 @@ const G = {};
       for (let i = 0; i < (w > 6 ? 3 : 2); i++) win(mix(-W2 + .8, W2 - .8, i / (w > 6 ? 2 : 1)), y0 + 1.5, z1 + .01, .8, .85, null);
     }
     function win(x, y, z, a, c, lit) {
+      (b.wins = b.wins || []).push([x, y, a, c]);
       const k = lit ? 'lit' : 'dark'; if (!cut.some(q => q.win && z < D + .1 && Math.abs(q.c - x) < q.w / 2 && y > q.y0 && y < q.y1)) quad(k, [x - a / 2, y - c / 2, z + .012], [x + a / 2, y - c / 2, z + .012], [x + a / 2, y + c / 2, z + .012], [x - a / 2, y + c / 2, z + .012], lit || [1, 1, 1], xf);
       const f = [.5, .43, .36]; for (const s of [-1, 1]) { box('wood', x + s * a / 2, y, z + .03, .08, c + .1, .09, f, xf); box('wood', x, y + s * c / 2, z + .03, a + .16, .08, .1, f, xf); }
       for (let i = 1; i < 5; i++) box('wood', x - a / 2 + i * a / 5, y, z + .03, .028, c, .03, f, xf);
@@ -290,13 +291,14 @@ const G = {};
         while (s < Ln.len) {
           if (Ln.surf !== 'slab' && !V.isStair(k, s)) {
             // 连续坡面：卵石铺底、石板走中线；或者踩实的泥地里露几块石头
-            let e = s; while (e < Ln.len && !V.isStair(k, e)) e += .25; e = Math.min(e, Ln.len); const len = e - s, s0 = s, n = Math.max(1, Math.ceil(len / .4)), cob = Ln.surf === 'cobble', T = cob ? 1.25 : 2.6;
+            let e = s; while (e < Ln.len && !V.isStair(k, e)) e += .25; e = Math.min(e, Ln.len); const len = e - s, s0 = s, n = Math.max(1, Math.ceil(len / (k === 'ditch' ? .2 : .4))), cob = Ln.surf === 'cobble', T = cob ? 1.25 : 2.6;
             const top = (q, u, x, z) => q.y - .05 * u * u + (cob ? .035 : .09) * (noise(x * 1.7, z * 1.7) - .5);
-            surf(cob ? 'cobble' : 'ground', 7, n, (u, v) => { const q = at(s0 + v * len), R = q.r + .26, ct = G.dit.cut(k, s0 + v * len, q.r, R), w = mix(ct[0], ct[1], u), x = q.x - q.tz * R * w, z = q.z + q.tx * R * w; return [x, top(q, w, x, z), z]; }, (u, v, q) => [q[0] / T, q[2] / T], (u, v, q) => { const c = .8 + .35 * noise(q[0] * .9, q[2] * .9); return cob ? [c, c, c * .95] : [c * 1.35, c * 1.3, c * 1.2]; });
+            const fz = i => zoneOf({ lane: k, s: s0 + (i + .5) / n * len }), fk = z => { const f = SKIN[z]?.floor; return f === 'flag' ? 'ground' : f || (cob ? 'cobble' : 'ground'); }, FL = [...Array(n)].map((_, i) => fz(i));
+            for (const z of new Set(FL)) { const ft = SKIN[z]?.ft, mk = fk(z), T = mk === 'cobble' ? 1.25 : 2.6, cob = mk === 'cobble'; surf(mk, 7 * (z === 'ditch' ? 2 : 1), n, (u, v) => { const q = at(s0 + v * len), R = q.r + .26, ct = G.dit.cut(k, s0 + v * len, q.r, R), w = mix(ct[0], ct[1], u), x = q.x - q.tz * R * w, z = q.z + q.tx * R * w; return [x, top(q, w, x, z), z]; }, (u, v, q) => [q[0] / T, q[2] / T], (u, v, q) => { if (ft) { const g = .8 + .35 * noise(q[0] * .9, q[2] * .9); return ft.map(e => e * g); } const c = .8 + .35 * noise(q[0] * .9, q[2] * .9); return cob ? [c, c, c * .95] : [c * 1.35, c * 1.3, c * 1.2]; }, undefined, (u, v) => FL[Math.min(n - 1, Math.floor(v * n))] !== z || G.pit && G.pit(k, s0 + v * len, u)); }
             for (let d = .2; d < len - .3;) {
               const run = rr(.5, .85); if (!cob && rnd() > .3) { d += run; continue; }
               const a = at(s0 + d), b = at(s0 + Math.min(d + run - .02, len)), hw = cob ? rr(.27, .36) : rr(.16, .3), off = cob ? .12 * Math.sin((s0 + d) * .5) : rr(-.6, .6) * a.r, P = (q, u) => [q.x - q.tz * u, q.z + q.tx * u];
-              const y = (a.y + b.y) / 2 + .015, sl = b.y - a.y, uo = rnd() * 7, c = rr(.78, 1.12), A = P(a, off - hw), Bq = P(a, off + hw), C = P(b, off + hw * rr(.85, 1)), Dq = P(b, off - hw * rr(.85, 1)); quad('pave', [A[0], y - sl / 2, A[1]], [Bq[0], y - sl / 2, Bq[1]], [C[0], y + sl / 2, C[1]], [Dq[0], y + sl / 2, Dq[1]], [c, c, c * .97], ID, (u, v) => [uo + u * .35, uo + v * .4]); d += run;
+              const y = (a.y + b.y) / 2 + .015, sl = b.y - a.y, uo = rnd() * 7, c = rr(.78, 1.12), A = P(a, off - hw), Bq = P(a, off + hw), C = P(b, off + hw * rr(.85, 1)), Dq = P(b, off - hw * rr(.85, 1)); G.flag([A, Bq, C, Dq], [y - sl / 2, y + sl / 2], c, uo, { k, s: s0 + d, z: zoneOf({ lane: k, s: s0 + d }) }); d += run;
             }
             s = e; if (Ln.len - s < .3) break; continue;
           }
@@ -316,7 +318,7 @@ const G = {};
           s += run;
         }
       }
-      for (const y of YARDS) for (let x = -y.r - .2; x < y.r + .4; x += .62) for (let z = -y.r - .2; z < y.r + .4; z += .5) { if (Math.hypot(x, z) > y.r + .3) continue; const c = rr(.7, 1.1), X = y.x + x + rr(-.03, .03), Z = y.z + z + rr(-.03, .03), h = y.h + rr(-.03, .015) + .015, w = rr(.27, .3), d = rr(.21, .24); quad('pave', [X - w, h, Z + d], [X + w, h + rr(-.01, .01), Z + d], [X + w, h, Z - d], [X - w, h, Z - d], [c, c, c], ID, (u, v) => [u * .35 + X, v * .3 + Z]); }
+      for (const y of YARDS) for (let x = -y.r - .2; x < y.r + .4; x += .62) for (let z = -y.r - .2; z < y.r + .4; z += .5) { if (Math.hypot(x, z) > y.r + .3) continue; const c = rr(.7, 1.1), X = y.x + x + rr(-.03, .03), Z = y.z + z + rr(-.03, .03), h = y.h + rr(-.03, .015) + .015, w = rr(.27, .3), d = rr(.21, .24); G.flag([[X - w, Z + d], [X + w, Z + d], [X + w, Z - d], [X - w, Z - d]], [h, h + rr(-.01, .01)], c, X + Z, { yard: y }); }
     }],
     ['夯土起墙，上瓦', () => { G.age(); B.forEach((b, i) => { if (b.kind === 'cx') { b.key = 'CX_' + b.cx; return; } b.key = `H${String(i).padStart(3, '0')}_${b.kind}`; G.owner = b.key; house(b); if (b.up) house(b.up); }); OVER.forEach((o, i) => { if (o.cx) { o.key = 'CX_' + o.cx; return; } o.key = G.owner = `OVER_${i}`; over(o); }); }],
     ['封死巷子两侧', () => {
@@ -333,7 +335,7 @@ const G = {};
         const T = .42, bat = .13, uo = rnd() * 9, at = u => P[Math.round(u * n)], pt = (p, h, o) => [p.x + p.nx * o, h, p.z + p.nz * o]; P.forEach(p => { p.t = T; while (p.t > .04 && B.some(b => b.kind === 'cx' && rectSd(b, p.x + p.nx * (bat + p.t), p.z + p.nz * (bat + p.t)) < -.06)) p.t -= .04; });   // 墙背不许戳进能进的屋里
         // 下毛石上夯土：石头只砌到膝腰高；背后吃土的挡土墙才整面用石
         P.forEach(p => { const ly = p.lo + .6, o = H(p.x + p.nx * 1.1, p.z + p.nz * 1.1) - ly; p.s = Math.min(p.h, Math.max(ly + .5 + .55 * noise(p.x * .8, p.z * .8 + 30), o > .55 ? ly + o + .12 : 0)); });
-        for (let it = 0; it < 2; it++) { const q = P.map((p, i) => (P[Math.max(0, i - 1)].s + 2 * p.s + P[Math.min(n, i + 1)].s) / 4); P.forEach((p, i) => p.s = Math.min(p.h, q[i])); } P.forEach(p => { p.k = G.zone(p.x, p.z); if (p.k === 'link' && Math.hypot(p.x - YARDS[1].x, p.z - YARDS[1].z) < YARDS[1].r + 1.6) p.k = 'high'; }); for (let it = 0; it < 2; it++) for (let i = 0; i <= n;) { let j = i; while (j < n && P[j + 1].k === P[i].k) j++; if (P[j].L - P[i].L < 2.2 && (i || j < n)) { const k = i ? P[i - 1].k : P[j + 1].k; for (let m = i; m <= j; m++) P[m].k = k; } i = j + 1; }   // 换皮只在成段的地方换，不留巴掌大的补丁
+        for (let it = 0; it < 2; it++) { const q = P.map((p, i) => (P[Math.max(0, i - 1)].s + 2 * p.s + P[Math.min(n, i + 1)].s) / 4); P.forEach((p, i) => p.s = Math.min(p.h, q[i])); } P.forEach(p => { p.k = G.zone(p.x, p.z); if (G.hedge) G.hedge(p, p.lo + .6); if (p.k === 'link' && Math.hypot(p.x - YARDS[1].x, p.z - YARDS[1].z) < YARDS[1].r + 1.6) p.k = 'high'; }); for (let it = 0; it < 2; it++) for (let i = 0; i <= n;) { let j = i; while (j < n && P[j + 1].k === P[i].k) j++; if (P[j].L - P[i].L < 2.2 && (i || j < n)) { const k = i ? P[i - 1].k : P[j + 1].k; for (let m = i; m <= j; m++) P[m].k = k; } i = j + 1; }   // 换皮只在成段的地方换，不留巴掌大的补丁
         P.forEach(p => { p.s = clamp(p.s + SKIN[p.k].up, p.lo + .75, p.h); }); { const q = P.map((p, i) => P[Math.max(0, i - 1)].k === P[Math.min(n, i + 1)].k ? p.s : (P[Math.max(0, i - 1)].s + p.s + P[Math.min(n, i + 1)].s) / 3); P.forEach((p, i) => p.s = Math.min(p.h, q[i])); } P.forEach(p => { if (p.h - p.s < .3) p.s = p.h; });
         // 墙头接房子的地方：石头高度跟着房子走，接缝压一摞角石
         for (const [q, i0, di] of [[E0[0], 0, 1], [E0[1], n, -1]]) {
@@ -342,7 +344,7 @@ const G = {};
           for (let i = 0; y < H1 - .15; i++) { const h = Math.min(.2 + .2 * hh(i, 1), H1 - y), w = (i % 2 ? .46 : .3) + .1 * hh(i, 2), c = (.6 + .32 * hh(i, 3)) * mix(.6, 1, smooth(0, 1.2, y - p0.lo - .6)), o = bat * (y - p0.lo) / (p0.h - p0.lo) + .165 - .04 * hh(i, 4) - (Math.hypot(q.x - YARDS[1].x, q.z - YARDS[1].z) < 6 ? -.16 : 0), a0 = [q.x + p0.nx * o, q.z + p0.nz * o]; box('stone', w / 2 - .12, y + h / 2, 0, w, h - .004, .3, [c * .96, c, c * .94], (x, yy, z) => [a0[0] + tx * x + p0.nx * z, yy, a0[1] + tz * x + p0.nz * z], .4); y += h; }
         }
         P.forEach(p => TOPS.push([p.x, p.z, p.h]));
-        const bt = (p, y) => (y - p.lo) / (p.h - p.lo) * bat;
+        const bt = (p, y) => (y - p.lo) / (p.h - p.lo) * bat; (G.walls = G.walls || []).push({ P, n, uo, pt, bt });
         surf('stone', n, 4, (u, v) => { const p = at(1 - u), y = mix(p.lo, p.s, v); return pt(p, y, bt(p, y) + .07 * noise(p.x * 3, y * 3 + p.z * 3)); }, (u, v, q) => [uo - at(1 - u).L / 2.2, q[1] / 2.2], (u, v) => { const c = mix(.42, .95, v); return [c * .95, c, c * .94]; });
         surf('stone', n, 1, (u, v) => { const p = at(1 - u); return pt(p, p.s, bt(p, p.s) + v * .14); }, (u, v) => [uo - at(1 - u).L / 2.2, v * .07], [.9, .93, .85]);
         for (const zk of new Set(P.map(p => p.k))) { const sk = SKIN[zk], us = sk.wall === 'stone' ? 2.2 : 3 / (sk.uv || 1), tn = sk.tint;
@@ -385,7 +387,7 @@ const G = {};
         if (b.infill || !b.door || b.open || b.kind === 'stage') continue;
         const side = b.door[0] > 0 ? -1 : 1, x = side * (b.w / 2 - .7), p = b.xf(x, 0, b.d / 2 + .3), y = laneY(p[0], p[2]); if (laneSd(p[0], p[2]) > .12 || Math.abs(x - b.door[0]) < 1.1) continue; if (V.inSlide(p[0], p[2], .5) || V.bars.some(d => Math.hypot(d.x - p[0], d.z - p[2]) < d.hw + .7)) continue; if (G.dit.sd(p[0], p[2]) < .5) for (const o of [-.6, -.1, .4]) G.dit.keep.push([p[0] + b.nz * o, p[2] - b.nx * o]); const r = rnd();
         if (r < .3 && Math.hypot(p[0] - V.story.spot.coffin[0], p[2] - V.story.spot.coffin[1]) > 3.2 && laneSd(p[0] - 0, p[2]) > -.3 && b.lane && LANES[b.lane].tier !== 'one') { pot(p[0], y - .02, p[2], .3, .68, [.042, .034, .027]); obst.push({ x: p[0], z: p[2], r: .26 }); if (rnd() < .5) { const q = b.xf(x - side * .6, 0, b.d / 2 + .24); pot(q[0], y - .02, q[2], .2, .42, [.05, .04, .032]); } }
-        else if (r >= .3 && r < .66) { const X = (a, h, c) => b.xf(x + a, h, b.d / 2 + c), yb = y - b.y; for (let j = 0; j < 8; j++) for (let i = 0; i < 7; i++) { const q = X(-.55 + i * .17 + rr(-.03, .03), 0, .16 + rr(-.04, .04)), q0 = X(-.55 + i * .17, 0, -.02), c = rr(.5, 1); tube('bark', v3(q0[0], y + .08 + j * .15, q0[2]), v3(q[0], y + .08 + j * .15 + rr(-.02, .02), q[2]), .075, .075, [c, c * .9, c * .78], 5); const cc = b.xf(0, 0, 1), o = b.xf(0, 0, 0); } }
+        else if (r >= .3 && r < .66) { const n0 = K.bark.i.length, X = (a, h, c) => b.xf(x + a, h, b.d / 2 + c), yb = y - b.y; for (let j = 0; j < 8; j++) for (let i = 0; i < 7; i++) { const q = X(-.55 + i * .17 + rr(-.03, .03), 0, .16 + rr(-.04, .04)), q0 = X(-.55 + i * .17, 0, -.02), c = rr(.5, 1); tube('bark', v3(q0[0], y + .08 + j * .15, q0[2]), v3(q[0], y + .08 + j * .15 + rr(-.02, .02), q[2]), .075, .075, [c, c * .9, c * .78], 5); const cc = b.xf(0, 0, 1), o = b.xf(0, 0, 0); } if (b.zone !== 'high') K.bark.i.length = n0; }   // 柴垛只有高台泥路有
         else if (r < .85) for (let j = 0; j < 4; j++) { const a = b.xf(x + j * .12, 0, b.d / 2 + .32), c = b.xf(x + j * .12 + rr(-.3, .3), 0, b.d / 2 + .06); tube('bark', v3(a[0], y, a[2]), v3(c[0], y + rr(2.4, 3.2), c[2]), .035, .025, [.8, .82, .55], 5); }
       }
       // 横在头顶的晾衣竿与衣服
