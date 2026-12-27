@@ -104,7 +104,7 @@
     flash.intensity = Math.max(flash.intensity * (1 - n), flashOn && !air ? n * wallQ * mix(LT.wall * Math.max(G.indoor(P.x, P.fy + 1.4, P.z) !== null ? .3 : 0, smooth(.15, .6, P.dark)), LT.wallN * seeK, w) * (wallD + .5) ** 1.25 : 0) * (1 - lampK); };
   const pts = []; for (let i = 0; i < 3; i++) { const p = new THREE.PointLight(0, 0, 8, 1.6); scene.add(p); pts.push(p); }
   // 全图只有这几个灯光系数，谁也不许逐处调：room 屋里的灯火，sky 窗洞天光，dark 暗处随身微光，torch 近夜随身光，wall/wallN 白天、黑天贴着墙时落在墙上的光
-  const LT = { room: 7, sky: 2, dark: 16, torch: 24, wall: 6, wallN: 5 };
+  const LT = { room: 7, sky: 2, dark: 16, torch: 6, wall: 6, wallN: 5 };
   const halos = [], shafts = [];
 
   // ---------- 后期 ----------
@@ -296,7 +296,7 @@
     for (let i = 0; i < beams.length; i++) { const o = beams[i], h = glare[i], q = shaftsC[i], u = o.userData; o.visible = h.visible = q.visible = litK > .01; if (!o.visible) continue; const D = u.p.distanceTo(cam.position), f = ((cam.position.x - u.p.x) * c.nx + (cam.position.z - u.p.z) * c.nz) / D, w = u.s * 2.6 * smooth(25, 120, D);
       o.position.set(u.p.x + c.nz * w, u.p.y, u.p.z - c.nx * w); h.position.copy(o.position); o.quaternion.copy(cam.quaternion); h.quaternion.copy(cam.quaternion); o.scale.setScalar(.2 + D * .0068);   /* 远看把两盏灯略拉开，一百多米外才还是两点 */
       h.scale.setScalar(.7 + D * .034); const k = smooth(-.1, .5, f) * litK; o.material.opacity = k; h.material.opacity = k * mix(.3, .95, smooth(30, 100, D));
-      const P4 = q.geometry.attributes.position, L = mix(30, 95, smooth(40, 100, D)); W.copy(cam.position).sub(o.position).cross(q.userData.d).normalize(); for (let i = 0; i <= SN; i++) { const t = (i / SN) ** 2, r = mix(.3, .12 * L, t); B.copy(o.position).addScaledVector(q.userData.d, L * t); for (let j = 0; j < 5; j++) { const s = (j / 2 - 1) * r; P4.setXYZ(i * 5 + j, B.x + W.x * s, B.y + W.y * s, B.z + W.z * s); } } P4.needsUpdate = true; q.material.opacity = litK * mix(.1, .8, smooth(12, 90, D)) * smooth(3, 14, D) * mix(1, .8, U.uDk.value); } };
+      const P4 = q.geometry.attributes.position, L = mix(30, 95, smooth(40, 100, D)); W.copy(cam.position).sub(o.position).cross(q.userData.d).normalize(); for (let i = 0; i <= SN; i++) { const t = (i / SN) ** 2, r = mix(.3, .12 * L, t); B.copy(o.position).addScaledVector(q.userData.d, L * t); for (let j = 0; j < 5; j++) { const s = (j / 2 - 1) * r; P4.setXYZ(i * 5 + j, B.x + W.x * s, B.y + W.y * s, B.z + W.z * s); } } P4.needsUpdate = true; q.material.opacity = litK * mix(.07, .27, smooth(12, 90, D)) * smooth(3, 14, D) * mix(1, .8, U.uDk.value); } };
   const mkMist = tex => {                                          // 巷子里的灯被屋顶挡着，把晕抬到从山顶刚好看得见的高度
     const e = [V.shrine.x - .3, V.shrine.y + 1.6, V.shrine.z + .9], roof = (x, z) => { let h = V.H(x, z); for (const b of V.B) { const dx = x - b.x, dz = z - b.z, lz = Math.abs(dx * b.nx + dz * b.nz), lx = Math.abs(dx * b.nz - dz * b.nx); if (lx < b.w / 2 + .5 && lz < b.d / 2 + .6) h = Math.max(h, b.y + b.wall + (b.pitch || .6) * b.d / 2 * Math.max(0, 1 - lz / (b.d / 2)) + .35); } return h; };
     const near = [];   // 就在脚边的几盏本来就看得见，不用另加晕
