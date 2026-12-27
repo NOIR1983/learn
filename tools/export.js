@@ -94,7 +94,7 @@ const { chromium } = require('playwright'), fs = require('fs'), path = require('
           // 关着大门站在祠堂里，外头什么都算看不见
           shut: area({ x: K.x, z: K.z, nx: K.nx, nz: K.nz, w: 2 * K.W - .6, d: 2 * K.D - .6 }, K.L), shutDoor: '祠堂大门',
           // 山顶：站定朝村子 watch 秒，绳全松，灯照 lampPlan 的 off 时刻灭；到过社坛后走出 leave 就收场
-          village: { x: 0, y: 0, z: -40 }, watch: 1.5, idle: 10, leave: (c => area({ x: c.x + c.nx * .8, z: c.z + c.nz * .8, nx: c.nx, nz: c.nz, w: 6.4, d: 6.4 }, c.y))(V.approach.car.look), stay: V.leave.stay, turnBack: (b => b.map(q => ({ x: R(q.x), y: R(q.y), z: R(q.z) })))(V.approach.back.filter((q, i) => i % 4 === 0)), turnAt: V.leave.turn,
+          village: { x: 0, y: 0, z: -40 }, watch: 1.5, idle: 10, leave: (c => area({ x: c.x + c.nx * .8, z: c.z + c.nz * .8, nx: c.nx, nz: c.nz, w: 6.4, d: 6.4 }, c.y))(V.approach.car.look), turnBack: (b => b.map(q => ({ x: R(q.x), y: R(q.y), z: R(q.z) })))(V.approach.back.filter((q, i) => i % 4 === 0)), turnAt: V.leave.turn,
           rooms: Object.entries(S.rooms).map(([k, [name]]) => ({ name, areas: [...V.vols.filter(v => v.home === k && !v.tag).map(v => area(v, v.y0, v.y1)), ...(names[k] ? [] : V.rects.filter(r => r.clip).map(r => area(r, r.y)))] })),
           // 灯的时刻表（种子固定，重开复位）。on：上山、到过戏台、松绳那一刻、下山四个阶段亮不亮；off：绳落后第几秒灭、亮、灭…（单数次灭双数次亮）；
           // flick：下山时亮几秒、灭几秒轮着来，走进 near 米又移开视线就永远灭了。end 秒后全黑，再静 quiet 秒亮车灯；灯在眼前灭掉时先全黑 black 秒，再用 recover 秒看清脚边 torch 米

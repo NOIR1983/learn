@@ -37,7 +37,7 @@ namespace WuCun
             for (int i = 0; i < handles.Length && n < 0; i++) { var d = handles[i] - p; if (Mathf.Abs(d.y) > .7f) continue; d.y = 0f; if (d.magnitude < 1.15f && (d.magnitude < .35f || Vector3.Dot(f.normalized, d.normalized) > .4f)) n = i; }
             if (n < 0) return false; bool above = handles[n].y > floorY - 1f;
             // 板正要压到或顶到人的那一层，人站在板位上就不动；梯口有人也不动
-            if (up != above && Mathf.Abs(transform.InverseTransformPoint(feet).z) < .45f || hole.Has(p, -.2f, 3.5f, 1f)) { Debug.Log("[雾村] 人在闸口，绳子拉不动"); return true; }
+            if (up != above && Mathf.Abs(transform.InverseTransformPoint(feet).z) < .45f || hole.Has(p, -.2f, 3.5f, 1f)) { Debug.Log("[雾村] 你站在闸板底下，退开两步再拉绳"); return true; }
             up = !up; return true;
         }
     }

@@ -120,7 +120,7 @@ namespace WuCun.EditorTools
         static void BuildStory(GameObject root, VillageLayout.Story q, VillageAxes ax, Dictionary<string, Transform> nodes, Dictionary<string, VillageDoor> doors, Transform player, Camera cam, VillageSlab slab, List<VillageStory.Item> it)
         {
             if (q == null || q.items == null || q.groups == null) return; var st = root.AddComponent<VillageStory>(); st.player = player; st.eye = cam; VillageDoor d; if (doors.TryGetValue(q.topDoor, out d)) st.topDoor = d;
-            if (doors.TryGetValue(q.shutDoor, out d)) st.shutDoor = d; st.slab = slab; st.stage = ToArea(q.stage, ax); st.shrine = ToArea(q.shrine, ax); st.shut = ToArea(q.shut, ax); st.leave = ToArea(q.leave, ax); if (q.stay > 0f) st.stay = q.stay; if (q.turnAt > 0f) st.turnAt = q.turnAt; if (q.turnBack != null) st.turnBack = System.Array.ConvertAll(q.turnBack, t => ax.To(t.x, t.y, t.z)); if (q.village != null) st.village = ax.To(q.village.x, q.village.y, q.village.z); if (q.watch > 0f) st.watch = q.watch; st.idle = q.idle;
+            if (doors.TryGetValue(q.shutDoor, out d)) st.shutDoor = d; st.slab = slab; st.stage = ToArea(q.stage, ax); st.shrine = ToArea(q.shrine, ax); st.shut = ToArea(q.shut, ax); st.leave = ToArea(q.leave, ax); if (q.turnAt > 0f) st.turnAt = q.turnAt; if (q.turnBack != null) st.turnBack = System.Array.ConvertAll(q.turnBack, t => ax.To(t.x, t.y, t.z)); if (q.village != null) st.village = ax.To(q.village.x, q.village.y, q.village.z); if (q.watch > 0f) st.watch = q.watch; st.idle = q.idle;
             if (q.lampPlan != null && q.lampPlan.lamps != null)
             {
                 var lp = q.lampPlan; st.lampEnd = lp.end; st.lampQuiet = lp.quiet; st.lampNear = lp.near; st.black = lp.black; st.recover = lp.recover;
