@@ -1,0 +1,33 @@
+# 依赖和缓存
+node_modules/
+.cache/
+__pycache__/
+# Unity
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+*.csproj
+*.sln
+# Godot
+.godot/
+.import/
+# Unreal
+Intermediate/
+Saved/
+DerivedDataCache/
+# 编辑器和系统
+.vs/
+.idea/
+.DS_Store
+Thumbs.db
+# 密钥
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.keystore
+*.jks
+*.p12
