@@ -38,9 +38,9 @@ css=re.sub(r'url\(\.\./art/(\w+)\.webp\)',lambda m:f"url({uri(game/'art'/(m[1]+'
 css+='\n'+(here/'look.css').read_text()+'\nhtml.look{'+''.join(f"--{n}:url({uri(here.parent/'art'/(n+'.webp'))});" for n in ['dawn','dusk','pier','weft'])+'}\n'
 # 竖卡取景：现有图是方的，竖格只能留 3/4 宽，每张按脸的位置单独对中（0 左 1 右）
 FOCUS={0:.62,1:.5,2:.62,3:.72,4:.62,5:.55,6:.6,7:.6,8:.62,9:.45,10:.72,11:.75,12:.5,13:.6,14:.5,15:.6,16:.5,17:.6,18:.55,19:.6,20:.55,21:.6,22:.7,23:.5,24:.75,25:.55,26:.6,27:.6,28:.6,29:.5,30:.55,31:.6,32:.6,33:.7,34:.6,35:.45,36:.5,37:.55,38:.5,39:.6,40:.5,41:.5,42:.3,43:.7,44:.6,45:.6,46:.6,47:.6}
-# 48 个画格各配一个动作草模（共 15 个，另用镜像拉开）
-POSE=[0,6,11,13,8,4,14,13, 12,14,6,3, 7,13,12,5, 6,11,14,9, 7,0,12,14, 3,1,5,8, 11,1,4,9, 12,12,12,14, 6,2,10,4, 9,6,12,14, 13,14,14,2]
-css+=''.join(f'.look .art{i}{{--fx:{(1-FOCUS[i])*2-1:.2f};--px:{POSE[i]%5*25}%;--py:{POSE[i]//5*50}%}}' for i in range(48))+f"\n.look{{--pose:url({uri(here.parent/'art/pose.webp')})}}\n"
+# 前 24 格一张一个动作草模（卡牌草模.py 出图），后 24 格先借用最接近的
+POSE=[*range(24), 11,5,15,4,0,9,21,19,22,22,14,8, 20,12,19,5,9,15,7,6,3,18,6,17]
+css+=''.join(f'.look .art{i}{{--fx:{(1-FOCUS[i])*2-1:.2f};--px:{POSE[i]%6*20}%;--py:{POSE[i]//6*100/3:.3f}%}}' for i in range(48))+f"\n.look{{--pose:url({uri(here.parent/'art/pose.webp')})}}\n"
 html=(game/'index.html').read_text()
 html=html.replace('<link rel="stylesheet" href="src/style.css">','<style>'+css+'</style>')
 def js(m):
@@ -51,4 +51,5 @@ def js(m):
     pre='<script>\n'+(here/'look.js').read_text()+'</script>\n' if n=='rig.js' else ''
     return pre+'<script>\n'+s.replace('</script','<\\/script')+'</script>'
 html=re.sub(r'<script src="src/([\w]+\.js)"></script>',js,html)
+html=html.replace('</body>','<script>if(window.Look.on){const s=document.createElement("script");s.src="heroes.js";document.head.append(s)}</script>\n</body>')
 (here.parent/'stage.html').write_text(html); print(round(len(html)/1e6,2),'MB')

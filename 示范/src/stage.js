@@ -31,7 +31,7 @@
   info:()=>({moves:state.moves,busy,lag:queue.length,total:R.score(state).total,board:state.board.map(u=>u&&[u.id,u.owner,u.power]),land:state.land})}
  const slow=()=>{const r=window.Look.rate;for(const a of document.getAnimations())if(a.playbackRate!==r)a.playbackRate=r;requestAnimationFrame(slow)};slow()
  addEventListener('message',e=>{const m=e.data;if(!m||m.arc!==2)return
-  if(m.do==='load')load(m.n);else if(m.do==='demo'){now=m.n;demo()}else if(m.do==='rate')window.Look.rate=m.v;else if(m.do==='pose')window.Look.pose?.(m.v)
+  if(m.do==='load')load(m.n);else if(m.do==='demo'){now=m.n;demo()}else if(m.do==='rate')window.Look.rate=m.v;else if(m.do==='pose')window.Look.pose?.(m.v);else if(m.do==='hero'){window.Heroes?.act(0,m.v);window.Heroes?.act(1,m.v)}
   else{if(m.do==='see')queue=queue.filter(q=>q.do!=='see');queue.push(m);settle()}})
  load(0);send({do:'ready'})
 }

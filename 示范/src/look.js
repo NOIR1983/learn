@@ -6,7 +6,7 @@ const on=location.hash.includes('new')
 const L=window.Look={on,rate:1}
 if(!on)return
 document.documentElement.classList.add('look')
-if(location.hash.includes('pose'))document.documentElement.classList.add('pose')
+if(!location.hash.includes('flat'))document.documentElement.classList.add('pose')
 L.pose=v=>document.documentElement.classList.toggle('pose',v)
 const $=id=>document.getElementById(id)
 const calm=matchMedia('(prefers-reduced-motion: reduce)')
@@ -283,12 +283,18 @@ L.strike=({old,events,action,player:p,cards,score,face,skill,quick,audible})=>{
  if(calm.matches){card.style.visibility='';held=null;land=events.land.slice();drawChart();[0,1].forEach(o=>total(o).textContent=after[o]);events.powers.forEach((v,i)=>v!=null&&num(i,v));return 420}
  // 0 领袖技：半身像横切进来，压住全场
  if(skill){go(T,()=>{sound('hero');$('arena').insertAdjacentHTML('beforeend','<div class="cutin '+(p?'r':'')+'"><div class="strip">'+face+'<b>'+skill+'</b></div></div>');document.querySelectorAll('.cutin,.cutin *').forEach(e=>e.getAnimations().forEach(a=>a.playbackRate=L.rate))});T+=640;go(T+60,()=>document.querySelector('.cutin')?.remove())}
+ // 主将先动手，牌随后到
+ const hurt=events.some(e=>(e.delta<0)||(e.type==='land'&&e.stolen)),act=(o,n,k)=>window.Heroes?.act(o,n,k)
+ if(window.Heroes&&!quick){if(skill)go(30,()=>act(p,'skill',1.35));else{go(T,()=>act(p,'play',1.25));T+=130}}
  // 1 落牌：加速砸下，停两格，桌子才震
  const P=pos(cell)
  go(T,()=>{card.style.visibility='';el(cell).style.zIndex=9;play(card,[{transform:'translate('+(p?46:-46)+'%,-88%) scale(1.62) rotate('+(p?9:-9)+'deg)',filter:'brightness(1.12)',opacity:.2},{opacity:1,offset:.3},{transform:'translate(0,0) scale(1.03) rotate(0)',filter:'none'}],{duration:165,easing:'cubic-bezier(.6,0,.95,.6)'})})
  T+=165
  go(T,()=>{sound('slam');kick=quick?3:7;kickDir=[.35,1];burst(P.x,P.y,92,side(p));press(P);play(card,[{scale:'1.08 .9'},{scale:'.97 1.04',offset:.55},{scale:'1 1'}],{duration:190});el(cell).style.zIndex='';splat(P.x,P.y+P.h*.3,side(p),16,150)})
  T+=quick?70:125
+ let struck=false
+ if(window.Heroes&&!quick&&hurt){go(T-60,()=>act(p,'slash',1.3));T+=215}
+ const reel=()=>{if(!struck){struck=true;act(foe,'hit',1)}}
  // 2 之后每个事件都要有来处、有落点
  let src='card',lk=0,ls=0,hits=0
  const step=n=>{T+=n*K}
@@ -297,7 +303,7 @@ L.strike=({old,events,action,player:p,cards,score,face,skill,quick,audible})=>{
    const i=e.cell,x=i%5-cell%5,y=floor(i/5)-floor(cell/5),dir=abs(x)>=abs(y)?[Math.sign(x)||1,0]:[0,Math.sign(y)]
    const t0=T,org=src,d=e.stolen?250:210
    go(t0,()=>{anim.push({i,from:land[i],t:0,t0:clock,d,dir});land[i]=p;const c=pos(i)
-    if(e.stolen){sound('rip');brush(org==='card'?P:at(org),c,side(p),24,320,.05);slash(c.x,c.y,-.5,96,side(p));scraps(c.x,c.y,side(foe),13,dir);splat(c.x-dir[0]*60,c.y-dir[1]*40,side(p),14,150,atan2(dir[1],dir[0]),.7);kick=max(kick,3.4);kickDir=[abs(dir[0]),abs(dir[1])]}
+    if(e.stolen){reel();sound('rip');brush(org==='card'?P:at(org),c,side(p),24,320,.05);slash(c.x,c.y,-.5,96,side(p));scraps(c.x,c.y,side(foe),13,dir);splat(c.x-dir[0]*60,c.y-dir[1]*40,side(p),14,150,atan2(dir[1],dir[0]),.7);kick=max(kick,3.4);kickDir=[abs(dir[0]),abs(dir[1])]}
     else sound('wash',.8)})
    step(e.stolen?135:80);ls++;continue}
   if(e.type==='fire'||e.type==='port'){
@@ -313,7 +319,7 @@ L.strike=({old,events,action,player:p,cards,score,face,skill,quick,audible})=>{
    const b=el(i).querySelector('.power');play(b,[{scale:1.55},{scale:.94,offset:.5},{scale:1}],{duration:230,easing:'ease-out'})}
   if(d<0){
    go(T,()=>{const c=pos(i),o=origin==='card'?P:at(origin),a=atan2(c.y-o.y,c.x-o.x);if(hypot(c.x-o.x,c.y-o.y)>150)brush(o,{x:c.x-cos(a)*46,y:c.y-sin(a)*36},side(p),12,240,.06)})
-   go(T+95,()=>{const c=pos(i),h=min(1,.5+abs(d)/12);sound('cut',h);slash(c.x,c.y,hits++%2?-.62:.62,118,side(p));splat(c.x,c.y,side(p),9+abs(d),150);kick=max(kick,2+3*h);kickDir=[1,.4]
+   go(T+95,()=>{const c=pos(i),h=min(1,.5+abs(d)/12);reel();sound('cut',h);slash(c.x,c.y,hits++%2?-.62:.62,118,side(p));splat(c.x,c.y,side(p),9+abs(d),150);kick=max(kick,2+3*h);kickDir=[1,.4]
     play(el(i).querySelector('.unit'),[{filter:'brightness(2.1) saturate(.2)',translate:0},{filter:'brightness(.55)',translate:'5px 2px',offset:.25},{translate:'-4px 0',offset:.5},{filter:'none',translate:0}],{duration:240});show(abs(d)>=6)})
    step(125)
   }else if(e.type==='link'&&i!==cell){
