@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>星铸战线 · 魔导对决</title>
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<div id="arena">
+<header>
+  <div class="brand"><span data-icon="crest"></span><div><h1>星铸战线</h1><button data-ui="vista" id="portName" title="观景"></button><small>ASTRAL FRONT</small></div></div>
+  <div class="turn"><div id="turn"></div><div id="round"></div></div>
+  <nav>
+    <button data-ui="log" title="本局战报" aria-label="本局战报" data-icon="log"></button>
+    <button data-ui="help" title="对战规则" aria-label="对战规则" data-icon="help"></button>
+    <button data-ui="sound" id="sound" title="音效" aria-label="音效" data-icon="sound"></button>
+    <button data-ui="full" title="切换全屏" aria-label="切换全屏" data-icon="full"></button>
+    <button data-ui="trEntry" class="menu trailNav">群岛远征</button>
+    <button data-ui="bcEntry" class="menu cupNav">三局两胜</button>
+    <button data-ui="setup" class="menu" title="新对局与难度" aria-label="新对局与难度"><span data-icon="shuffle"></span>新对局</button>
+  </nav>
+</header>
+<main>
+  <aside id="hero0" class="hero ally"></aside>
+  <section class="table" aria-label="四路战场">
+    <div class="board">
+      <div class="stud tl"></div><div class="stud tr"></div><div class="stud bl"></div><div class="stud br"></div>
+      <div class="sideScores ally" id="rows0"></div>
+      <div id="field"></div>
+      <div class="sideScores rival" id="rows1"></div>
+    </div>
+  </section>
+  <aside id="hero1" class="hero rival"></aside>
+</main>
+<div class="ribbon" aria-live="polite"><i></i><span id="message"></span><i></i></div>
+<footer>
+  <div class="flank left"><button id="library" class="deckbutton" data-ui="library"></button></div>
+  <section id="hand" aria-label="我的手牌"></section>
+  <div class="flank right"><div id="commands"></div></div>
+</footer>
+<div id="toast"></div>
+</div>
+<dialog id="modal" aria-labelledby="modalTitle"></dialog>
+<script src="src/rig.js"></script>
+<script src="src/supply.js"></script>
+<script src="src/relics.js"></script>
+<script src="src/forge.js"></script>
+<script src="src/atlas.js"></script>
+<script src="src/frontier.js"></script>
+<script src="src/doctrine.js"></script>
+<script src="src/rules.js"></script>
+<script src="src/ai.js"></script>
+<script src="src/ghost.js"></script>
+<script src="src/voyage.js"></script>
+<script src="src/market.js"></script>
+<script src="src/pairs.js"></script>
+<script src="src/showcase.js"></script>
+<script src="src/counter.js"></script>
+<script src="src/series.js"></script>
+<script src="src/cup.js"></script>
+<script src="src/cupview.js"></script>
+<script src="src/review.js"></script>
+<script src="src/islands.js"></script>
+<script src="src/road.js"></script>
+<script src="src/trail.js"></script>
+<script src="src/playtest.js"></script>
+<script src="src/harbor.js"></script>
+<script src="src/trailview.js"></script>
+<script src="src/district.js"></script>
+<script src="src/loadout.js"></script>
+<script src="src/itinerary.js"></script>
+<script src="src/silhouette.js"></script>
+<script src="src/debrief.js"></script>
+<script src="src/marketart.js"></script>
+<script src="src/standards.js"></script>
+<script src="src/grip.js"></script>
+<script src="src/ledger.js"></script>
+<script src="src/history.js"></script>
+<script src="src/chronicle.js"></script>
+<script src="src/ui.js"></script>
+</body>
+</html>
