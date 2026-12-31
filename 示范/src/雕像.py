@@ -64,30 +64,34 @@ class Field:
         return v,N,f,np.clip(ao,.18,1)
 # ---------- 三、网格收集 ----------
 class Model:
-    DROP=();TINT={}
+    DROP=();TINT={};TOON=False   # TOON：三渲二，阴影不烤进颜色，单层布做成有厚度的双面
     def __init__(s,rig): s.r=rig;s.parts={};s.drop=Model.DROP;s.tint=Model.TINT
     def put(s,mat,v,n,f,w,col):
         """w: (N,k) 骨号, (N,k) 权重；col: (N,3) 或三元组"""
         if mat in s.drop:return
-        if mat in s.tint:c=np.broadcast_to(np.array(col,float),(len(v),3));col=c.max(1,keepdims=True)*np.array(s.tint[mat])
+        if mat in s.tint:c=np.array(col,float);c=np.broadcast_to(c,(len(v),c.shape[-1]));k=c[:,:3].max(1,keepdims=True)*np.array(s.tint[mat]);col=np.c_[k,c[:,3:]]
         J,W=w;J=np.asarray(J);W=np.asarray(W,float)
         if W.shape[1]<4: J=np.pad(J,((0,0),(0,4-J.shape[1])));W=np.pad(W,((0,0),(0,4-W.shape[1])))
         n=nrm(n);fn=np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]]);bad=(fn*n[f].sum(1)).sum(1)<0;f=np.array(f);f[bad]=f[bad][:,[0,2,1]]
         o=np.argsort(-W,1)[:,:4];J=np.take_along_axis(J,o,1);W=np.take_along_axis(W,o,1);W/=np.maximum(W.sum(1,keepdims=True),1e-9)
-        s.parts.setdefault(mat,[]).append((v,nrm(n),f,J,W,np.broadcast_to(np.array(col,float),(len(v),3))))
+        s.parts.setdefault(mat,[]).append((v,nrm(n),f,J,W,np.broadcast_to(np.array(col,float),(len(v),np.shape(col)[-1]))))
     def one(s,b,n): return np.full((n,1),s.r.i(b)),np.ones((n,1))
     def field(s,mat,F,lo,hi,h,col,faces=None,soft=.02,paint=None):
         v,n,f,ao=F.mesh(lo,hi,h,faces);_,W=F.d(v,True);k=list(W);D=np.stack([W[b] for b in k],1);w=np.exp(-(D-D.min(1,keepdims=True))/soft)
         c=np.array(col,float)*np.ones((len(v),1));c=paint(v,n,c) if paint else c
-        s.put(mat,v,n,f,(np.array([s.r.i(b) for b in k])*np.ones((len(v),1),int),w),c*ao[:,None]);return v
-    def grid(s,mat,P,w,col,closed=False,shade=None):
+        s.put(mat,v,n,f,(np.array([s.r.i(b) for b in k])*np.ones((len(v),1),int),w),np.c_[c,ao] if Model.TOON else c*ao[:,None]);return v
+    def grid(s,mat,P,w,col,closed=False,shade=None,line=None,thick=.006):
         """P: (a,b,3) 曲面网格；w: (a,b,k) 骨号和权重"""
+        if Model.TOON:shade=None
         a,b,_=P.shape;du=np.gradient(P,axis=0);dv=np.gradient(P,axis=1)
         if closed: dv=(np.roll(P,-1,1)-np.roll(P,1,1))/2
         n=nrm(np.cross(dv,du));o=P-P.mean(1,keepdims=True) if closed else P*[1,0,1];n=n*np.where((n*o).sum((1,2) if closed else (0,1,2),keepdims=True)<0,-1,1);n=n.reshape(-1,3);i=np.arange(a*b).reshape(a,b);j=np.roll(i,-1,1) if closed else i[:,1:];i0=i if closed else i[:,:-1]
         q=np.stack([i0[:-1],j[:-1],i0[1:],j[1:]],-1).reshape(-1,4);f=np.concatenate([q[:,[0,1,2]],q[:,[1,3,2]]])
         c=np.array(col,float)*np.ones((a*b,1));c=c*shade.reshape(-1,1) if shade is not None else c
-        s.put(mat,P.reshape(-1,3),n,f,(w[0].reshape(a*b,-1),w[1].reshape(a*b,-1)),c)
+        W=(w[0].reshape(a*b,-1),w[1].reshape(a*b,-1));s.put(mat,P.reshape(-1,3),n,f,W,c)
+        if Model.TOON and not closed:
+            Q=P.reshape(-1,3)-n*thick;s.put(mat,Q,-n,f,W,c*.8 if line is None else np.broadcast_to(np.array(line,float),c.shape))
+            e=np.concatenate([i[0],i[1:,-1],i[-1,::-1][1:],i[::-1,0][1:]]);m=len(e);V2=np.concatenate([P.reshape(-1,3)[e],Q[e]]);k=np.arange(m-1);F2=np.concatenate([np.stack([k,k+1,k+m],1),np.stack([k+1,k+1+m,k+m],1)]);ct=P.reshape(-1,3).mean(0);N2=np.tile(nrm(P.reshape(-1,3)[e]-ct),(2,1));s.put(mat,V2,N2,F2,(np.tile(W[0][e],(2,1)),np.tile(W[1][e],(2,1))),np.tile(c[e],(2,1)))
     def tube(s,mat,path,r,w,col,flat=None,up=None,sides=7,shade=None):
         """沿路径的管子或扁带。r: 每点半径；flat: 厚度比例；up: 每点的外法线"""
         path=np.array(path,float);m=len(path);T=nrm(np.gradient(path,axis=0));up=np.broadcast_to(np.array(up if up is not None else (0,0,1),float),path.shape)
@@ -109,7 +113,7 @@ class Model:
                 i=np.arange(36).reshape(6,6);qd=np.stack([i[:-1,:-1],i[1:,:-1],i[:-1,1:],i[1:,1:]],-1).reshape(-1,4)
                 s.put(mat,(P+c).reshape(-1,3),n.reshape(-1,3),np.concatenate([qd[:,[0,1,2]],qd[:,[1,3,2]]]),s.one(bone,36),col)
 # ---------- 四、写 GLB ----------
-MAT={'skin':(.62,0,None),'cloth':(.86,0,None),'leather':(.5,.0,None),'hair':(.46,0,None),'metal':(.3,1,None),'fur':(.95,0,None),'eye':(.12,0,None),'glow':(.4,0,(1,.72,.35))}
+MAT={'face':(.6,0,None),'skin':(.62,0,None),'cloth':(.86,0,None),'leather':(.5,.0,None),'hair':(.46,0,None),'metal':(.3,1,None),'fur':(.95,0,None),'eye':(.12,0,None),'glow':(.4,0,(1,.72,.35))}
 def write(m,clips,path):
     r=m.r;buf=bytearray();views=[];acc=[]
     def put(a,ct,ty,tgt=None,norm=False,mm=False):
@@ -124,8 +128,8 @@ def write(m,clips,path):
     for k,L in m.parts.items():
         o=0;F=[]
         for x in L:F.append(x[2]+o);o+=len(x[0])
-        c=lambda i:np.concatenate([x[i] for x in L]);v,n,J,W,C=c(0),c(1),c(3),c(4),c(5);F=np.concatenate(F);tot+=len(F)
-        w=np.round(W*255);w[:,0]+=255-w.sum(1);n8=np.pad(np.round(n*127),((0,0),(0,1))).astype(np.int8);c8=np.pad(np.round(np.clip(C,0,1)*255),((0,0),(0,1)),constant_values=255).astype(np.uint8)
+        c=lambda i:np.concatenate([x[i] if i<5 or x[i].shape[1]==4 else np.c_[x[i],np.ones(len(x[i]))] for x in L]);v,n,J,W,C=c(0),c(1),c(3),c(4),c(5);F=np.concatenate(F);tot+=len(F)
+        w=np.round(W*255);w[:,0]+=255-w.sum(1);n8=np.pad(np.round(n*127),((0,0),(0,1))).astype(np.int8);c8=np.round(np.clip(C,0,1)*255).astype(np.uint8)
         nv=put(n8[:,:4],5120,'VEC3',34962,True);views[-1]['byteStride']=4
         prims.append(dict(attributes=dict(POSITION=put(v.astype(np.float32),5126,'VEC3',34962,mm=True),NORMAL=nv,JOINTS_0=put(J.astype(np.uint8),5121,'VEC4',34962),WEIGHTS_0=put(w.astype(np.uint8),5121,'VEC4',34962,True),COLOR_0=put(c8,5121,'VEC4',34962,True)),indices=put(F.astype(np.uint32).reshape(-1),5125,'SCALAR',34963),material=len(mats)))
         ro,me,em=MAT[k];d=dict(name=k,doubleSided=k in('cloth','hair','fur'),pbrMetallicRoughness=dict(baseColorFactor=[1,1,1,1],roughnessFactor=ro,metallicFactor=me))
@@ -144,5 +148,8 @@ def write(m,clips,path):
     J=json.dumps(dict(asset=dict(version='2.0'),scene=0,scenes=[dict(nodes=[0,len(N)-1])],nodes=N,meshes=[dict(primitives=prims)],skins=[sk],materials=mats,animations=an,accessors=acc,bufferViews=views,buffers=[dict(byteLength=len(buf))]),separators=(',',':')).encode();J+=b' '*(-len(J)%4)
     pathlib.Path(path).write_bytes(struct.pack('<III',0x46546C67,2,28+len(J)+len(buf))+struct.pack('<II',len(J),0x4E4F534A)+J+struct.pack('<II',len(buf),0x004E4942)+buf);print(path,tot,'面',round((28+len(J)+len(buf))/1e6,2),'MB')
 if __name__=='__main__':
-    from 人物 import build
-    who=sys.argv[1];m,clips=build(who);write(m,clips,pathlib.Path(sys.argv[2] if len(sys.argv)>2 else '../模型')/f'{who}.glb')
+    who=sys.argv[1]
+    if who.startswith('动漫'):
+        import 雕像;雕像.Model.TOON=Model.TOON=True;from 动漫 import build
+    else:from 人物 import build
+    m,clips=build(who);write(m,clips,pathlib.Path(sys.argv[2] if len(sys.argv)>2 else '../模型')/f'{who}.glb')

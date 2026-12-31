@@ -6,6 +6,8 @@ const on=location.hash.includes('new')
 const L=window.Look={on,rate:1}
 if(!on)return
 document.documentElement.classList.add('look')
+if(!location.hash.includes('real'))document.documentElement.classList.add('toon')
+L.style=v=>{document.documentElement.classList.toggle('toon',v==='toon');window.Heroes?.style()}
 if(!location.hash.includes('flat'))document.documentElement.classList.add('pose')
 L.pose=v=>document.documentElement.classList.toggle('pose',v)
 const $=id=>document.getElementById(id)

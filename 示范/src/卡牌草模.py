@@ -1,6 +1,6 @@
 """24 张基础卡的动作草模：借主将身体换装摆姿势，再加兽、鸟、龙、巨像。输出 GLB 到指定目录，由 出图.js 打光成图。"""
 import sys,pathlib,json,numpy as np
-import 人物 as R
+import 人物 as R, 动漫
 from 雕像 import *
 from 动作 import clip
 from 人物 import X,cr,strand,band,blade
@@ -149,15 +149,17 @@ def eye(m):
 # ---------- 二十四张 ----------
 def P(**k):return k
 STAND=dict(fl=(.14,.088,.12),fr=(-.14,.088,-.08))
-def human(who,pose,weapon='-',tint={},drop=(),hat=None,grp=False,extra=None):
+def human(who,pose,weapon='-',tint={},drop=(),hat=None,grp=False,extra=None,ink=None,inkpose=None):
     def f():
-        R.OPT.clear();R.OPT.update(weapon=weapon,grip=grp);Model.TINT=tint;Model.DROP=drop
+        tn=tint if not Model.TOON else {k:tuple(np.array(v)/max(v)) for k,v in tint.items() if k!='skin'}
+        if Model.TOON and ink:tn=ink
+        R.OPT.clear();R.OPT.update(weapon=weapon,grip=grp);Model.TINT=tn;Model.DROP=drop
         if weapon is None:R.OPT.pop('weapon')
-        m,_=R.build(who);Model.DROP=();Model.TINT={};m.drop=();m.tint={}
+        m,_=(动漫.build({'剑姬':'动漫赤羽','术师':'动漫星轨','白狮':'动漫白狮'}[who]) if Model.TOON else R.build(who));Model.DROP=();Model.TINT={};m.drop=();m.tint={}
         if weapon and weapon!='-':arm(m,weapon)
         if hat:hat(m)
         if extra:extra(m)
-        return m,pose
+        return m,inkpose if Model.TOON and inkpose else pose
     return f
 def static(fn,*a,**k):
     def f():Model.DROP=();Model.TINT={};m=bare();m.eye=k.get('eye',(1,.6,.1));fn(m,*a,**{x:y for x,y in k.items() if x!='eye'});return m,{}
@@ -184,19 +186,20 @@ GUARD=P(hip=(0,-.16,0),hipr=(0,-24,0),spine=(8,0,0),chest=(8,-6,0),head=(-8,28,0
 PRESS=P(hip=(0,-.08,.10),hipr=(12,0,0),spine=(10,0,0),chest=(8,18,0),head=(-20,-14,0),hl=(.34,1.30,.62),el=(1,.1,-.2),wl=(0,0,1),hr=(-.52,.98,.02),er=(-1,.2,-.6),wr=(0,-.2,1),fl=(.20,.088,.44),fr=(-.22,.12,-.30),tr=(-.2,-.5,1))
 THRUST=P(hip=(.02,-.22,.30),hipr=(14,26,0),spine=(10,14,0),chest=(6,18,0),head=(-16,-38,0),hr=(-.10,1.34,.92),er=(-.7,-.8,-.2),wr=(-.12,.05,1),hl=(.50,1.24,-.34),wl=(.5,.2,-.5),el=(.6,.4,-1),fl=(.18,.088,.58),fr=(-.22,.088,-.40),tr=(-.8,0,.6))
 UP=P(hip=(0,.0,.02),spine=(-5,0,0),chest=(-12,0,0),head=(-10,0,0),hl=(.42,1.80,.14),hr=(-.42,1.80,.14),el=(1,-.2,-.4),er=(-1,-.2,-.4),wl=(-1,0,.3),wr=(1,0,.3),**STAND)
+PUNCH=P(hip=(.02,-.16,.22),hipr=(10,-34,0),spine=(8,-12,0),chest=(6,-16,0),head=(-10,46,0),hl=(.12,1.34,.92),el=(1,-.3,-.2),wl=(.3,1,0),hr=(-.42,1.08,-.14),er=(-.8,.2,-1),wr=(-.1,1,.3),fl=(.20,.088,.46),fr=(-.24,.088,-.36),tr=(-.8,0,.6))
 PLANT=P(hip=(0,-.022,0),spine=(4,0,0),chest=(4,0,0),neck=(4,0,0),head=(2,0,0),hr=(-.035,1.085,.42),wr=(0,-1,.10),er=(-1,0,-.35),hl=(.035,1.165,.41),wl=(0,-1,.1),el=(1,0,-.35),fl=(.22,.088,.08),fr=(-.22,.088,.0),tl=(.5,0,1),tr=(-.5,0,1))
 hd=lambda c:(lambda m:hood(m,c))
 # 每张: 造型, (转身, 俯仰, 滚转, 镜头高, 距离, 焦距角, 左右偏), 光色, 主光侧
 T_,E_,G_,V_,I_=(0x2fc9b8,0xff6a3c,0xffb050,0x9a6cff,0x9fd8ff)
 CARD=[
-(human('剑姬',THRUST,None),(.62,0,0,.78,3.1,44,.10),E_),(human('术师',UP,None),(0,0,0,1.0,5.0,25,0),T_),(human('白狮',PLANT,None),(-.45,0,0,.80,5.2,24,0),E_),
+(human('剑姬',THRUST,None),(.62,0,0,.78,3.1,44,.10),E_),(human('术师',UP,None),(0,0,0,1.0,5.0,25,0),T_),(human('白狮',PLANT,None,inkpose=PUNCH),(-.45,0,0,.80,5.2,24,0),E_),
 (static(fly,(.050,.055,.060),[(.42,1.22,-.10),(.70,1.42,-.55)],(.075,.080,.085)),(.55,1.05,.35,.0,4.4,24,0),T_),
 (human('剑姬',RUN,'dagger',dict(cloth=(.55,.62,.72),hair=(.5,.5,.55)),hat=hd((.05,.055,.062)),grp=True),(-1.05,0,0,.72,4.7,24,0),T_),
 (human('剑姬',KNEEL,'gun',dict(cloth=(1,.62,.16),hair=(1,.35,.14)),grp=True),(-1.15,0,0,.72,4.6,22,-.12),G_),
 (static(golem,False),(.42,0,0,.95,4.9,27,0),E_),
 (static(fly,(.30,.18,.05),[(.34,1.44,-.02),(.62,1.92,-.18)],(.34,.25,.13),gold=True,tail=.4),(.75,-.55,0,1.22,4.8,27,0),G_),
 (static(dragon),(.35,0,0,.88,4.6,25,0),T_),
-(human('白狮',PRESS,'-',dict(cloth=(1,.42,.22)),('fur','hair','skin','eye'),lambda m:helm(m,furnace=True)),(-.30,0,0,.72,3.9,32,0),E_),
+(human('白狮',PRESS,'-',dict(cloth=(1,.42,.22)),('fur','hair','skin','eye','face'),lambda m:helm(m,furnace=True),ink=dict(cloth=(.80,.42,.26))),(-.30,0,0,.72,3.9,32,0),E_),
 (human('术师',DROP_,'-',dict(cloth=(.55,1,.78),hair=(3.5,5.2,4.4),skin=(3.2,2.7,2.4))),(.35,-.45,2.55,0,5.2,25,0),T_),
 (human('剑姬',LEAP,'-',dict(cloth=(.95,.42,.20),hair=(1,.62,.22))),(-.85,0,-.22,1.02,5.0,25,0),I_),
 (human('术师',WALK,'lantern',dict(cloth=(9,8.6,7.8),hair=(14,10,5),skin=(2.7,1.9,1.5)),grp=True),(.22,0,0,.92,4.9,24,0),G_),
@@ -204,14 +207,15 @@ CARD=[
 (static(wolf,(.55,.56,.55),SIT,fox=True,eye=(.3,1,.9)),(.62,0,0,.62,4.1,22,.04),T_),
 (human('术师',DRAW,'harp',dict(cloth=(.35,.55,1.4),hair=(1,1,1.2)),grp=True),(.35,0,0,.90,4.9,24,0),V_),
 (human('术师',HANG,'-',dict(cloth=(5,3.4,1.4),skin=(3.4,3.2,3.0),hair=(9,6,2))),(-.25,0,0,1.10,5.0,25,0),G_),
-(human('术师',BACK,'-',dict(cloth=(1.0,.35,1.5),hair=(3.2,.6,3.6),skin=(2.4,1.7,1.5))),(2.75,0,0,.92,4.9,24,0),V_),
+(human('术师',BACK,'-',dict(cloth=(1.0,.35,1.5),hair=(3.2,.6,3.6),skin=(2.4,1.7,1.5)),ink=dict(cloth=(.72,.42,1),hair=(.72,.55,.92))),(2.75,0,0,.92,4.9,24,0),V_),
 (static(golem,True),(-.45,.10,0,.78,4.4,30,0),I_),
 (human('剑姬',CROUCH,'dagger',dict(cloth=(.30,.42,.32)),('hair',),hd((.018,.026,.020)),True),(.70,.10,0,.62,4.0,22,.05),E_),
 (human('术师',SEAT,'-',dict(cloth=(4,5.6,7),hair=(14,15,16),skin=(2.9,2.4,2.2)),hat=crown,extra=throne),(.42,0,0,.88,4.8,24,0),I_),
-(human('白狮',GUARD,'sword',dict(cloth=(1.3,.25,.6)),('fur','hair','skin','eye'),lambda m:helm(m,(.13,.010,.05))),(.55,0,0,.92,5.0,25,0),V_),
+(human('白狮',GUARD,'sword',dict(cloth=(1.3,.25,.6)),('fur','hair','skin','eye','face'),lambda m:helm(m,(.13,.010,.05)),ink=dict(cloth=(.42,.055,.13))),(.55,0,0,.92,5.0,25,0),V_),
 (static(wolf,(.035,.032,.048),POUNCE,eye=(1,.62,.15)),(.78,0,0,.78,4.6,25,0),V_),
 (static(eye),(.22,0,0,1.1,5.2,24,0),E_)]
 if __name__=='__main__':
+    if len(sys.argv)>3:Model.TOON=True
     out=pathlib.Path(sys.argv[1]);out.mkdir(exist_ok=True)
     for i in map(int,sys.argv[2].split(',')):
         f,cam,li=CARD[i];m,p=f();write(m,dict(idle=clip(m.r,[(0,p),(.5,p),(1,p)])) if p is not None else {},out/f'c{i}.glb');(out/f'c{i}.json').write_text(json.dumps([cam,li]))

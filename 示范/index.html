@@ -31,21 +31,23 @@ img{display:block;width:100%;height:auto}.pair{display:grid;grid-template-column
 <button id="play">重播这一手</button>
 <div class="set" id="rate"><span>速度</span><button data-r="1" aria-pressed="true">正常</button><button data-r=".35" aria-pressed="false">慢放</button></div>
 <div class="set" id="hero"><span>主将动作</span><button data-h="play">出牌</button><button data-h="slash">斩击</button><button data-h="hit">受击</button><button data-h="skill">领袖技</button></div>
+<div class="set" id="style"><span>画风</span><button data-s="toon" aria-pressed="true">三渲二</button><button data-s="real" aria-pressed="false">写实</button></div>
 <div class="set" id="pose"><span>新版卡面</span><button data-p="1" aria-pressed="true">动作草模</button><button data-p="" aria-pressed="false">原有立绘</button></div>
 <div class="set" id="view"><span>看</span><button data-v="both" aria-pressed="true">并排</button><button data-v="new" aria-pressed="false">只看新</button><button data-v="old" aria-pressed="false">只看旧</button></div></header>
 <main><div class="duo" data-v="both"><figure class="old"><iframe id="old" src="stage.html#old" title="旧版战场"></iframe><figcaption>旧版，原样</figcaption></figure><figure class="new"><iframe id="new" src="stage.html#new" title="新版战场"></iframe><figcaption>新版，同一局、同一套规则</figcaption></figure></div>
 <p class="tip">两边都能真打：拖牌或点牌，再点格子。你在一边出牌，另一边跟着走。</p>
-<section><h2>主将站上场了</h2><p>两侧是实时的 3D 模型。平时呼吸、换重心，头发和衣摆跟着晃；出牌时伸手，夺地和削弱时挥击，对面同时受击后仰，领袖技有单独的动作。上面几个按钮可以单独看。</p><p>这是样模，用来定体型、剪影和动作节奏。脸和衣料还不到成品，正式模型要在建模软件里做，按同样的动作名导出就能换上。</p>
-<figure class="one"><img src="img/heroes.jpg" alt="三位主将的 3D 样模"><figcaption>白狮将军、赤羽剑姬、星轨术师，三个人只看轮廓就分得开</figcaption></figure></section>
+<section><h2>主将站上场了</h2><p>两侧是实时的 3D 模型。平时呼吸、换重心，头发和衣摆跟着晃；出牌时伸手，夺地和削弱时挥击，对面同时受击后仰，领袖技有单独的动作。上面几个按钮可以单独看。</p><p>这是样模，用来定体型、剪影和动作节奏。上面“画风”可以在三渲二和写实之间切换，动作时机是一套。三渲二是现在的默认：脸画得住，小卡上轮廓清楚，卡面和主将也是同一种画法。</p>
+<figure class="one"><img src="img/heroes.jpg" alt="三渲二的三位主将"><figcaption>三渲二：赤羽的衣摆做成了层叠红羽，星轨背后加了大星环，白狮基本照概念图</figcaption></figure>
+<figure class="one"><img src="img/heroes-real.jpg" alt="写实的三位主将"><figcaption>写实：同样的骨架，脸和衣料要好看得多花很多工夫</figcaption></figure></section>
 <section><h2>竖立绘塞进横格子，怎么裁都只剩一截</h2><p>这是最大的结构问题。棋盘还是四行五列，规则不动，只把格子从横的改成 3:4 的竖格，手牌也改成竖版。棋盘变窄后，两侧空出来的地方给主将放大图。</p>
 <div class="pair"><figure><img src="img/old.jpg" alt="旧版横格棋盘"><figcaption>旧：横格，脸被切掉头顶和下巴</figcaption></figure><figure><img src="img/new.jpg" alt="新版竖格棋盘"><figcaption>新：竖格，立绘从头到尾都在</figcaption></figure></div></section>
-<section><h2>48 张图，几乎是同一个姿势</h2><p>48 张里有 30 张是人形，全是胸口以上的头像，没有一张全身，二十多张朝着右边。换衣服、换帽子救不了雷同，要从动作、朝向、机位、轮廓上拉开。下面是 24 张基础卡的动作草模，一张一个姿势，用主将的模型换装、换兵器摆出来再打光。它们只定动作和构图，不是成品。</p>
+<section><h2>48 张图，几乎是同一个姿势</h2><p>48 张里有 30 张是人形，全是胸口以上的头像，没有一张全身，二十多张朝着右边。换衣服、换帽子救不了雷同，要从动作、朝向、机位、轮廓上拉开。下面是 24 张基础卡的动作草模，一张一个姿势，人形卡用主将的模型换装、换兵器摆出来。它们只定动作和构图，不是成品。</p>
 <figure class="one"><img src="img/pose.jpg" alt="二十四张不同姿势的全身草模"><figcaption>另外 24 格画面暂时借用最接近的一张</figcaption></figure></section>
-<section><h2>要电影光，不要海报平涂</h2><p>现有图是墨线加平涂底色，离《最终幻想 7 重制版》和 Project Moon 都远。新版先把底色换成烟和逆光，压暗、收饱和，补上主光和轮廓光。它证明方向可行，但五官、衣料和身段还是原来那张画，正式立绘必须重画。</p>
+<section><h2>旧立绘重新打光试过，不够</h2><p>这是把“新版卡面”切到“原有立绘”时用的图：底色换成烟和逆光，压暗，补上轮廓光。气氛好了，但五官和姿势还是原来那张画，所以正式卡面必须重画。</p>
 <div class="pair"><figure><img src="img/art-old.jpg" alt="原立绘"><figcaption>旧</figcaption></figure><figure><img src="img/art-new.jpg" alt="重新打光后的立绘"><figcaption>新，同一批图重新打光</figcaption></figure></div></section>
 <section><h2>夺地时会闪出紫色和绿色</h2><p>这是程序错误：翻面动画里有一句把颜色转了 165 度。对方夺走你的地，格子会先变绿，看着反而像你占的。另外落牌、夺地、装置、加减分原来挤在同一刻发生，新版按先后拆开，每一下都有来处和落点。</p>
 <div class="pair"><figure><img src="img/hit-old.jpg" alt="旧版夺地闪紫色"><figcaption>旧：紫格子就是那个错误</figcaption></figure><figure><img src="img/hit-new.jpg" alt="新版夺地的光刃"><figcaption>新：光刃从牌上出去，对方的地面被掀碎</figcaption></figure></div></section>
-<section><h2>还没解决的</h2><ul><li>主将是样模，脸、手和衣料要由建模师重做。</li><li>正式的卡面还没有，按《立绘重做单》重画。</li><li>选将、商店、旅途、结算这些界面没改，仍是深蓝底加细金边，是全游戏最像模板的部分。</li><li>三张地图只细看了雾灯港。</li><li>手机竖屏没有考虑。</li></ul></section></main>
+<section><h2>还没解决的</h2><ul><li>主将是样模，手、发束和衣褶要由建模师重做，表情目前只会眨眼。</li><li>正式的卡面还没有，按《立绘重做单》重画。</li><li>选将、商店、旅途、结算这些界面没改，仍是深蓝底加细金边，是全游戏最像模板的部分。</li><li>三张地图只细看了雾灯港。</li><li>手机竖屏没有考虑。</li></ul></section></main>
 <footer>规则、数值、卡牌都没有动</footer>
 <script>{
 const $=q=>document.querySelector(q),old=$('#old'),neu=$('#new'),ready=new Set();let n=1
@@ -55,7 +57,7 @@ addEventListener('message',e=>{const m=e.data;if(!m||m.arc!==1)return;const src=
  tell(src===old?neu:old,{...m,arc:2})})
 const pick=(id,f)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;for(const k of $(id).querySelectorAll('button'))k.setAttribute('aria-pressed',k===b);f(b.dataset)})
 pick('#scene',d=>{n=+d.n;$('#play').disabled=!n;both({do:n?'demo':'load',n})})
-pick('#rate',d=>both({do:'rate',v:+d.r}));pick('#pose',d=>tell(neu,{do:'pose',v:!!d.p}));pick('#view',d=>$('.duo').dataset.v=d.v)
+pick('#rate',d=>both({do:'rate',v:+d.r}));pick('#style',d=>tell(neu,{do:'style',v:d.s}));pick('#pose',d=>tell(neu,{do:'pose',v:!!d.p}));pick('#view',d=>$('.duo').dataset.v=d.v)
 $('#hero').addEventListener('click',e=>{const b=e.target.closest('button');if(b)tell(neu,{do:'hero',v:b.dataset.h})})
 $('#play').addEventListener('click',()=>both({do:'demo',n}))
 }</script></body></html>

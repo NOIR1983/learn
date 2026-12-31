@@ -40,7 +40,7 @@ css+='\n'+(here/'look.css').read_text()+'\nhtml.look{'+''.join(f"--{n}:url({uri(
 FOCUS={0:.62,1:.5,2:.62,3:.72,4:.62,5:.55,6:.6,7:.6,8:.62,9:.45,10:.72,11:.75,12:.5,13:.6,14:.5,15:.6,16:.5,17:.6,18:.55,19:.6,20:.55,21:.6,22:.7,23:.5,24:.75,25:.55,26:.6,27:.6,28:.6,29:.5,30:.55,31:.6,32:.6,33:.7,34:.6,35:.45,36:.5,37:.55,38:.5,39:.6,40:.5,41:.5,42:.3,43:.7,44:.6,45:.6,46:.6,47:.6}
 # 前 24 格一张一个动作草模（卡牌草模.py 出图），后 24 格先借用最接近的
 POSE=[*range(24), 11,5,15,4,0,9,21,19,22,22,14,8, 20,12,19,5,9,15,7,6,3,18,6,17]
-css+=''.join(f'.look .art{i}{{--fx:{(1-FOCUS[i])*2-1:.2f};--px:{POSE[i]%6*20}%;--py:{POSE[i]//6*100/3:.3f}%}}' for i in range(48))+f"\n.look{{--pose:url({uri(here.parent/'art/pose.webp')})}}\n"
+css+=''.join(f'.look .art{i}{{--fx:{(1-FOCUS[i])*2-1:.2f};--px:{POSE[i]%6*20}%;--py:{POSE[i]//6*100/3:.3f}%}}' for i in range(48))+f"\n.look{{--pose:url({uri(here.parent/'art/pose.webp')})}}\n.look.toon{{--pose:url({uri(here.parent/'art/toon.webp')})}}\n"
 html=(game/'index.html').read_text()
 html=html.replace('<link rel="stylesheet" href="src/style.css">','<style>'+css+'</style>')
 def js(m):
