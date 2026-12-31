@@ -1,0 +1,145 @@
+/* 新版外观。所有选择器挂在 html.look 下，去掉这个类就回到旧版。 */
+html.look{--ink:#08090c;--iron:#14161a;--iron2:#23262b;--bone:#efe4cf;--mute:#a3977f;--teal:#38d6c4;--red:#ff5a36;--brass:#c9a060;
+ --kai:"STZhongsong","STSong","Songti SC","SimSun","Noto Serif SC",serif}
+.look [data-district] .ally{--gem:#8ff0df;--edge:#38d6c4;--base:#0c4547;--rgb:56,214,196}
+.look [data-district] .rival{--gem:#ffa283;--edge:#ff5a36;--base:#6d1b12;--rgb:255,90,54}
+/* 场景退到景深之外：虚、暗、只留灯 */
+.look #district #skyline{filter:blur(2.6px) saturate(.6) brightness(.62) contrast(1.25)}.look #district #passing{opacity:.45}
+.look #district:after{background:radial-gradient(ellipse 60% 62% at 50% 40%,#0000 30%,#05060ac4 100%),linear-gradient(#05060a55,#05060a00 30%,#05060acc)!important}
+.look #chassis{filter:saturate(.35) brightness(.5) contrast(1.2)}
+#chart{position:absolute;left:-3.191%;top:-2.988%;width:106.383%;height:105.976%;box-shadow:0 1em 2.6em #000}
+#ink{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:8}
+.look [data-district] #field{background:none;gap:0;position:relative}
+.look .enamel,.look .pennant,.look .clasp,.look .oldSeal{display:none!important}
+.look [data-district] #field .cell{background:none!important;border-radius:0}
+.look [data-district] .sideScores{row-gap:0}.look [data-district] main .hero .meter{gap:0 3%}
+/* 可落、预览、夺取 */
+.look [data-district] #field .cell.playable:after{content:'';position:absolute;inset:4%;display:block;border:1px solid #8ff0df66;background:radial-gradient(#38d6c400 40%,#38d6c426)}
+.look [data-district] #field .cell.playable:hover:after{background:#38d6c433}
+.look [data-district] #field .cell.focused{outline:none;z-index:4}.look [data-district] #field .cell.focused:after{display:none}
+.look [data-district] #field .cell.taken:after{content:'';position:absolute;inset:3%;width:auto;display:block;padding:0;border:1px solid #8ff0df;background:linear-gradient(90deg,#38d6c470,#38d6c41c);right:3%;bottom:3%}
+.look [data-district] #field .cell.taken.contest:after{content:'夺';display:grid;place-items:center;font:900 2.5em var(--kai);color:var(--bone);text-shadow:0 0 .5em #000,0 2px 2px #000;background:linear-gradient(90deg,#0c4547e6,#0c454780)}
+.look [data-district] #field .cell.sealed:after{content:'';inset:0;position:absolute;background:#05060a70;border:0}
+.look [data-district] #field .cell.mana>b{bottom:6%;color:#dcefff;font-size:1.4em;text-shadow:0 1px 3px #000}
+/* 棋子：黑铁边、出血画面、一条阵营光 */
+.look [data-district] #field .unit{inset:3.6% 3.2%;border:0;border-radius:2px;overflow:visible;background:#000;box-shadow:0 0 0 1px #000,0 0 0 2px var(--edge),0 0 14px rgba(var(--rgb),.28),0 9px 12px 3px #000c}
+.look [data-district] #field .unit .portrait{inset:1px;aspect-ratio:auto;height:auto;overflow:hidden;background:none;transform:none!important;border-radius:1px}
+.look [data-district] #field .unit .portrait:before{content:'';position:absolute;height:100%;aspect-ratio:1;top:0;left:50%;margin-left:-66.67%;translate:calc(var(--fx)*16.6%) 0;background:var(--sheet) var(--x) var(--y)/404% 303%}
+.look [data-district] #field .rival .portrait:before,.look [data-district] #field .ally :is(.art3,.art5,.art10,.art24):before{transform:scaleX(-1)}
+.look [data-district] #field .rival :is(.art3,.art5,.art10,.art24):before{transform:none}
+.look [data-district] #field .unit:before{inset:1px;z-index:1;box-shadow:none;background:linear-gradient(100deg,#000c,#0000 46%),linear-gradient(#0000 45%,#000b)}
+.look [data-district] #field .rival .unit:before,.look [data-district] #field .unit.rival:before{background:linear-gradient(-100deg,#000c,#0000 46%),linear-gradient(#0000 45%,#000b)}
+.look [data-district] #field .power,.look [data-district] #field .ally .power{left:.16em;bottom:.02em;transform:none;clip-path:none;width:auto;height:auto;padding:0;background:none;color:var(--bone);font:700 2.55em/1 Georgia,serif;font-variant-numeric:lining-nums;z-index:3;text-shadow:0 0 .3em rgba(var(--rgb),.75),0 2px 2px #000,0 0 3px #000}
+.look [data-district] #field .rival .power{left:auto;right:.16em}
+.look [data-district] #field .power:before{display:none}
+.look [data-district] #field .unitName{top:2px;right:2px;background:none;color:var(--bone);text-shadow:0 0 3px #000,0 1px 2px #000,0 0 6px #000;padding:.2em .4em}
+.look [data-district] #field .rival .unitName{left:2px;right:auto}
+.look [data-district] #field .ghost{opacity:1;translate:0 -5%;scale:1.05}
+.look [data-district] #field .change{bottom:6%;right:4%;background:#000b;color:#a8ffe9;border:0;border-radius:0;font:700 1.45em/1.1 Georgia,serif}
+.look [data-district] #field .rival .change{right:auto;left:4%}.look [data-district] #field .change.neg{color:#ff9d83}
+.look [data-district] #field .lay{animation:none}
+.look .kitTrail path{stroke-width:2.4}
+/* 连阵：两张牌之间接通的光 */
+.tie{position:absolute;z-index:5;background:#d6fff6;box-shadow:0 0 6px 2px #38d6c4,0 0 14px 3px #38d6c480;pointer-events:none}.tie.r{background:#ffe2d2;box-shadow:0 0 6px 2px #ff5a36,0 0 14px 3px #ff5a3680}
+.tie.over{width:8%;height:2px;right:-4%;top:50%}.tie.down{height:9%;width:2px;bottom:-4.5%;left:50%}
+/* 记分轨 */
+.look [data-district] .sideScores>span{height:calc(6*var(--u));background:none;color:var(--mute);box-shadow:none;font-size:calc(3.9*var(--u));font-weight:700}
+.look [data-district] .sideScores>span::before{clip-path:none;height:calc(9.4*var(--u));background:linear-gradient(90deg,#0a0b0ef2,#14161af2);box-shadow:inset 0 0 0 1px #3a3128,0 6px 12px #000a}
+.look [data-district] .sideScores>span.emptyRow:not(.projected){color:#5b564c}
+.look [data-district] .sideScores>span.winning{background:none;color:var(--bone);box-shadow:inset 0 -3px var(--teal);text-shadow:0 0 .4em var(--teal)}
+.look [data-district] .sideScores.rival>span.winning{box-shadow:inset 0 -3px var(--red);text-shadow:0 0 .4em var(--red)}
+.look [data-district] .sideScores>span.winning::after{top:calc(100% + .1*var(--u));font-size:calc(1.45*var(--u));color:var(--brass)}
+.look [data-district] .sideScores>span.flipped{background:none;color:#fff}
+.look [data-district] .meter .unused{background:#050608;box-shadow:inset 0 0 0 1px #2c2822;color:transparent;border-radius:0}
+.look [data-district] .meter .module{border-radius:0;background:linear-gradient(#3a352c,#1d1b18);color:var(--bone);box-shadow:inset 0 0 0 1px #8b7047}
+.look [data-district] .meter .module small{font-family:var(--kai);font-weight:700}
+.look [data-district] .meter .charge i{background:#000;box-shadow:inset 0 0 0 1px #5a4a32}.look [data-district] .meter .charge i.lit{background:#ffc46b;box-shadow:0 0 6px #ffa63d}
+.look [data-district] .meter .module.hot{background:linear-gradient(#ffdc9a,#c47a24);color:#1c0f02;box-shadow:0 0 16px #ffa63d;text-shadow:none}
+.look [data-district] .meter .module.hot small{text-shadow:none}
+.look [data-district] .meter .module.cold{background:#3b0f0b;color:#ffb39e;box-shadow:inset 0 0 0 1px #ff5a36}
+.look [data-district] main .hero .meter .module.hot::before{display:none}
+/* 主将：竖幅，不套圆框 */
+.look [data-district] .hero{background:linear-gradient(#0000,#07080be8 38%,#07080be8 70%,#0000);gap:.3em}
+.look [data-district] main .hero:has(.meter) .face{width:104%;aspect-ratio:.92;border-radius:0;box-shadow:none;margin-bottom:-1.6em;mask:linear-gradient(#0000,#000 12%,#000 62%,#0000)}
+.look [data-district] .hero .face .portrait{border-radius:0;box-shadow:none}
+.look [data-district] .hero[data-leader] .face:before,.look [data-district] .face:after,.look [data-district] .insignia{display:none}
+.look [data-district] main .hero:has(.meter) .total{font-size:4.5em;font-weight:700;color:var(--bone);text-shadow:0 0 .32em rgba(var(--rgb),.8),0 2px 3px #000}
+.look [data-district] main .hero:has(.meter) .total.estimate{font-size:3em}
+.look [data-district] .heroName{color:var(--bone);font-family:var(--kai);z-index:1;text-shadow:0 0 8px #000,0 1px 3px #000;font-size:1.6em}
+.look [data-district] .hero .ability{background:linear-gradient(90deg,#0000,rgba(var(--rgb),.22) 30% 70%,#0000);border:0;border-block:1px solid rgba(var(--rgb),.6)}
+.look [data-district] .hero .ability.spent{filter:grayscale(1);opacity:.45}
+.look [data-district] .hero .ability.armed{background:linear-gradient(90deg,#0000,#ffc46bcc 22% 78%,#0000);border:0}.look .ability.armed *{color:#1c0f02!important}
+/* 手牌：竖版全出血。这个比例是给完整身段的立绘留的 */
+.look [data-district] footer{overflow:visible}
+.look [data-district] #hand{gap:calc(1.5*var(--u));min-width:0;align-items:flex-end}
+.look [data-district] #hand .card{--w:calc(19.4*var(--u));width:var(--w);height:calc(25*var(--u));font-size:calc(1.7*var(--u));background:#000;border:0;padding:0;border-radius:3px;box-shadow:0 0 0 1px #000,0 0 0 2px #8b7047,0 14px 22px #000d;transition:transform .16s cubic-bezier(.2,.9,.3,1)}
+.look [data-district] #hand .card:hover{transform:translateY(-1em)}
+.look [data-district] #hand .selected{transform:translateY(-1.5em) scale(1.03)!important;box-shadow:0 0 0 1px #000,0 0 0 2px #ffe3ad,0 0 26px #ffb75780,0 22px 24px #000}
+.look [data-district] #hand .card:before,.look [data-district] #hand .card:after,.look [data-district] #hand .selected:after{display:none}
+.look [data-district] #hand .inside{background:#000;border-radius:2px;border:0;box-shadow:none}
+.look [data-district] #hand .portrait{position:absolute;inset:0;height:100%;width:100%}
+.look [data-district] #hand .portrait:before{width:auto;height:86%;left:50%;top:0;margin-left:-55.4%;mask:linear-gradient(#000 70%,#0000)}
+.look [data-district] #hand .portrait:after{display:block;inset:0;background:linear-gradient(#0006,#0000 22%,#0000 40%,#08090ce0 66%,#08090c 80%);z-index:0}
+.look [data-district] #hand .name{left:.5em;bottom:33%;color:var(--bone);font-family:var(--kai);font-size:1.45em;line-height:1.2;letter-spacing:.04em;text-shadow:0 0 6px #000,0 2px 3px #000;z-index:2}
+.look [data-district] #hand .card .desc,.look [data-district] #hand .card:is(:hover,:focus-visible) .desc{position:absolute;left:0;bottom:0;background:none;color:#ddd2bd;border:0;height:31%;padding:0 .7em .3em;font-size:1em;line-height:1.35;z-index:2;text-align:left;justify-items:start}
+.look [data-district] #hand .power{background:none;border:0;clip-path:none;color:var(--bone);font:700 3em/1 Georgia,serif;font-variant-numeric:lining-nums;width:auto;height:auto;left:.16em;top:.08em;padding:0;text-shadow:0 0 .25em #000,0 2px 3px #000,0 0 .6em #000;z-index:2}
+.look [data-district] #hand .rank0{display:none}
+.look [data-district] #hand .rank{background:none;color:#ffc46b;border:0;font-weight:700;text-shadow:0 0 5px #000,0 1px 2px #000;top:.5em;right:.4em;font-size:.95em}
+.look [data-district] #hand .pattern{right:.5em;bottom:34%;background:#07080bcc;border:1px solid #6b573a;border-radius:0;box-shadow:none;font-size:.82em}
+.look [data-district] #hand .pattern i{background:#2c2f35;box-shadow:none;border-radius:0}.look [data-district] #hand .pattern .to{background:var(--teal)}.look [data-district] #hand .pattern .from{background:#ffc46b}
+.look .carried{background:#0a0b0ef2;color:var(--bone);border:1px solid #8b7047;border-radius:0;font-family:var(--kai)}
+.look [data-district] #commands button{background:#0a0b0ee0;border:1px solid #5a4a32;border-radius:0;color:var(--bone)}
+.look [data-district] #commands .gold{background:linear-gradient(#e9c588,#a87434);color:#1c0f02}
+.look [data-district] .ribbon{translate:0 -.35em}
+.look [data-district] #message{background:linear-gradient(90deg,#0000,#05060ae6 12% 88%,#0000);padding-inline:3em;color:#ddd2bd}
+.look #turn,.look #portName{font-family:var(--kai)!important}.look body:after{display:none}
+.look .deckback{filter:saturate(.5) brightness(.75)}
+/* 领袖技切入：红黑斜切、脸压到画边、字砸下来 */
+.cutin{position:absolute;inset:0;z-index:9;pointer-events:none;overflow:hidden;animation:dim .64s both}
+.cutin .strip{position:absolute;left:-6%;right:-6%;top:22%;height:38%;background:linear-gradient(90deg,#04100f,#0c4547 45%,#04100f);border-block:2px solid #d6fff6;box-shadow:0 0 60px #38d6c4b0;transform:rotate(-6deg);overflow:hidden;animation:cut .64s both}
+.cutin.r .strip{background:linear-gradient(90deg,#120302,#6d1b12 55%,#120302);border-color:#ffd9c8;box-shadow:0 0 60px #ff5a36b0;transform:rotate(6deg)}
+.cutin .strip:before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,#0009 0 2px,#0000 2px 31px,#ffffff1c 31px 32px,#0000 32px 83px);animation:rush .64s linear both}
+.cutin .portrait{position:absolute!important;left:8%;top:-42%!important;width:46%!important;height:auto!important;aspect-ratio:1;border-radius:0!important;background:var(--sheet) var(--x) var(--y)/404% 303%!important;mask:linear-gradient(90deg,#0000,#000 22% 76%,#0000);animation:face .64s both}
+.cutin.r .portrait{left:auto;right:8%;transform:scaleX(-1)}
+.cutin b{position:absolute;left:55%;top:50%;translate:0 -50%;font:900 calc(17*var(--u))/1 var(--kai);color:var(--bone);text-shadow:0 0 .18em #000,.03em .05em 0 #000;letter-spacing:.04em;animation:word .64s both}
+.cutin.r b{left:auto;right:54%}
+@keyframes dim{0%,100%{background:#04050700}14%,82%{background:#040507c4}}
+@keyframes cut{0%{clip-path:inset(0 100% 0 0)}15%,82%{clip-path:inset(0 0 0 0)}100%{clip-path:inset(50% 0 50% 0)}}
+@keyframes rush{to{background-position:-520px 0}}
+@keyframes face{0%{translate:-50% 0}18%{translate:0 0}82%{translate:3% 0}100%{translate:6% 0}}
+@keyframes word{0%,14%{opacity:0;scale:2.4}25%{opacity:1;scale:.97}31%,100%{scale:1}}
+
+/* 竖版布局：4 行 5 列不变，格子改 3:4；两侧让给主将 */
+.look body[data-district] #arena{grid-template-rows:7.6% 65.2% 3.4% 23.8%}
+.look [data-district] .table{inset:1.2% 0 1.2%;width:calc(58.7*var(--u));margin:0 auto}
+.look [data-district] #rows0{right:calc(100% + 2.6*var(--u))}.look [data-district] #rows1{left:calc(100% + 2.6*var(--u))}
+.look [data-district] .sideScores{width:calc(6.5*var(--u))}
+.look [data-district] main .hero .meter{top:1.2%;bottom:1.2%;width:calc(10.3*var(--u))}
+.look [data-district] #hero0 .meter{left:calc(39.4*var(--u))}.look [data-district] #hero1 .meter{right:calc(39.4*var(--u))}
+.look [data-district] #field .rival .portrait:before,.look [data-district] #field .ally :is(.art3,.art5,.art10,.art24):before{translate:calc(var(--fx)*-16.6%) 0}
+.look [data-district] #field .rival :is(.art3,.art5,.art10,.art24):before{translate:calc(var(--fx)*16.6%) 0}
+.look [data-district] #field .unit:before,.look [data-district] #field .unit.rival:before{background:linear-gradient(#0000 58%,#000d)}
+.look [data-district] #field .power,.look [data-district] #field .ally .power{font-size:2.7em}
+/* 主将：两侧各一幅大立绘，字压在下半身 */
+.look [data-district] main{align-items:stretch}
+.look [data-district] .hero{width:calc(38*var(--u));position:static;justify-content:flex-end;background:none;padding:0 0 calc(1.5*var(--u));isolation:isolate}
+.look [data-district] main .hero:has(.meter) .face{position:absolute;top:calc(-5*var(--u));width:calc(40*var(--u));aspect-ratio:.72;margin:0;z-index:-1;mask:linear-gradient(#0000,#000 10%,#000 62%,#0000 96%)}
+.look [data-district] #hero0 .face{left:0;mask-image:linear-gradient(#0000,#000 10%,#000 62%,#0000 96%),linear-gradient(90deg,#000 72%,#0000)!important;mask-composite:intersect!important}
+.look [data-district] #hero1 .face{right:0;left:auto;mask-image:linear-gradient(#0000,#000 10%,#000 62%,#0000 96%),linear-gradient(-90deg,#000 72%,#0000)!important;mask-composite:intersect!important}
+.look [data-district] .hero .face .portrait{position:absolute;inset:0;width:100%;height:100%;background:none;overflow:hidden}
+.look [data-district] .hero .face .portrait:before{content:'';position:absolute;height:100%;aspect-ratio:1;left:50%;margin-left:-69.4%;background:var(--sheet) var(--x) var(--y)/404% 303%;translate:calc(var(--fx)*19%) 0}
+.look [data-district] #hero0{align-items:flex-start;padding-left:calc(4*var(--u))}.look [data-district] #hero1{align-items:flex-end;padding-right:calc(4*var(--u))}
+.look [data-district] .hero .ability{width:calc(20*var(--u))}
+.look [data-district] main .hero:has(.meter) .total{margin:0;font-size:6em}
+.look [data-district] .heroName{font-size:2em}
+.look [data-district] #hand .card{--w:calc(17.6*var(--u));height:calc(23.4*var(--u));font-size:calc(1.6*var(--u))}
+.look [data-district] #hand .portrait:before{height:82%;margin-left:-54%;translate:calc(var(--fx)*12%) 0}
+.look [data-district] .ribbon{translate:0 0}
+/* 动作草模：正式全身立绘到位后，照这个取景放进来就行 */
+.pose [data-district] .portrait:before,.pose .cutin .portrait{background:var(--pose) var(--px) var(--py)/500% 300%!important}
+.pose [data-district] #field .unit .portrait:before,.pose [data-district] .hero .face .portrait:before{inset:0!important;width:100%;height:100%;aspect-ratio:auto;margin:0!important;translate:0 0!important}
+.pose [data-district] #hand .portrait:before{width:100%;height:100%;inset:0!important;margin:0!important;translate:0 0!important;mask:none}
+.pose [data-district] #hand .portrait:after{background:linear-gradient(#0000 58%,#08090ce0 74%,#08090c 84%)}
+.pose .cutin .portrait{aspect-ratio:.75!important;width:34%!important;top:-60%!important}
+.look [data-district] main .hero:has(.meter) .total{display:block;width:auto;min-width:0;align-self:inherit}
+.look [data-district] #hand .power{box-shadow:none;outline:0}.look [data-district] #hand .power:before,.look [data-district] #hand .power:after{display:none}
