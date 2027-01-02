@@ -16,7 +16,7 @@
   // 用没动过的规则从头重放整局，给检查脚本对账
   replay:()=>{let s=R.create(config);for(const e of log)s=R.play(s,e.a).state;return {moves:s.moves,total:R.score(s).total,board:s.board.map(u=>u&&[u.id,u.owner,u.power]),land:s.land}}}
  const arena=$('arena'),nav=arena.querySelector('nav'),drop=document.createElement('div');drop.id='drop5'
- drop.innerHTML='<h6>样板局面</h6>'+SCENES.map((s,i)=>'<button data-d5="load" data-n="'+i+'">'+s.name+'</button>').join('')+'<button data-d5="lab">主将动作 / 换模型</button><h6>游戏菜单</h6>'
+ drop.innerHTML='<h6>样板局面</h6>'+SCENES.map((s,i)=>'<button data-d5="load" data-n="'+i+'">'+s.name+'</button>').join('')+'<button data-d5="more">显示算分明细</button><button data-d5="lab">主将动作 / 换模型</button><h6>游戏菜单</h6>'
  for(const b of [...nav.children])if(b.id!=='sound'){if(!b.textContent.trim())b.insertAdjacentText('beforeend',b.title);drop.append(b)}
  nav.insertAdjacentHTML('beforeend','<button id="opts5" data-d5="menu">对局选项</button>');nav.after(drop)
  // 换模型面板：选一个 GLB，当场看效果，调好后把配置抄进 主将配置.js
@@ -37,6 +37,7 @@
   if('restore' in d){window.Heroes?.restore(side5);draw()}if('close' in d)lab.classList.remove('open')})
  document.addEventListener('click',e=>{const b=e.target.closest('[data-d5]');if(!b){if(!e.target.closest('#drop5')||e.target.closest('#drop5 button'))drop.classList.remove('open');return}
   if(b.dataset.d5==='menu'){drop.classList.toggle('open');return}drop.classList.remove('open')
+  if(b.dataset.d5==='more'){window.Look.keep(!window.Look.detail);b.textContent=window.Look.detail?'收起算分明细':'显示算分明细';return}
   if(b.dataset.d5==='load'){const n=+b.dataset.n;load(n,n?undefined:1+Math.floor(Math.random()*9999))}else{draw();lab.classList.add('open')}})
  load(1)
 }

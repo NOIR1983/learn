@@ -8,15 +8,17 @@ import {toon as sampleToon} from './样模材质.js'
 const calm=matchMedia('(prefers-reduced-motion: reduce)'),{min,max,sin,PI,abs}=Math
 const KEY=new T.Vector3(-.38,.62,.72).normalize()                       // 全场同一盏主光：左上方
 const RIM=[new T.Color(0x38c9b8),new T.Color(0xe8694a)]
-const DEF={material:'toon',yaw:.5,zoom:1,x:0,y:0,line:1.6,shade:[.52,.47,.62],steps:2,clips:{},skillHit:.8,height:1.8}
+// 港口环境光：桥灯和炉火从棋盘那侧的背后打过来（跟着炉火忽明忽暗），雨雾压一层冷色，脚下反阵营色
+const FIRE={value:.6},env=side=>({uLamp:{value:new T.Color(0xff8a3a)},uFire:FIRE,uIn:{value:side?-1:1},uCamp:{value:RIM[side].clone()},uFog:{value:.055},uHot:{value:0}})
+const DEF={material:'toon',yaw:.5,zoom:1,x:0,y:0,line:1.6,shade:[.52,.47,.62],steps:2,clips:{},height:1.8}
 // ---------- 通用三渲二：保留模型自己的贴图，只换明暗、高光和描边 ----------
 const ramp=n=>{const d=new Uint8Array(n===3?[90,170,255]:[110,255]),t=new T.DataTexture(d,d.length,1,T.RedFormat);t.minFilter=t.magFilter=T.NearestFilter;t.needsUpdate=true;return t}
-function inked(m,cfg,rim){
+function inked(m,cfg,rim,E){
  const metal=m.metalness>.5&&!m.metalnessMap?1:0
  const o=new T.MeshToonMaterial({name:m.name,color:m.color,map:m.map,normalMap:m.normalMap,normalScale:m.normalScale?.clone().multiplyScalar(.5),alphaMap:m.alphaMap,alphaTest:m.alphaTest,transparent:m.transparent,opacity:m.opacity,side:m.side,vertexColors:m.vertexColors,emissive:m.emissive,emissiveMap:m.emissiveMap,emissiveIntensity:m.emissiveIntensity,gradientMap:ramp(cfg.steps)})
  o.toneMapped=false
- o.onBeforeCompile=s=>{Object.assign(s.uniforms,{uRim:{value:rim},uKey:{value:KEY},uSh:{value:new T.Vector3(...cfg.shade)},uMetal:{value:metal}})
-  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uRim,uKey,uSh;uniform float uMetal;')
+ o.onBeforeCompile=s=>{Object.assign(s.uniforms,E,{uRim:{value:rim},uKey:{value:KEY},uSh:{value:new T.Vector3(...cfg.shade)},uMetal:{value:metal}})
+  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uRim,uKey,uSh;uniform float uMetal,uFire,uIn,uFog,uHot;uniform vec3 uLamp,uCamp;')
    .replace('#include <opaque_fragment>',`{vec3 nn=normalize(normal),vv=normalize(vViewPosition),kk=normalize((viewMatrix*vec4(uKey,0.)).xyz);float nl=dot(nn,kk),w=max(fwidth(nl),.012);
     float sh=1.;
     #if NUM_DIR_LIGHT_SHADOWS>0 && defined(USE_SHADOWMAP)
@@ -25,6 +27,7 @@ function inked(m,cfg,rim){
     float lit=min(smoothstep(.04-w,.04+w,nl),sh);vec3 b=diffuseColor.rgb;vec3 c=mix(b*uSh,b,lit);
     float hi=dot(nn,normalize(kk+vv));c+=mix(0.,1.,uMetal)*b*1.4*smoothstep(.90,.92,hi);
     float fr=1.-max(dot(nn,vv),0.);c+=uRim*step(.78,fr)*smoothstep(.1,.3,-nl+.15)*.5;
+    vec3 WN=inverseTransformDirection(nn,viewMatrix);float WV=dot(nn,vv);c*=mix(vec3(.84,.74,.70),vec3(.90,1.0,1.04),WN.y*.5+.5);float wf=1.-max(WV,0.);c+=uLamp*uFire*smoothstep(.56,.60,wf)*smoothstep(.24,.32,dot(WN,normalize(vec3(uIn,.25,-.35))))*.6;c+=uCamp*step(.55,-WN.y)*(.15+.5*c)*.35;c=mix(c,vec3(.16,.25,.27),uFog);c+=uCamp*uHot*smoothstep(.5,.62,wf);
     outgoingLight=c+totalEmissiveRadiance;}
    #include <opaque_fragment>`)}
  o.customProgramCacheKey=()=>'inked'+cfg.steps+metal;return o}
@@ -52,7 +55,7 @@ const BONE={head:/(?<!fore)head$|头$/i,chest:/(upper_?chest|spine_?0?[23]|chest
 const E=new T.Euler(),Q=new T.Quaternion(),PQ=new T.Quaternion()
 export class Hero{
  constructor(gltf,cfg,side){
-  this.cfg=cfg={...DEF,...cfg};this.side=side;this.root=new T.Group();this.body=clone(gltf.scene);this.root.add(this.body);this.t=Math.random()*3;this.seed=.6+Math.random()*2.6
+  this.cfg=cfg={...DEF,...cfg};this.env=env(side);this.punch=0;this.side=side;this.root=new T.Group();this.body=clone(gltf.scene);this.root.add(this.body);this.t=Math.random()*3;this.seed=.6+Math.random()*2.6
   this.blink={value:0};this.frown={value:0};this.pressure=0;this.goal=0;this.jolt=0;this.lunge=0;this.eye=[0,0];this.aim=[0,0];this.report={bones:0,clips:gltf.animations.map(a=>a.name),tris:0}
   // 大小、脚底、居中自动对齐，不要求建模时先摆好
   this.body.updateMatrixWorld(true);let scale=1
@@ -60,8 +63,8 @@ export class Hero{
   this.scale=scale;const meshes=[],wide={value:cfg.line*.0014}
   this.body.traverse(o=>{if(o.isBone)this.report.bones++;if(o.isMesh){meshes.push(o);o.frustumCulled=false;o.castShadow=o.receiveShadow=true;const g=o.geometry;this.report.tris+=(g.index?g.index.count:g.attributes.position.count)/3|0}})
   for(const o of meshes){
-   if(cfg.material==='sample'){const ls=sampleToon(o,RIM[side].clone().multiplyScalar(.55),cfg.sample,{key:KEY,amb:.96,lift:.9,blink:this.blink,frown:this.frown});ls.forEach(l=>o.parent.add(l))}
-   else if(cfg.material==='toon'){const l=cfg.line>0&&outline(o,wide);o.material=Array.isArray(o.material)?o.material.map(m=>inked(m,cfg,RIM[side])):inked(o.material,cfg,RIM[side]);if(l)o.parent.add(l),l.position.copy(o.position),l.quaternion.copy(o.quaternion),l.scale.copy(o.scale)}
+   if(cfg.material==='sample'){const ls=sampleToon(o,RIM[side].clone().multiplyScalar(.55),cfg.sample,{key:KEY,amb:.96,lift:.9,env:this.env,blink:this.blink,frown:this.frown});ls.forEach(l=>o.parent.add(l))}
+   else if(cfg.material==='toon'){const l=cfg.line>0&&outline(o,wide);o.material=Array.isArray(o.material)?o.material.map(m=>inked(m,cfg,RIM[side],this.env)):inked(o.material,cfg,RIM[side],this.env);if(l)o.parent.add(l),l.position.copy(o.position),l.quaternion.copy(o.quaternion),l.scale.copy(o.scale)}
   }
   // 动作：先按配置里的名字找，找不到再猜；缺的动作用代码补，不会报错
   this.mix=new T.AnimationMixer(this.body);this.act={}
@@ -79,14 +82,33 @@ export class Hero{
    this.springs.push({o,q0:o.quaternion.clone(),rest:tip.clone().normalize().applyQuaternion(o.quaternion),len:tip.length()*scale,p:null,v:new T.Vector3(),hair:/_(h|s)|hair|发/i.test(o.name),skirt:/_(coat|lin|gown|tab|cape\d|tun|tail|sash)|skirt|cloth|衣|裙|披风/i.test(o.name)})}
   const g=n=>this.body.getObjectByName(n);this.legs=cfg.raw?['L','R'].flatMap(q=>[[g('leg'+q),g('shin'+q),.135],[g('shin'+q),g('foot'+q),.105]]).filter(a=>a[0]&&a[1]):[]
   this.orbit=[0,1].map(i=>g('orbit_'+i)).filter(Boolean);this.halo=g('orbit_2')
-  this.root.rotation.y=side?-cfg.yaw:cfg.yaw}
+  this.yaw=this.root.rotation.y=side?-cfg.yaw:cfg.yaw;this.box={};for(const k of ['idle','skill'])this.box[k]=this.measure(meshes,k);this.hitAt=cfg.skillHit??this.box.skill?.hit??.8}
+ // 量一遍动作真正扫到的范围（含武器），取景按它来定，换模型不用手调；顺便找出领袖技挥得最快的那一刻当命中帧
+ measure(meshes,name){
+  const a=this.act[name],v=new T.Vector3(),D=7,S=this.side?-1:1,N=name==='idle'?3:22,out=[];if(!a)return null
+  const c=a.getClip(),m=new T.AnimationMixer(this.body);m.clipAction(c).play();let was=null,best=0,hit=0
+  for(let j=0;j<N;j++){for(const [b,q,p] of this.rest){b.quaternion.copy(q);b.position.copy(p)}m.setTime(c.duration*j/N);this.root.updateMatrixWorld(true);const o={in:-9,out:-9,top:-9,low:9},now=[]
+   for(const s of meshes){const t=s.geometry.attributes.position.count,st=max(1,t/(name==='idle'?900:220)|0);for(let i=0;i<t;i+=st){s.getVertexPosition(i,v);v.applyMatrix4(s.matrixWorld);now.push(v.x,v.y,v.z);const z=D/(D-v.z),y=1.25+(v.y-1.25)*z,w=v.x*z*S;if(name!=='idle'||v.y>1){o.in=max(o.in,w);o.out=max(o.out,-w)}o.top=max(o.top,y);o.low=min(o.low,y)}}
+   if(was){let d=0;for(let i=0;i<now.length;i++)d+=abs(now[i]-was[i]);if(d>best){best=d;hit=j}}was=now;out.push(o)}
+  m.stopAllAction();m.uncacheRoot(this.body);for(const [b,q,p] of this.rest){b.quaternion.copy(q);b.position.copy(p)}
+  return {list:out,step:c.duration/N,hit:c.duration*hit/N}}
+ // 一段时间里的总范围：往前多看一点，武器举起来之前镜头先让开
+ reach(k,t0,t1){const m=this.box[k]??this.box.idle;if(!m)return {in:.5,out:.5,top:1.9,low:0};const o={in:-9,out:-9,top:-9,low:9},n=m.list.length,a=max(0,min(n-1,Math.floor(t0/m.step))),b=max(a,min(n-1,Math.ceil(t1/m.step)));for(let i=a;i<=b;i++){const q=m.list[i];o.in=max(o.in,q.in);o.out=max(o.out,q.out);o.top=max(o.top,q.top);o.low=min(o.low,q.low)}return o}
+ // 两个机位：近景大半身（拳头、武器不碰行分）；领袖技全身，蓄力拉开、命中推近，武器整个在画面里。单位是 1080 高画面的像素
+ frame(k,dt){
+  const C=this.cfg,b=this.near??=this.reach('idle',0,99);let px=452*C.zoom,cx=248;const over=cx+b.in*px-476;if(over>0){const d=min(over,52);cx-=d;px*=min(1,(476-cx)/max(b.in*px,1))}
+  const on=this.now&&this.now===this.act.skill,at=on?this.now.time:0,s=on?this.reach('skill',at-.06,at+.30):this.reach('idle',0,99),q=min(470,834/(s.top-s.low)/1.05,528/(s.in+s.out)/1.04),x=max(s.out*q*1.03+6,min(262,540-s.in*q*1.03)),y=866-(1.86-s.low)*q
+  if(k<.02||!this.shot)this.shot=[q,y,x];else{const e=1-Math.exp(-dt*(q<this.shot[0]?16:9));[q,y,x].forEach((v,i)=>this.shot[i]+=(v-this.shot[i])*e)}
+  const m=(a,b)=>a+(b-a)*k,w=this.shot;return [m(px,w[0])*(1+.06*this.punch),m(108+C.y,w[1]),m(cx+C.x,w[2])]}
  play(n){
   const a=this.act[n];if(!a){if(n==='hit')this.jolt=1;else this.lunge=1;return .9}   // 没有这个动作：用前倾或后仰代替
-  a.reset();a.setLoop(T.LoopOnce);a.clampWhenFinished=true;a.setEffectiveWeight(1);a.play();if(this.now)a.crossFadeFrom(this.now,this.now===a?0:.1,false);this.now=a;return a.getClip().duration}
- base(){return this.pressure>.5&&this.act.press?this.act.press:this.act.idle}
+  if(n==='skill')this.struck=false;a.reset();a.setLoop(T.LoopOnce);a.clampWhenFinished=true;a.setEffectiveWeight(1);a.play();if(this.now)a.crossFadeFrom(this.now,this.now===a?0:.1,false);this.now=a;return a.getClip().duration}
+ base(){return this.pressure>.2&&this.act.press?this.act.press:this.act.idle}
  update(dt){
   this.t+=dt;const bt=(this.t+this.seed)%4.3;this.blink.value=bt<.16?sin(bt/.16*PI):0
   const ease=1-Math.exp(-dt*3.2);this.pressure+=(this.goal-this.pressure)*ease;this.frown.value=this.pressure;for(const i of [0,1])this.eye[i]+=(this.aim[i]-this.eye[i])*(1-Math.exp(-dt*5))
+  // 领袖技命中帧：镜头一顿、轮廓爆亮、桌子震
+  this.punch*=Math.exp(-dt*7);if(this.now&&this.now===this.act.skill&&!this.struck&&this.now.time>=this.hitAt){this.struck=true;this.punch=1;window.Look?.impact?.(this.side)}this.env.uHot.value=this.punch*1.1
   this.jolt=max(0,this.jolt-dt*2.2);this.lunge=max(0,this.lunge-dt*1.5)
   for(const [b,q,p] of this.rest){b.quaternion.copy(q);b.position.copy(p)}
   const base=this.base(),a=this.now
@@ -118,9 +140,10 @@ export class Hero{
 const bytes=async s=>new Response(new Blob([Uint8Array.from(atob(s),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
 const loader=()=>{const l=new GLTFLoader();l.setMeshoptDecoder(MeshoptDecoder);return l}
 const open=async f=>loader().parseAsync(window.D5_GLB?.[f]?await bytes(window.D5_GLB[f]):await(await fetch('模型/'+f)).arrayBuffer(),'')
+const $port=()=>document.getElementById('port')
 async function boot(){
  const L=window.Look,arena=document.querySelector('#arena'),html=document.documentElement;if(!window.D5_HEROES)return
- const c=document.createElement('canvas');c.id='heroes';arena.prepend(c)
+ const c=document.createElement('canvas');c.id='heroes';$port().after(c);window.Harbor?.front?.(c)
  let r;try{r=new T.WebGLRenderer({canvas:c,antialias:true,alpha:true,powerPreference:'high-performance'})}catch{c.remove();html.classList.add('no3d');return}
  r.setClearColor(0,0);r.setScissorTest(true);r.toneMapping=T.ACESFilmicToneMapping;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap
  const scene=[0,1].map(p=>{const s=new T.Scene(),k=new T.DirectionalLight(0xfff0dc,3);k.position.copy(KEY).multiplyScalar(4);k.position.y+=1;k.target.position.set(0,1,0);k.castShadow=true;k.shadow.mapSize.set(1024,1024);Object.assign(k.shadow.camera,{left:-1.3,right:1.3,top:1.4,bottom:-1.4,near:.5,far:8});k.shadow.normalBias=.02;k.shadow.bias=-.001
@@ -135,23 +158,23 @@ async function boot(){
   if(calm.matches&&still>40)return;still++
   // 机器吃力就先降清晰度，再关阴影，不拖慢出牌
   if(real>34)slow++;else slow=max(0,slow-.5);if(slow>40&&tier<2){tier++;slow=0;size();if(tier===2){r.shadowMap.enabled=false;scene.forEach(s=>s.traverse(o=>{for(const m of [o.material].flat())if(m)m.needsUpdate=true}))}}
-  last=t;const dt=min(real/1000,.05)*(L.rate??1);r.setScissor(0,0,W,H);r.setViewport(0,0,W,H);r.clear()
+  FIRE.value=.55+.6*(window.Harbor?.fire??.5);last=t;const dt=min(real/1000,.05)*(L.rate??1);r.setScissor(0,0,W,H);r.setViewport(0,0,W,H);r.clear()
   const view=W/2,f=Math.tan(cam.fov*PI/360)*2
   for(const p of [0,1]){const h=now[p];if(!h)continue;h.update(calm.matches?0:dt);far[p]+=(wide[p]-far[p])*(1-Math.exp(-dt*9))
    // 大半身：头顶到大腿。领袖技时镜头拉远，露出全身。取景单位是 1080 高画面里的像素
-   const k=far[p],C=h.cfg,px=(452*(1-k)+402*k)*(1+(C.zoom-1)*(1-k)),top=(108*(1-k)+150*k)+C.y,cx=248+C.x,d=1080/(px*f),vx=p?W-view:0
+   const k=far[p],[px,top0,cx]=h.frame(k,dt),top=top0+9*h.punch*sin(h.t*70),d=1080/(px*f),vx=p?W-view:0;h.root.rotation.y=h.yaw+(p?1:-1)*.30*sin(PI*min(1,k))*(wide[p]?1:0)
    cam.aspect=view/H;cam.position.set(0,1.25,d);cam.lookAt(0,1.25,0);cam.updateProjectionMatrix();const sx=2*(cx/960)-1,wy=1.86,y0=540-(wy-1.25)*px,m=cam.projectionMatrix.elements;m[8]-=p?-sx:sx;m[9]-=-(top-y0)/540;cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()
    r.setViewport(vx,0,view,H);r.setScissor(vx,0,view,H);r.render(scene[p],cam)}
  }
  size();requestAnimationFrame(frame)
  window.Heroes={
-  act(p,name,k=1){const h=now[p];if(!h||calm.matches)return 0;const d=h.play(name);h.now?.setEffectiveTimeScale(k);return d/k},
+  act(p,name,k=1){const h=now[p];if(!h||calm.matches)return 0;const d=h.play(name);if(name==='skill'&&h.act.skill)k=max(.7,min(2.4,h.hitAt/.66));h.now?.setEffectiveTimeScale(k);return d/k},
   press(p,v){if(now[p])now[p].goal=v},wide(p,on){wide[p]=on&&!calm.matches?1:0},
   look(p,x,y){if(now[p])now[p].aim=[x,y]},
   async tryOn(p,buf,cfg={}){const g=await loader().parseAsync(buf,'');over[p]={g,cfg};const h=put(p,g,{...cfg});return h.report},
   tune(p,cfg){if(!over[p])return;over[p].cfg={...over[p].cfg,...cfg};return put(p,over[p].g,over[p].cfg).report},
   restore(p){over[p]=null;who[p]=-2;cast(p)},
   get ready(){return now.every((h,p)=>h||!window.D5_HEROES[who[p]])},
-  info:()=>now.map((h,p)=>h&&({who:who[p],clip:Object.keys(h.act).find(k=>h.act[k]===h.now)??'代码补动作',pressure:+h.pressure.toFixed(2),wide:+far[p].toFixed(2),tier,...h.report}))}
+  info:()=>now.map((h,p)=>h&&({who:who[p],clip:Object.keys(h.act).find(k=>h.act[k]===h.now)??'代码补动作',pressure:+h.pressure.toFixed(2),wide:+far[p].toFixed(2),tier,hitAt:h.hitAt,...h.report}))}
 }
 const go=()=>boot().catch(e=>console.error(e));document.readyState==='complete'?go():addEventListener('load',go)

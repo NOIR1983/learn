@@ -4,7 +4,7 @@ import * as T from 'three'
 // 两段明暗、硬边高光、描线。脸不打复杂影子，眼睛眉毛嘴直接在着色器里画，拉近也不糊
 const FACE={akaha:{eye:0xd8a022,brow:0x1c2238,lip:0xb8514a,male:0,slant:.20,h:1},hoshi:{eye:0x6f63d6,brow:0x9d92b8,lip:0x8a4a48,male:0,slant:.12,h:.92},shiro:{eye:0x3f8f6c,brow:0xcfcad0,lip:0x9a5a42,male:1,slant:.26,h:.80}}
 export function toon(o,rim,who,light){
- const kind=o.material.name,F=FACE[who],U={key:{value:light.key},rimC:{value:rim},amb:{value:light.amb??1},lift:{value:light.lift??1},eyeC:{value:new T.Color(F?.eye??0)},browC:{value:new T.Color(F?.brow??0)},lipC:{value:new T.Color(F?.lip??0)},fp:{value:new T.Vector4(F?.male??0,F?.slant??0,F?.h??1,0)},blink:light.blink,frown:light.frown,time:{value:0}}
+ const kind=o.material.name,F=FACE[who],U={key:{value:light.key},rimC:{value:rim},amb:{value:light.amb??1},lift:{value:light.lift??1},eyeC:{value:new T.Color(F?.eye??0)},browC:{value:new T.Color(F?.brow??0)},lipC:{value:new T.Color(F?.lip??0)},fp:{value:new T.Vector4(F?.male??0,F?.slant??0,F?.h??1,0)},blink:light.blink,frown:light.frown,time:{value:0},...light.env}
  const vs=w=>`#include <common>
 #include <skinning_pars_vertex>
 attribute vec4 color;varying vec4 vC;varying vec3 vN,vP,vR,vH;
@@ -27,7 +27,7 @@ vN=normalize(mat3(modelMatrix)*objectNormal);vec4 W=modelMatrix*vec4(transformed
   float my=r.y-mix(1.6290,1.6275,M),mx=r.x;float ml=smoothstep(px,-px,abs(my-.6*mx*mx*9.*(1.-2.*M)*.35)-.00055*(1.2-abs(mx)/.02))*step(abs(mx),mix(.0125,.0165,M));base=mix(base,vec3(.16,.045,.045),ml);base=mix(base,lipC,.45*(1.-M)*smoothstep(1.15,.8,length(vec2(mx/.0095,(my+.0028)/.0026))));base=mix(base,base*.62,smoothstep(1.1,.7,length(vec2(mx/.007,(my+.0088)/.0011))));
   base=mix(base,base*.58,smoothstep(1.1,.75,length(vec2((mx-.0012)/.0030,(r.y-1.6500)/.0013))));base=mix(base,base*vec3(1.,.72,.66),.42*(1.-M)*smoothstep(1.2,.2,length(vec2((ax-.045)/.016,(r.y-1.658)/.0065))));return base;}`
  const fs=`#include <common>
-varying vec4 vC;varying vec3 vN,vP,vR,vH;uniform vec3 key,rimC,eyeC,browC,lipC;uniform float amb,blink,lift,frown;uniform vec4 fp;${kind==='face'?face:''}
+varying vec4 vC;varying vec3 vN,vP,vR,vH;uniform vec3 key,rimC,eyeC,browC,lipC;uniform float amb,blink,lift,frown;uniform float uFire,uIn,uFog,uHot;uniform vec3 uLamp,uCamp;uniform vec4 fp;${kind==='face'?face:''}
 void main(){vec3 N=normalize(vN),V=normalize(cameraPosition-vP),b=pow(vC.rgb,vec3(lift));if(!gl_FrontFacing)N=-N;float ao=vC.a;
  ${kind==='face'?'vec3 fn=normalize(vec3(vR.x,(vR.y-1.69)*.25,vR.z+.04));':''}
  float nl=dot(N,key);${kind==='glow'?'gl_FragColor=vec4(b*1.35,1.);':`
@@ -37,7 +37,7 @@ void main(){vec3 N=normalize(vN),V=normalize(cameraPosition-vP),b=pow(vC.rgb,vec
  ${kind==='hair'?'float h=dot(normalize(vH-N*dot(vH,N)),normalize(key+V));float band=dot(N,normalize(V+vH*.62));float z=sin(vR.x*260.)*.018+sin(vR.z*210.)*.018;c=mix(c,min(b*1.7+.035,vec3(1.)),lit*smoothstep(.950,.957,band+z)*step(1.62,vR.y));':''}
  ${kind==='metal'?'float m=dot(N,normalize(V+key));c=mix(b*.38,b*1.05,smoothstep(.25,.29,nl*.5+N.y*.35+.25));c=mix(c,min(b*1.7+.18,vec3(1.)),smoothstep(.90,.92,m));':''}
  ${kind==='eye'?'c=mix(c,vec3(1.),smoothstep(.93,.95,dot(N,normalize(V+key))));':''}
- float fr=1.-max(dot(N,V),0.);c+=rimC*step(.80,fr)*smoothstep(.05,.25,-dot(N,normalize(vec3(key.x,0.,key.z))))*(.35+.65*ao)*${kind==='cloth'?'.4':'1.'};gl_FragColor=vec4(c*amb,1.);`}
+ float fr=1.-max(dot(N,V),0.);c+=rimC*step(.80,fr)*smoothstep(.05,.25,-dot(N,normalize(vec3(key.x,0.,key.z))))*(.35+.65*ao)*${kind==='cloth'?'.4':'1.'};vec3 WN=N;float WV=dot(N,V);c*=mix(vec3(.84,.74,.70),vec3(.90,1.0,1.04),WN.y*.5+.5);float wf=1.-max(WV,0.);c+=uLamp*uFire*smoothstep(.56,.60,wf)*smoothstep(.24,.32,dot(WN,normalize(vec3(uIn,.25,-.35))))*.6;c+=uCamp*step(.55,-WN.y)*(.15+.5*c)*.35;c=mix(c,vec3(.16,.25,.27),uFog);c+=uCamp*uHot*smoothstep(.5,.62,wf);gl_FragColor=vec4(c*amb,1.);`}
  #include <colorspace_fragment>
 }`
  o.material=new T.ShaderMaterial({name:kind,uniforms:U,vertexShader:vs(0),fragmentShader:fs,side:T.DoubleSide});if(kind==='glow')return[]

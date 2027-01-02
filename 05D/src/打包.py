@@ -20,11 +20,13 @@ PATCHES={
   const ms=window.Look.strike({old,events:list,action:a,player:p,cards:R.cards,score:x=>R.score(x),
    skill:a.skill?R.decks[old.decks[p]].skill:'',quick:fast||rushing,audible:sound});
   message(team(p)+' · '+R.cards[id].name);
-  window.Look.wait(Math.max(0,ms-330)).then(()=>{if(ep===epoch)message(brief+chainText(events))});
+  window.Look.wait(Math.max(0,ms-330)).then(()=>{if(ep===epoch)message(brief+'<span class="full">'+chainText(events)+'</span>')});
   if(lock)notify(team(1-p)+'已无阵地，无法继续出牌');
   window.Look.wait(ms+(p===0?260:420)).then(()=>{if(ep===epoch)later(advance,0)});return
  }
  message(brief+chainText(events));$('c'+a.cell).classList.add('lay');"""),
+ (" message((state.trail&&R.truce(state)?'整备 · 对敌效果暂停"," (document.body.hasAttribute('data-district')?h=>window.Look.tell({gain:delta[0]-prev[0],stolen:taken.filter(e=>e.stolen).length,lock:can(state,1)&&!can(result,1)},h):message)((state.trail&&R.truce(state)?'整备 · 对敌效果暂停"),
+ ("message(R.cards[state.hands[0][selected]].name+(R.truce(state)","message('<em>'+R.cards[state.hands[0][selected]].name+'</em>'+window.Look.effect(selected)+(R.truce(state)"),
  ("openFour();\nif(!internal)roadUI.handle('trEntry');","openFour();\n/*STAGE*/"),
 ],
 # 名字未定，界面上不出现
@@ -56,14 +58,13 @@ css=re.sub(r'url\(\.\./art/(\w+)\.webp\)',lambda m:f"url({raw(game/'art'/(m[1]+'
 look=(here/'台面.css').read_text().replace('@D ','html.d5 [data-district] ');look=re.sub(r'(-?[\d.]+)un\b',r'calc(\1*var(--p))',look)
 look=look.replace('FONT_SERIF',raw(art/'字体/serif.woff2','font/woff2')).replace('FONT_DIGITS',raw(art/'字体/digits.woff2','font/woff2'))
 # ---- 卡图：先用占位图集，素材/卡牌/ 里放了正式图就自动换上 ----
-POSE=[*range(24), 11,5,15,4,0,9,21,19,22,22,14,8, 20,12,19,5,9,15,7,6,3,18,6,17]
 look+=f"\nhtml.d5{{--card:url({pic(art/'占位-手牌.webp',86)});--unit:url({pic(art/'占位-棋子.webp',86)})}}"
-look+=''.join(f'.d5 .art{i}{{--ux:{n%6*20}%;--uy:{n//6*100/3:.3f}%}}' for i,n in enumerate(POSE))
+look+=''.join(f'.d5 .art{i}{{--ux:{i%8*100/7:.3f}%;--uy:{i//8*20}%}}' for i in range(48))
 used=[]
 for i in range(48):
     find=lambda k:next((p for e in('webp','png','jpg') if (p:=art/'卡牌'/f'{i:02d}-{k}.{e}').exists()),None)
-    full=find('full');unit=find('board') or find('cutout')
-    if full:look+=f"\nhtml.d5 [data-district] #hand .art{i}{{background:url({pic(full)}) 50% 0/cover!important}}";used.append(full.name)
+    full=find('full');hand=find('hand') or full;unit=find('board') or find('cutout')
+    if hand:look+=f"\nhtml.d5{{--h{i}:url({pic(hand)})}}html.d5 [data-district] #hand .art{i}{{background:var(--h{i}) 50% 0/cover!important}}html.d5 [data-district] #read5 .art{i}{{background:{f'url({pic(full)})' if full and full!=hand else f'var(--h{i})'} 50% 0/cover!important}}";used.append(hand.name);full and full!=hand and used.append(full.name)
     if unit:look+=f"\nhtml.d5 [data-district] #field .unit .art{i}{{background:url({pic(unit)}) 50% 0/{'cover' if find('board') else 'auto 150%'} no-repeat!important}}";used.append(unit.name)
 # ---- 05C 分层图 ----
 layers={p.stem:pic(p,92) for p in sorted((root/'Harbor05C/Layers').glob('*.png')) if p.stem not in('preview','rain')}

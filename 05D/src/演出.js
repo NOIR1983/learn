@@ -96,21 +96,41 @@ class Flap{
   this.going=false}
 }
 let flaps
+/* ---------- 阅读卡与落子预览 ---------- */
+let readT=0
+function read(card){
+ clearTimeout(readT);const b=$('read5');if(!b)return;if(!card||$('arena').classList.contains('dragging')){b.classList.remove('on');return}
+ readT=setTimeout(()=>{if(!card.isConnected)return;const q=s=>card.querySelector(s),p=q('.portrait');if(!p)return
+  const art=document.createElement('div');art.className=p.className;const hd=document.createElement('div'),tx=document.createElement('div'),n=document.createElement('b');hd.className='hd';tx.className='txt';n.textContent=q('.name').textContent;hd.append(n)
+  for(const s of ['.rank','.pattern'])if(q(s))hd.append(q(s).cloneNode(true));tx.append(hd,q('.desc').cloneNode(true));b.replaceChildren(art,q('.power').cloneNode(true),tx)
+  const A=$('arena').getBoundingClientRect(),c=card.getBoundingClientRect(),k=1920/A.width,x=(c.x+c.width/2-A.x)*k-168;b.style.left='calc('+max(486,min(1098,x)).toFixed(1)+'*var(--p))';b.classList.add('on')},b.classList.contains('on')?0:110)}
+function mountRead(a){
+ const b=document.createElement('div');b.id='read5';b.setAttribute('aria-hidden','true');a.append(b);const hand=$('hand')
+ hand.addEventListener('pointerover',e=>{if(e.pointerType!=='touch'&&!e.buttons)read(e.target.closest('.card'))});hand.addEventListener('pointerleave',()=>read(null))
+ hand.addEventListener('focusin',e=>{const c=e.target.closest('.card');if(c?.matches(':focus-visible'))read(c)});hand.addEventListener('focusout',()=>read(null));addEventListener('pointerdown',()=>read(null),true);addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '||e.key==='Escape')read(null)},true)
+ // 按住 Shift 临时看明细；对局选项里可以常开
+ addEventListener('keydown',e=>{if(e.key==='Shift')html.classList.add('detail')});const off=e=>{if(e.type==='blur'||e.key==='Shift')html.classList.toggle('detail',!!L.detail)};addEventListener('keyup',off);addEventListener('blur',off)}
+L.keep=on=>{L.detail=on;html.classList.toggle('detail',on)}
+L.effect=i=>{const d=document.querySelector('#hand .card:nth-child('+(i+1)+') .desc');return d?'　'+[...d.childNodes].map(n=>n.textContent).join(''):''}
+// 预览只先说三件事：赚多少、夺几格、（棋盘上标着）谁受影响。原来那一长串收进明细
+L.tell=(o,full)=>{$('message').innerHTML='<span class="sum'+(o.gain<0?' bad':'')+'"><b>'+(o.gain<0?'−':'+')+abs(o.gain)+'</b>'+(o.stolen?'<span>夺 '+o.stolen+' 格</span>':'')+(o.lock?'<span>封锁对方</span>':'')+'<kbd>Shift 明细</kbd></span><span class="full">'+full+'</span>'}
 function mountRig(){
- const a=$('arena'),port=document.createElement('div');port.id='port';port.setAttribute('aria-hidden','true');a.prepend(port);port.innerHTML='<i class="sky"></i>';window.Harbor.mount(port);port.insertAdjacentHTML('beforeend','<i class="stamp s0"></i><i class="stamp s1"></i>')
+ const a=$('arena'),port=document.createElement('div');port.id='port';port.setAttribute('aria-hidden','true');a.prepend(port);port.innerHTML='<i class="sky"></i>';window.Harbor.mount(port);port.insertAdjacentHTML('beforeend','<i class="stamp s0"></i><i class="stamp s1"></i><i class="siege s0"></i><i class="siege s1"></i>')
  const rig=document.createElement('div');rig.id='rig5';rig.setAttribute('aria-hidden','true');rig.innerHTML='<i class="panel ally"></i><i class="panel rival"></i>';document.querySelector('main').before(rig)
  flaps=[0,1].map(p=>({total:new Flap('total',p,0),rows:[0,1,2,3].map(r=>new Flap('row',p,r))}));for(const f of flaps)rig.append(f.total.el,...f.rows.map(x=>x.el))
  let fresh=true
- const sync=()=>{if(!document.body.hasAttribute('data-district')){fresh=true;return}
-  const T=[0,1].map(p=>{const t=$('hero'+p).querySelector('.total'),f=flaps[p].total;if(!t)return null;const v=parseInt(t.textContent)||0,est=t.classList.contains('estimate');if(!est)f.set(v,fresh);f.tag.textContent=est?'→ '+v:'';f.el.classList.toggle('est',est)
+ const sync=()=>{if($('arena').querySelector('.card.dragging'))read(null);if(!document.body.hasAttribute('data-district')){fresh=true;return}
+  const T=[0,1].map(p=>{const t=$('hero'+p).querySelector('.total'),f=flaps[p].total;if(!t)return null;const v=parseInt(t.textContent)||0,est=t.classList.contains('estimate');if(!est)f.set(v,fresh);f.el.classList.toggle('est',est);if(est)f.tag.textContent='→ '+v
+   else{const won=[...$('rows'+p).children].slice(0,4).reduce((n,s)=>n+(parseInt(s.textContent)||0),0);f.tag.textContent=held||v<=won?'':won+' ＋ '+(v-won)}
    ;[...$('rows'+p).children].slice(0,4).forEach((s,r)=>{const f=flaps[p].rows[r],n=parseInt(s.textContent)||0,pre=s.classList.contains('projected'),win=s.classList.contains('winning');if(!pre)f.set(n,fresh);if(!pre)f.el.classList.toggle('lead',win);f.el.classList.toggle('est',pre);f.tag.textContent=pre?'→ '+n:win?'+6':''});return est?null:v})
   fresh=false
-  if(T[0]!==null&&T[1]!==null)for(const p of [0,1]){L.pressure[p]=max(0,min(1,(T[1-p]-T[p]-4)/16));window.Heroes?.press(p,L.pressure[p])}
+  if(T[0]!==null&&T[1]!==null)for(const p of [0,1]){L.pressure[p]=max(0,min(1,(T[1-p]-T[p]-4)/16));window.Heroes?.press(p,L.pressure[p]);port.querySelector('.siege.s'+p).style.setProperty('--k',L.pressure[p])}
   const m=($('round').textContent.match(/第\s*(\d+)\s*手/)||[])[1]??'–';const st=$('stampNo');if(st&&st.textContent!==m){st.textContent=m;st.parentNode.animate?.([{scale:1.35,rotate:'-9deg'},{scale:1,rotate:'-3deg'}],{duration:190,easing:'ease-in'})}
   const ch=$('chapter5');if(ch)ch.textContent=$('round').textContent.replace(/[·\s]*第\s*\d+\s*手/,'').replace(/^.*第\s*(\d+)\s*章/,(_,n)=>'第'+'一二三四五'[n-1]+'章')
   const foe=/对手/.test($('turn').textContent);a.classList.toggle('foeTurn',foe)}
  const o=new MutationObserver(sync);for(const id of ['hero0','hero1','rows0','rows1','round','turn'])o.observe($(id),{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class']})
  $('round').insertAdjacentHTML('beforebegin','<div id="stamp5"><small>第</small><b id="stampNo">1</b><small>手</small></div>');document.querySelector('.brand h1').insertAdjacentHTML('afterend','<span id="chapter5"></span>')
+ mountRead(a)
  // 主将的视线：我方跟着指针，敌方看向自己刚盯上的格子
  a.addEventListener('pointermove',e=>{const b=a.getBoundingClientRect(),x=(e.clientX-b.x)/b.width,y=(e.clientY-b.y)/b.height;window.Heroes?.look(0,max(-.5,min(.28,(x-.52)*.75)),max(-.12,min(.24,(y-.28)*.4)))})
  addEventListener('pointerdown',()=>L.skip(),true);addEventListener('keydown',()=>L.skip(),true)
@@ -204,6 +224,10 @@ function frame(now){
  if(!jobs.length)L.fast=false
  raf=waits.length||jobs.length||parts.length||anim.length||kick?requestAnimationFrame(frame):0
 }
+// 领袖技砸下去的那一下：由主将动作的命中帧触发
+L.impact=p=>{if(!L.skill||calm.matches)return;stage();const c={x:p?1600-213:213,y:712};sound('slam');kick=max(kick,9);kickDir=[.5,1];burst(c.x,c.y,150,side(p));splat(c.x,c.y,side(p),30,330,-PI/2,1.5);press({x:c.x,y:c.y,w:260,h:40})
+ const d=Array.from({length:22},()=>[span(0,2*PI),span(.55,1),span(1,3.4)]);add(380,(g,t)=>{g.globalCompositeOperation='lighter';g.strokeStyle=side(p);g.lineCap='round';for(const [a,l,w] of d){const r0=190+330*ease(t),r1=r0+150*l*(1-t);g.globalAlpha=.75*(1-t);g.lineWidth=w;g.beginPath();g.moveTo(c.x+cos(a)*r0,c.y-250+sin(a)*r0);g.lineTo(c.x+cos(a)*r1,c.y-250+sin(a)*r1);g.stroke()}})
+ if(!raf){last=performance.now();raf=requestAnimationFrame(frame)}}
 const play=(el,kf,o)=>{if(!el)return;const a=el.animate(kf,o);a.playbackRate=L.rate;return a}
 
 /* ---------- 三、声音：铁、尘、刃，全部现合成 ---------- */
@@ -249,7 +273,7 @@ L.strike=({old,events,action,player:p,cards,score,face,skill,quick,audible})=>{
  if(calm.matches){card.style.visibility='';held=null;land=events.land.slice();drawChart();[0,1].forEach(o=>total(o).textContent=after[o]);events.powers.forEach((v,i)=>v!=null&&num(i,v));return 420}
  // 0 领袖技：镜头拉远到全身，名牌砸在主将脚下，不盖棋盘。点一下可跳过
  const solid=html.classList.contains('solid'+p)
- if(skill){const D=solid?980:620;L.skill=true;go(T,()=>{sound('hero');wide(p,1);$('arena').insertAdjacentHTML('beforeend','<div class="cutin '+(p?'r':'')+'"><small>领袖技</small><b>'+skill+'</b></div>');document.querySelectorAll('.cutin *').forEach(e=>e.getAnimations().forEach(a=>a.playbackRate=L.rate))});T+=D;go(T+40,()=>{L.skill=false;wide(p,0);document.querySelector('.cutin')?.remove()})}
+ if(skill){const D=solid?1040:620;L.skill=true;go(T,()=>{sound('hero');wide(p,1);$('arena').insertAdjacentHTML('beforeend','<div class="cutin '+(p?'r':'')+'"><small>领袖技</small><b>'+skill+'</b></div>');document.querySelectorAll('.cutin *').forEach(e=>e.getAnimations().forEach(a=>a.playbackRate=L.rate))});T+=D;go(T+40,()=>{L.skill=false;wide(p,0);document.querySelector('.cutin')?.remove()})}
  // 主将先动手，牌随后到
  const hurt=events.some(e=>(e.delta<0)||(e.type==='land'&&e.stolen)),act=(o,n,k)=>window.Heroes?.act(o,n,k)
  if(window.Heroes&&!quick){if(skill)go(30,()=>act(p,'skill',1.35));else{go(T,()=>act(p,'play',1.25));T+=130}}
@@ -296,6 +320,10 @@ L.strike=({old,events,action,player:p,cards,score,face,skill,quick,audible})=>{
  }
  // 3 记分：全场停住，只让两边大数字动
  step(110)
+ if(!quick){const was=score(old).rows,fly=[];for(const o of [0,1]){if(before[o]===after[o])continue;for(let r=0;r<4;r++)if(was[o][r]!==events.rows[o][r]||(was[o][r]>was[1-o][r])!==(events.rows[o][r]>events.rows[1-o][r]))fly.push([o,r])}
+  fly.forEach(([o,r],n)=>go(T+n*62,()=>{const a=flaps[o].rows[r].el,c=at(a),d=at(flaps[o].total.el);play(a,[{filter:'brightness(1.9)',scale:1.14},{filter:'none',scale:1}],{duration:260,easing:'ease-out'});brush(c,d,side(o),13,330,o?.16:-.16);sound('link',1+n*.1)}))
+  if(fly.length)T+=fly.length*62+170
+  for(const o of [0,1]){const d=after[o]-before[o];if(d)go(T+40,()=>{const c=at(flaps[o].total.el);burst(c.x,c.y,46,side(o));figure(c.x+(o?-118:118),c.y-12,(d>0?'+':'−')+abs(d),side(o),true)})}}
  go(T,()=>{held=null;for(const o of [0,1]){const a=before[o],b=after[o],t=total(o);if(a===b)continue
    t.textContent=b}
   for(const o of [0,1])[...$('rows'+o).children].forEach((s,r)=>{const w=events.rows[o][r]>events.rows[1-o][r];s.textContent=events.rows[o][r];s.classList.toggle('winning',w)})
