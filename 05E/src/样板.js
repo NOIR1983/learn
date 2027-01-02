@@ -2,7 +2,7 @@
 {
  const SCENES=[
   {name:'开新的一局',deck:2,seed:39,mv:[]},
-  {name:'第 11 手（05C 同一局面）',deck:2,seed:1,mv:[[2,10,0],[0,14,0],[1,5,0],[3,9,0],[3,6,1],[0,13,1],[0,8,0],[1,4,0],[1,1,0],[0,3,0]],a:[2,7,0]},
+  {name:'第 11 手（和目标稿同一局面）',deck:2,seed:1,mv:[[2,10,0],[0,14,0],[1,5,0],[3,9,0],[3,6,1],[0,13,1],[0,8,0],[1,4,0],[1,1,0],[0,3,0]],a:[2,7,0]},
   {name:'第 8 手，领袖技可用（赤羽）',deck:0,seed:39,mv:[[1,9,0],[1,5,0],[2,19,0],[1,15,0],[2,8,0],[3,6,0],[3,3,0]],a:[3,7,1]}]
  const load=(n,seed)=>{
   window.Look.stop();const c=SCENES[n],j=L.start({deck:c.deck,route:0,seed:seed??c.seed,four:true});window.ArcRoad.firstHunt(j)
@@ -12,7 +12,7 @@
   busy=false;advance()
  }
  const info=()=>({moves:state.moves,busy,over:state.over,turn:state.turn,total:R.score(state).total,rows:R.score(state).rows,board:state.board.map(u=>u&&[u.id,u.owner,u.power]),land:state.land,hands:state.hands.map(h=>h.length)})
- window.Stage={load,info,scenes:SCENES,play:(slot,cell,skill)=>{selected=slot;armed=!!skill;execute(actionAt(cell))},best:()=>AI.choose(state,1),mine:()=>myTurn(),
+ window.Stage={card:id=>card(id,'select',0),load,info,scenes:SCENES,play:(slot,cell,skill)=>{selected=slot;armed=!!skill;execute(actionAt(cell))},best:()=>AI.choose(state,1),mine:()=>myTurn(),
   // 用没动过的规则从头重放整局，给检查脚本对账
   replay:()=>{let s=R.create(config);for(const e of log)s=R.play(s,e.a).state;return {moves:s.moves,total:R.score(s).total,board:s.board.map(u=>u&&[u.id,u.owner,u.power]),land:s.land}}}
  const arena=$('arena'),nav=arena.querySelector('nav'),drop=document.createElement('div');drop.id='drop5'

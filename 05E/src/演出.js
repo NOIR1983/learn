@@ -17,9 +17,9 @@ const noise=(x,y)=>{const u=floor(x),v=floor(y);let a=x-u,b=y-v;a=a*a*(3-2*a);b=
  const k=(i,j)=>N[((v+j&255)<<8)+(u+i&255)];return (k(0,0)*(1-a)+k(1,0)*a)*(1-b)+(k(0,1)*(1-a)+k(1,1)*a)*b}
 
 /* ---------- 一、蓝图棋盘：底、格线用 05C 分层图，这里画归属、格号、徽记、魔晶、战线 ---------- */
-const M=5,W=670,H=644,Q=1.6,cw=134,ch=161
+const M=5,W=690,H=644,Q=1.6,cw=138,ch=161
 let chart,land=Array(20).fill(-1),anim=[],occupied=Array(20).fill(false);const crystalSet=new Set(),img={}
-for(const k of ['cell-teal','cell-red','grid']){img[k]=new Image;img[k].onload=()=>drawChart();img[k].src=ART[k]}
+for(const k of ['cell-0','cell-1','tile-0','tile-1','crystal']){img[k]=new Image;img[k].onload=()=>drawChart();img[k].src=ART[k]}
 document.fonts.load('20px D5Digits').then(()=>drawChart())
 const cellPath=i=>[(i%5)*cw,floor(i/5)*ch]
 function blob(g,i,t=1,dir=null){ // 归属从来路漫过去，前沿参差
@@ -31,8 +31,7 @@ function blob(g,i,t=1,dir=null){ // 归属从来路漫过去，前沿参差
 }
 function paintLand(g,p,i,t,dir){
  const [x,y]=cellPath(i);g.save();blob(g,i,t,dir);g.clip()
- const q=g.createLinearGradient(0,y,0,y+ch);q.addColorStop(0,p?'#7c302680':'#16707280');q.addColorStop(1,p?'#4a1f1c66':'#0d4a5266');g.fillStyle=q;g.fillRect(x,y,cw,ch)
- const im=img[p?'cell-red':'cell-teal'];if(im.complete)g.drawImage(im,x,y,cw,ch);g.restore()
+ const im=img[(occupied[i]||crystalSet.has(i)?'tile-':'cell-')+p];if(im.complete)g.drawImage(im,x,y,cw,ch);g.restore()
 }
 const shape=(g,p)=>{g.beginPath();for(const s of p){s.forEach((q,i)=>g[i?'lineTo':'moveTo'](...q));g.closePath()}}
 const MARK=[[[[0,-15],[5,-5],[3,13],[0,17],[-3,13],[-5,-5]],[[-22,-13],[-6,1],[-5,12],[-15,5]],[[22,-13],[6,1],[5,12],[15,5]]],[[[-19,-11],[-9,-1],[0,-15],[9,-1],[19,-11],[15,9],[-15,9]],[[-15,12],[15,12],[15,15],[-15,15]]]]
@@ -44,22 +43,18 @@ function edges(g,p){ // 战线：只描连片领地的外缘，粗一档，敌�
  const own=(c,r)=>c>=0&&r>=0&&c<5&&r<4&&land[r*5+c]===p,seg=[]
  for(let r=0;r<4;r++)for(let c=0;c<5;c++)if(own(c,r)){const foe=(a,b)=>a>=0&&b>=0&&a<5&&b<4&&land[b*5+a]===1-p
   for(const [a,b,x,y,u,v,ix,iy] of [[c-1,r,c*cw,r*ch,c*cw,(r+1)*ch,1,0],[c+1,r,(c+1)*cw,r*ch,(c+1)*cw,(r+1)*ch,-1,0],[c,r-1,c*cw,r*ch,(c+1)*cw,r*ch,0,1],[c,r+1,c*cw,(r+1)*ch,(c+1)*cw,(r+1)*ch,0,-1]])if(foe(a,b))seg.push([x,y,u,v,ix,iy])}
- g.save();g.lineCap='square';for(const [w,o,al] of [[9,4.5,.16],[2.6,2.6,.95]]){g.strokeStyle=p?'#f0805c':'#6fd8c8';g.globalAlpha=al;g.lineWidth=w;g.beginPath();for(const [x,y,u,v,ix,iy] of seg){g.moveTo(x+ix*o,y+iy*o);g.lineTo(u+ix*o,v+iy*o)}g.stroke()}g.restore()
+ g.save();g.lineCap='square';for(const [w,o,al] of [[9,4.5,.22],[2.8,1.6,1]]){g.strokeStyle=p?'#ff7a5a':'#74e6da';g.globalAlpha=al;g.lineWidth=w;g.beginPath();for(const [x,y,u,v,ix,iy] of seg){g.moveTo(x+ix*o,y+iy*o);g.lineTo(u+ix*o,v+iy*o)}g.stroke()}g.restore()
 }
 function drawChart(){
  if(!chart)return
  const g=chart.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,chart.width,chart.height);g.setTransform(Q,0,0,Q,M*Q,M*Q)
  const busy=new Set(anim.map(a=>a.i))
- for(let i=0;i<20;i++)if(land[i]>=0&&!busy.has(i))paintLand(g,land[i],i)
+ // 中立地没有单独的图：拿空底板去色压暗
+ for(let i=0;i<20;i++){if(land[i]<0||busy.has(i)){const [x,y]=cellPath(i);if(img['tile-0'].complete){g.filter='saturate(.1) brightness(.62)';g.drawImage(img['tile-0'],x,y,cw,ch);g.filter='none'}}if(land[i]>=0&&!busy.has(i))paintLand(g,land[i],i)}
  for(const a of anim){if(a.from>=0)paintLand(g,a.from,a.i);if(a.t>0)paintLand(g,land[a.i],a.i,a.t,a.dir)}
- if(img.grid.complete)g.drawImage(img.grid,-5,-5,680,654)
  if(!anim.length){edges(g,0);edges(g,1)}
- g.font='15px D5Digits,sans-serif';g.textBaseline='top'
- for(let i=0;i<20;i++){const [x,y]=cellPath(i),p=land[i];if(occupied[i])continue
-  g.globalAlpha=.62;g.fillStyle='#f5e5bf';g.textAlign='left';g.fillText(String(i+1).padStart(2,'0'),x+11,y+9);g.globalAlpha=1
-  if(crystalSet.has(i)){gem(g,x+cw/2,y+ch/2-4);if(p>=0&&!busy.has(i))mark(g,x+cw-20,y+19,p,.5,false)}
-  else if(p>=0&&!busy.has(i))mark(g,x+cw/2,y+ch/2,p)
-  if(p>=0&&!busy.has(i)){g.fillStyle=p?'#e2714f':'#62cdbf';g.globalAlpha=.8;g.fillRect(x+9,y+ch-10,cw-18,3);g.globalAlpha=1}}
+ for(let i=0;i<20;i++){const [x,y]=cellPath(i);if(occupied[i])continue
+  if(crystalSet.has(i)&&img.crystal.complete)g.drawImage(img.crystal,x+cw/2-43,y+ch/2-60.5,86,125)}
 }
 L.reset=()=>{chart=null}
 L.decorate=(state,crystals)=>{
@@ -83,15 +78,18 @@ class Drum{ // 一位数字
 }
 class Flap{
  constructor(kind,p,r){this.kind=kind;this.v=null;this.want=null;this.el=document.createElement('div');this.el.className='flap k-'+kind+(p?' rival':' ally');this.el.style.setProperty('--r',r);this.box=document.createElement('div');this.box.className='drums';this.tag=document.createElement('em');this.el.append(this.box,this.tag)}
- set(v,now){this.want=v;if(now||this.v===null||calm.matches){this.build(String(v));this.v=v;return}if(!this.going)this.run()}
- build(s){this.drums=[...s].map(c=>new Drum(c));this.box.replaceChildren(...this.drums.map(d=>d.el));this.el.dataset.n=s.length;for(const d of this.drums)d.loud=this.kind==='total'?1:.6}
+ set(v,now){if(this.kind==='total')return this.stampTo(v,now);this.want=v;if(now||this.v===null||calm.matches){this.build(String(v));this.v=v;return}if(!this.going)this.run()}
+ // 总分是刷在斜牌上的黑字，不翻片：数字快速滚过去，到位时一顿
+ stampTo(v,now){if(v===this.want)return;const a=this.v??v,b=this.box;this.want=this.v=v;cancelAnimationFrame(this.raf);b.dataset.n=String(v).length;if(now||calm.matches||a===v){b.textContent=v;return}
+  const t0=performance.now(),D=(180+min(260,abs(v-a)*9))/max(.05,L.rate),go=t=>{const k=min(1,max(0,(t-t0)/D));b.textContent=Math.round(a+(v-a)*(1-(1-k)**2));if(k<1){if(floor(k*6)!==this.tick){this.tick=floor(k*6);sound('flap',.7)}this.raf=requestAnimationFrame(go)}else{sound('slam',.45);play(b,[{scale:1.26},{scale:.95,offset:.5},{scale:1}],{duration:240,easing:'ease-out'})}};this.raf=requestAnimationFrame(go)}
+ build(s){this.drums=[...s].map(c=>new Drum(c));this.box.replaceChildren(...this.drums.map(d=>d.el));this.el.dataset.n=s.length;for(const d of this.drums)d.loud=.6}
  async run(){this.going=true
   while(this.v!==this.want){const to=this.want,up=to>this.v,s=String(to),n=max(s.length,String(this.v).length),old=String(this.v).padStart(n,' ')
    if(this.drums.length!==n)this.build(old)
-   const ms=(this.kind==='total'?104:120)/max(.05,L.rate)
+   const ms=120/max(.05,L.rate)
    await Promise.all(this.drums.map(async(d,i)=>{const t=s.padStart(n,' ')[i];if(d.c===t)return
     // 经过中间的数字一格格翻，最多四下
-    const a=d.c===' '?0:+d.c,b=t===' '?0:+t,k=min(this.kind==='total'?4:2,max(1,(up?b-a+10:a-b+10)%10||1));for(let j=1;j<=k;j++){const m=j===k?t:String(((up?b-(k-j):b+(k-j))%10+10)%10);await d.flip(m,ms)}}))
+    const a=d.c===' '?0:+d.c,b=t===' '?0:+t,k=min(2,max(1,(up?b-a+10:a-b+10)%10||1));for(let j=1;j<=k;j++){const m=j===k?t:String(((up?b-(k-j):b+(k-j))%10+10)%10);await d.flip(m,ms)}}))
    if(s.length!==n)this.build(s);this.v=to}
   this.going=false}
 }
@@ -116,7 +114,8 @@ L.effect=i=>{const d=document.querySelector('#hand .card:nth-child('+(i+1)+') .d
 L.tell=(o,full)=>{$('message').innerHTML='<span class="sum'+(o.gain<0?' bad':'')+'"><b>'+(o.gain<0?'−':'+')+abs(o.gain)+'</b>'+(o.stolen?'<span>夺 '+o.stolen+' 格</span>':'')+(o.lock?'<span>封锁对方</span>':'')+'<kbd>Shift 明细</kbd></span><span class="full">'+full+'</span>'}
 function mountRig(){
  const a=$('arena'),port=document.createElement('div');port.id='port';port.setAttribute('aria-hidden','true');a.prepend(port);port.innerHTML='<i class="sky"></i>';window.Harbor.mount(port);port.insertAdjacentHTML('beforeend','<i class="stamp s0"></i><i class="stamp s1"></i><i class="siege s0"></i><i class="siege s1"></i>')
- const rig=document.createElement('div');rig.id='rig5';rig.setAttribute('aria-hidden','true');rig.innerHTML='<i class="panel ally"></i><i class="panel rival"></i>';document.querySelector('main').before(rig)
+ const rig=document.createElement('div');rig.id='rig5';rig.setAttribute('aria-hidden','true');document.querySelector('main').before(rig)
+ const ui=document.createElement('div');ui.id='ui5';ui.setAttribute('aria-hidden','true');ui.innerHTML=['fade','name','wire'].map(k=>'<i class="'+k+' s0"></i><i class="'+k+' s1"></i>').join('')+'<i class="hd l"></i><i class="hd c"></i><i class="hd r"></i>';a.querySelector('header').before(ui)
  flaps=[0,1].map(p=>({total:new Flap('total',p,0),rows:[0,1,2,3].map(r=>new Flap('row',p,r))}));for(const f of flaps)rig.append(f.total.el,...f.rows.map(x=>x.el))
  let fresh=true
  const sync=()=>{if($('arena').querySelector('.card.dragging'))read(null);if(!document.body.hasAttribute('data-district')){fresh=true;return}
@@ -125,12 +124,16 @@ function mountRig(){
    ;[...$('rows'+p).children].slice(0,4).forEach((s,r)=>{const f=flaps[p].rows[r],n=parseInt(s.textContent)||0,pre=s.classList.contains('projected'),win=s.classList.contains('winning');if(!pre)f.set(n,fresh);if(!pre)f.el.classList.toggle('lead',win);f.el.classList.toggle('est',pre);f.tag.textContent=pre?'→ '+n:win?'+6':''});return est?null:v})
   fresh=false
   if(T[0]!==null&&T[1]!==null)for(const p of [0,1]){L.pressure[p]=max(0,min(1,(T[1-p]-T[p]-4)/16));window.Heroes?.press(p,L.pressure[p]);port.querySelector('.siege.s'+p).style.setProperty('--k',L.pressure[p])}
-  const m=($('round').textContent.match(/第\s*(\d+)\s*手/)||[])[1]??'–';const st=$('stampNo');if(st&&st.textContent!==m){st.textContent=m;st.parentNode.animate?.([{scale:1.35,rotate:'-9deg'},{scale:1,rotate:'-3deg'}],{duration:190,easing:'ease-in'})}
+  const m=($('round').textContent.match(/第\s*(\d+)\s*手/)||[])[1]??'–';const st=$('stampNo');if(st&&st.textContent!==m){st.textContent=m;st.parentNode.animate?.([{scale:1.35},{scale:1}],{duration:190,easing:'ease-in'})}
+  document.querySelectorAll('.meter .module').forEach(m=>{m.dataset.kit=m.querySelector('small')?.textContent??''})
   const ch=$('chapter5');if(ch)ch.textContent=$('round').textContent.replace(/[·\s]*第\s*\d+\s*手/,'').replace(/^.*第\s*(\d+)\s*章/,(_,n)=>'第'+'一二三四五'[n-1]+'章')
   const foe=/对手/.test($('turn').textContent);a.classList.toggle('foeTurn',foe)}
  const o=new MutationObserver(sync);for(const id of ['hero0','hero1','rows0','rows1','round','turn'])o.observe($(id),{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class']})
  $('round').insertAdjacentHTML('beforebegin','<div id="stamp5"><small>第</small><b id="stampNo">1</b><small>手</small></div>');document.querySelector('.brand h1').insertAdjacentHTML('afterend','<span id="chapter5"></span>')
  mountRead(a)
+ // 手牌每次重画后补短句，长名字缩一号
+ const brief=()=>{document.querySelectorAll('#hand .card').forEach(c=>{c.classList.toggle('long',c.querySelector('.name').textContent.length>4);const d=c.querySelector('.desc'),s=window.D5_SHORT[(c.querySelector('.portrait').className.match(/\bu(\d+)/)||[])[1]];if(s&&!c.querySelector('.brief')){const b=document.createElement('span');b.className='brief';for(const t of s){const e=document.createElement('span');e.textContent=t;b.append(e)}d.after(b)}})}
+ new MutationObserver(brief).observe($('hand'),{childList:true});brief()
  // 主将的视线：我方跟着指针，敌方看向自己刚盯上的格子
  a.addEventListener('pointermove',e=>{const b=a.getBoundingClientRect(),x=(e.clientX-b.x)/b.width,y=(e.clientY-b.y)/b.height;window.Heroes?.look(0,max(-.5,min(.28,(x-.52)*.75)),max(-.12,min(.24,(y-.28)*.4)))})
  addEventListener('pointerdown',()=>L.skip(),true);addEventListener('keydown',()=>L.skip(),true)
@@ -323,7 +326,7 @@ L.strike=({old,events,action,player:p,cards,score,face,skill,quick,audible})=>{
  if(!quick){const was=score(old).rows,fly=[];for(const o of [0,1]){if(before[o]===after[o])continue;for(let r=0;r<4;r++)if(was[o][r]!==events.rows[o][r]||(was[o][r]>was[1-o][r])!==(events.rows[o][r]>events.rows[1-o][r]))fly.push([o,r])}
   fly.forEach(([o,r],n)=>go(T+n*62,()=>{const a=flaps[o].rows[r].el,c=at(a),d=at(flaps[o].total.el);play(a,[{filter:'brightness(1.9)',scale:1.14},{filter:'none',scale:1}],{duration:260,easing:'ease-out'});brush(c,d,side(o),13,330,o?.16:-.16);sound('link',1+n*.1)}))
   if(fly.length)T+=fly.length*62+170
-  for(const o of [0,1]){const d=after[o]-before[o];if(d)go(T+40,()=>{const c=at(flaps[o].total.el);burst(c.x,c.y,46,side(o));figure(c.x+(o?-118:118),c.y-12,(d>0?'+':'−')+abs(d),side(o),true)})}}
+  for(const o of [0,1]){const d=after[o]-before[o];if(d)go(T+40,()=>{const c=at(flaps[o].total.el);burst(c.x,c.y,46,side(o));figure(c.x+(o?-20:20),c.y-62,(d>0?'+':'−')+abs(d),side(o),true)})}}
  go(T,()=>{held=null;for(const o of [0,1]){const a=before[o],b=after[o],t=total(o);if(a===b)continue
    t.textContent=b}
   for(const o of [0,1])[...$('rows'+o).children].forEach((s,r)=>{const w=events.rows[o][r]>events.rows[1-o][r];s.textContent=events.rows[o][r];s.classList.toggle('winning',w)})

@@ -1,5 +1,4 @@
 /* 05D 界面。坐标一律按 1920×1080 量，单位写 un（1un = 设计稿 1 像素），打包时换成随窗口缩放的长度。@D = html.d5 [data-district] */
-@font-face{font-family:D5Serif;src:url(FONT_SERIF) format("woff2");font-weight:900}
 @font-face{font-family:D5Digits;src:url(FONT_DIGITS) format("woff2")}
 @property --m0{syntax:"<percentage>";inherits:true;initial-value:57%}
 @property --m1{syntax:"<percentage>";inherits:true;initial-value:57%}
@@ -63,7 +62,7 @@ html.d5 body[data-district] #arena{--u:min(.5625vw,1vh);--p:calc(var(--u)/10.8);
 /* 没有 3D 时的平面立绘 */
 @D .hero .face{left:30un;top:96un;width:440un;height:486un;border:0;box-shadow:none;background:none;border-radius:0;z-index:-1;mask:linear-gradient(#000 82%,#0000)}@D #hero1 .face{left:1450un}@D .hero .face:before,@D .hero .face:after{display:none}
 @D .hero .face .portrait{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:0;box-shadow:none;background:var(--unit) var(--ux) var(--uy)/800% 600%!important}@D .hero .face .portrait:before,@D .hero .face .portrait:after{display:none}@D #hero1 .face .portrait{transform:scaleX(-1)}
-.solid0 #hero0 .face,.solid1 #hero1 .face{display:none!important}
+.wait0 #hero0 .face,.wait1 #hero1 .face,.solid0 #hero0 .face,.solid1 #hero1 .face{display:none!important}
 /* ---- 翻牌 ---- */
 @D .flap{position:absolute;--w:124un;--h:128un;width:var(--w);height:var(--h);left:492un;top:calc(128.5un + var(--r)*161un);background:var(--l-row-1) 0 0/100% 100%}
 @D .flap.k-row.rival{left:1304un}@D .flap[data-n="2"]{background-image:var(--l-row-2)}@D .flap[data-n="3"]{background-image:var(--l-row-3)}
@@ -181,5 +180,3 @@ html.d5 dialog{--gold:#d9b56c;--honey:#f5e5bf;--blue:#8cdbcf;--red:#ff9774;--tex
 @D .hero .ability{background:linear-gradient(#ffffff17,#fff0 10%),linear-gradient(#22343a,#10191d);border-color:#8a7348;box-shadow:inset 0 0 0 2un #0d171a,inset 0 0 0 3un #3e4c4b,0 3un 0 #0a1114}@D #hero0 .ability:not(.spent):not(.armed){box-shadow:inset 0 0 0 2un #0d171a,inset 0 0 0 3.5un #b99a62,0 3un 0 #0a1114,0 0 18un #ffc76240}@D .meter .module{background:linear-gradient(#ffffff14,#fff0 10%),linear-gradient(#1e2f34,#0f181c)}
 @media(prefers-reduced-motion:reduce){@D *{animation:none!important;transition:none!important}}
 
-@D #port .sky:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#1f8f86 0 38%,#c9481f 62% 100%);mix-blend-mode:color;opacity:.80}@D #port .sky:before{content:'';position:absolute;inset:0;z-index:1;background:radial-gradient(ellipse 46% 52% at 12% 26%,#2f9a8d55,#0000),radial-gradient(ellipse 46% 52% at 88% 26%,#e8581f66,#0000),linear-gradient(#0000 50%,#070b10e6 62%),linear-gradient(#05080c80,#05080c59);mix-blend-mode:normal}
-@D #port .sky{isolation:isolate}@D #port .stamp{opacity:0}@D #front5{background:linear-gradient(#0000 44%,#070b10cc 54%)}@D #port .siege{opacity:0!important}

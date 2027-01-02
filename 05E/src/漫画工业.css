@@ -1,0 +1,119 @@
+/* 05E 皮肤：漫画工业风。叠在 台面.css 上面，只改长相和位置，不改交互。坐标对着 素材/01B/Target.png */
+@font-face{font-family:D5Black;src:url(FONT_BLACK) format("woff2");font-weight:900}
+@font-face{font-family:D5Bold;src:url(FONT_BOLD) format("woff2")}
+html.d5{--serif:D5Black,"Noto Sans SC","Source Han Sans SC","Microsoft YaHei",sans-serif;--sans:D5Bold,"Noto Sans SC","Microsoft YaHei",sans-serif;--gold5:#e5af5a;--ink5:#0a0e13;--paper:#f7eedb;--bone:#f7eedb;--brass:#e5af5a;--brassD:#7d6234;--teal:#74dccf;--red:#ff7557}
+html.d5 body[data-district]{background:#080b10}
+@D .ally{--gem:#74dccf;--edge:#74dccf}@D .rival{--gem:#ff7557;--edge:#ff7557}
+/* 场景：港口左青右橙，中间和下半压黑，棋盘和手牌才是主角 */
+@D #port .sky{isolation:isolate}
+@D #port .sky:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#1f8f86 0 38%,#d04a20 62% 100%);mix-blend-mode:color;opacity:.84}
+@D #port .sky:before{content:'';position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,#0000 24%,#080b10b0 34%,#080b10d9 50%,#080b10b0 66%,#0000 76%),linear-gradient(#0000 40%,#080b10f5 60%),radial-gradient(ellipse 34% 46% at 13% 27%,#3fc2b26e,#0000),radial-gradient(ellipse 34% 46% at 87% 27%,#ff642a80,#0000),linear-gradient(#05080c59,#05080c40)}
+@D #port .stamp{opacity:0!important}@D #port .siege{opacity:0!important}@D #port:after{display:none}
+@D #front5{background:none}
+/* 受压：本方半边天光被对手的颜色往里挤一点，不盖人 */
+@D #port .siege.s0{opacity:calc(var(--k,0)*.4)!important;width:300un;height:600un;mask:linear-gradient(#000 60%,#0000)}@D #port .siege.s1{opacity:calc(var(--k,0)*.4)!important;left:1620un;width:300un;height:600un;mask:linear-gradient(#000 60%,#0000)}
+/* 分层底图 */
+#ui5,#ui5 i{position:absolute;left:0;top:0;pointer-events:none}#ui5{width:1920un;height:1080un;z-index:0;background:linear-gradient(#0000 840un,#080b10 890un)}body:not([data-district]) #ui5{display:none}
+#ui5 i{background:0 0/100% 100% no-repeat;transition:opacity .22s}
+#ui5 .fade{top:350un;width:560un;height:490un;background-image:var(--l-fade-0)}#ui5 .fade.s1{left:1360un;background-image:var(--l-fade-1)}
+#ui5 .name{top:570un;width:490un;height:290un;background-image:var(--l-name-0)}#ui5 .name.s1{left:1420un;width:500un;background-image:var(--l-name-1)}
+#ui5 .wire{top:850un;width:560un;height:60un;background-image:var(--l-wire-0)}#ui5 .wire.s1{left:1360un;background-image:var(--l-wire-1)}
+#ui5 .hd{height:95un}#ui5 .hd.l{width:470un;background-image:var(--l-head-l)}#ui5 .hd.c{left:660un;width:600un;background-image:var(--l-head-c)}#ui5 .hd.r{left:1560un;width:360un;background-image:var(--l-head-r)}
+.wide0 #ui5 :is(.s0,.l),.wide1 #ui5 :is(.s1,.r){opacity:0}
+/* 顶栏 */
+@D .brand{background:none;box-shadow:none;clip-path:none;height:80un;padding:0 0 0 107un}@D .brand>span[data-icon]{display:none}
+@D #portName{font-size:35un;letter-spacing:.02em}@D #chapter5{font-size:18un;color:var(--gold5);margin-left:34un}
+@D .turn{background:none;clip-path:none;left:660un;width:600un;height:82un}@D .turn:before,@D .turn:after{display:none}
+@D #turn,@D .foeTurn #turn{left:270un;top:7un;width:220un;font-size:39un;letter-spacing:0;color:var(--bone)}@D .foeTurn #turn{color:#ff9478}
+#stamp5{left:146un;top:0;width:110un;height:74un;rotate:0deg;background:none;box-shadow:none;color:#0a0e13;display:block}
+#stamp5 b{position:absolute;left:10un;width:80un;top:9un;text-align:center;font-size:60un;text-shadow:none}#stamp5 small{position:absolute;left:3un;top:46un;font-size:14un}#stamp5 small:last-child{left:74un;top:9un}
+@D nav{background:none;clip-path:none;height:74un;width:290un;justify-content:flex-start;gap:22un;padding-left:6un}@D nav>button svg{color:var(--gold5);width:34un;height:34un}@D nav button{font-size:22un;letter-spacing:0}
+@D #opts5{border-left:1px solid #e5af5a77!important;padding-left:72un!important;height:28un!important;background:var(--l-ic-tune) 22un 50%/30un 30un no-repeat!important}
+html.d5 #drop5.open{background:#0a0e13fa;border-color:var(--gold5)}html.d5 #drop5 button{background:#171d24}html.d5 #drop5 button:hover{background:#e5af5a;color:#0a0e13}html.d5 #drop5 button:hover svg{color:#0a0e13}
+/* 名牌与总分 */
+@D .heroName{left:212un;top:608un;width:220un;font-size:43un;line-height:56un;letter-spacing:0;text-shadow:none;white-space:nowrap}@D #hero1 .heroName{left:1488un}
+@D .hero .eyebrow{left:219un;top:668un;width:200un;font-size:20un;letter-spacing:.1em;color:var(--teal);text-shadow:none}@D #hero1 .eyebrow{left:1497un;color:var(--red)}
+@D .hero .styleMark{left:205un;top:600un;width:230un;height:105un}@D #hero1 .styleMark{left:1480un}
+@D main .hero .total{left:30un;top:607un;width:160un;height:110un}@D main #hero1 .total{left:1722un}
+@D .tally{left:45un;top:739un;width:398un;height:32un;font-size:28un;line-height:32un}@D #hero1 .tally{left:1469un}@D .tally>span{gap:18un}@D .tally>span:before{font-size:max(19un,12px);color:var(--bone)}
+/* 装置：图标 + 名字 + 充能格，左上角的小签写它在哪条路 */
+@D main .hero .meter{left:58un;top:798un;width:190un;height:44un;gap:22un 8un;align-content:flex-start;overflow:visible}@D main #hero1 .meter{left:1675un}
+@D .meter .module{flex:0 0 89un;height:44un;padding:0 4un 0 32un;gap:5un;border:0;border-radius:0;background:linear-gradient(#0e141a,#0e141a) 50%/calc(100% - 3un) calc(100% - 3un) no-repeat,#8a6d3b;clip-path:none}
+@D .meter .module.wide{flex-basis:186un}
+@D .meter .module small{font-size:max(18un,12px);color:var(--bone)}
+@D .meter .module:before{content:'上';left:-1un;top:-17un;bottom:auto;width:auto;height:18un!important;padding:0 5un;font:900 max(14un,10.5px)/18un var(--serif);writing-mode:horizontal-tb;border-radius:0;background:var(--gold5);color:#0a0e13;clip-path:polygon(0 0,calc(100% - 5un) 0,100% 100%,0 100%)}
+@D .meter .module:after{content:'';display:block;position:absolute;left:7un;top:50%;width:24un;height:31un;translate:0 -50%;inset-inline-end:auto;bottom:auto;transform:none;animation:none;box-shadow:none;border:0;opacity:1;background:conic-gradient(from 45deg,var(--gold5) 25%,#0000 0 50%,var(--gold5) 0 75%,#0000 0) 50%/13un 13un no-repeat}
+@D .meter .module[data-kit="雷矛"]:after{background:var(--l-ic-spear) 50%/100% 100%}@D .meter .module[data-kit="月刃"]:after{background:var(--l-ic-moon) 50%/100% 100%}@D .meter .module[data-kit="沙漏"]:after{background:var(--l-ic-glass) 50%/100% 100%}@D .meter .module[data-kit="花冠"]:after{background:var(--l-ic-crown) 50%/100% 100%}
+@D .meter .charge{width:42un;height:6un;gap:4un}@D .meter .charge i{border-color:#8a6d3b;background:#0a0e13}@D .meter .charge i.lit{background:#ffc45e;border-color:#ffe2a0}
+@D .meter .module.hot{background:#b07b2c}@D .meter .module.cold{background:#64281b}@D .meter .module.flowing{background:#1f6f68}
+@D .meter:has(.module~.module~.module){height:64un;gap:18un 8un;align-content:flex-start}@D .meter:has(.module~.module~.module) .module{flex:0 0 89un;height:26un;flex-direction:row;gap:5un;padding:0 5un}@D .meter:has(.module~.module~.module) .module:after{display:none}@D .meter:has(.module~.module~.module) .module small{font-size:max(15un,11px)}@D .meter:has(.module~.module~.module) .charge{width:24un;height:9un}@D .meter:has(.module~.module~.module) .module:before{writing-mode:horizontal-tb;width:auto;top:-15un;height:15un!important;font:900 max(12un,10px)/15un var(--serif);letter-spacing:0}
+/* 领袖技：可用、已激活、已施放三种样子 */
+@D .hero .ability{left:260un;top:796un;width:214un;height:48un;gap:8un;padding:0 4un 0 46un;border:0;border-radius:0;background:var(--l-ic-crest) 5un 50%/38un 40un no-repeat;box-shadow:none}@D #hero1 .ability{left:1478un;width:196un}
+@D .ability>*:not(div),@D .hero .ability:before,@D .hero .ability:after{display:none}@D .ability>div{gap:4un}@D .ability strong{font-size:22un;letter-spacing:0;white-space:nowrap}@D .ability small{font-size:max(15un,11px);color:var(--gold5)}
+@D .hero .ability.spent{opacity:1;filter:none}@D .hero .ability.spent>div{flex-direction:row;align-items:center;gap:14un}
+@D #hero0 .ability:not(.spent):not(.armed){background:var(--l-ic-crest) 5un 50%/38un 40un no-repeat,linear-gradient(#1a1a17,#0e1216) 50%/calc(100% - 4un) calc(100% - 4un) no-repeat,var(--gold5);box-shadow:0 0 16un #ffc45e66;animation:lead5 1.8s ease-in-out infinite}@keyframes lead5{50%{box-shadow:0 0 30un #ffc45ecc}}
+@D .hero .ability.armed{background:var(--l-ic-crest) -100un 0 no-repeat,repeating-linear-gradient(-55deg,#0a0e13 0 6un,#0000 6un 12un) 0 0/34un 100% no-repeat,linear-gradient(#f2c26c,#dca048);padding-left:42un;box-shadow:0 0 30un #ffc45e}
+/* 分数 */
+#rig5{z-index:2}@D #rig5 .panel{display:none}
+@D .flap{--w:90un;--h:90un;background:0 0/100% 100% no-repeat;left:505un;top:calc(142.5un + var(--r)*161un);background-image:var(--l-row-single)}@D .flap.k-row.rival{left:1325un}@D .flap[data-n="2"]{background-image:var(--l-row-double)}@D .flap[data-n="3"]{background-image:var(--l-row-single)}
+@D .flap.k-row.lead{--h:116un;background-image:var(--l-row-win1-0)}@D .flap.k-row.lead[data-n="2"]{background-image:var(--l-row-win-0)}@D .flap.k-row.rival.lead{background-image:var(--l-row-win1-1)}@D .flap.k-row.rival.lead[data-n="2"]{background-image:var(--l-row-win-1)}
+@D .drums{left:15un;top:15un;width:60un;height:60un;--d:60un;font-size:47un}@D .k-row[data-n="3"] .drums{font-size:35un}
+@D .flap.lead .drums{color:var(--teal)}@D .flap.rival.lead .drums{color:var(--red)}
+@D .drum .hi:after{height:1un;background:#0a0e1399}@D .drum .hi.fly{background:linear-gradient(#20272b,#2f363a)}@D .drum .lo.fly{background:linear-gradient(#1b2226,#11171b)}
+@D .flap em,html:not(.detail) .flap.k-row.est.lead em{left:10un;top:79un;width:66un;height:27un;background:none!important;color:#0a0e13;font:25un/27un var(--num);box-shadow:none}html:not(.detail) .flap.k-row.est.lead em{font-size:0}html:not(.detail) .flap.k-row.est.lead em:before{font:25un/27un var(--num);color:#0a0e13}
+@D .flap.est em{left:4un;top:82un;width:82un;height:32un;background:var(--gold5)!important;color:#0a0e13;font:24un/32un var(--num);box-shadow:0 0 0 2un #0a0e13}
+@D .flap.k-total,@D .flap.k-total.rival{--w:160un;--h:110un;left:30un;top:604un;background:none}@D .flap.k-total.rival{left:1724un}
+@D .k-total .drums,@D .flap.k-total .drums,@D .flap.k-total.rival .drums{left:0;top:0;width:160un;height:106un;display:block;text-align:center;font:88un/106un var(--num);color:#0a0e13}@D .k-total .drums[data-n="3"]{font-size:72un}
+@D .flap.k-total em{left:16un;top:-28un;width:128un;height:30un;background:#0a0e13;color:var(--bone);box-shadow:0 0 0 1.5un #7d6234;font:max(18un,12px)/30un var(--serif);display:none}html.d5.detail [data-district] .flap.k-total em{display:block}html.d5 [data-district] .flap.k-total em:empty{display:none}
+@D .flap.k-total.est em{display:block;left:22un;top:-37un;width:116un;height:40un;background:var(--gold5)!important;color:#0a0e13;box-shadow:0 0 0 2.5un #0a0e13;font:32un/40un var(--num)}
+@D .sideScores{left:-90un;width:90un;top:17un}@D #rows1{left:730un}
+/* 棋盘 */
+@D .table:before{left:-35un;top:-30un;width:780un;height:740un;background:var(--l-board-frame) 0 0/100% 100%;z-index:1}
+@D .board:after{content:'';display:block;position:absolute;left:10un;top:17un;width:690un;height:644un;background:#0a0e13;z-index:-1}@D .board{z-index:0}
+@D #chart{left:5un;top:12un;width:700un;height:654un;background:none}
+@D #field{left:10un;top:17un;width:690un;grid-template:repeat(4,161un)/repeat(5,138un);z-index:2}@D #field .cell{width:138un}
+@D #field .cell.mana>b{bottom:22un;font-size:27un}
+@D #field .no{display:none}
+@D #field .unit{inset:auto;left:-7un;top:-9.5un;width:152un;height:180un;border-radius:0;background:var(--l-unit-back-0) 0 0/100% 100%;box-shadow:none}@D #field .unit.rival{background-image:var(--l-unit-back-1)}
+@D #field .unit:before{content:'';display:block;inset:0;width:auto;height:auto;background:var(--l-unit-front-0) 0 0/100% 100%;box-shadow:none;border-radius:0;z-index:2}@D #field .unit.rival:before{background-image:var(--l-unit-front-1)}
+@D #field .unit .portrait{inset:auto;left:18un;top:21.5un;width:116un;height:137un;border-radius:0;filter:none;clip-path:polygon(7% 0,93% 0,100% 6%,100% 94%,93% 100%,7% 100%,0 94%,0 6%)}@D #field .unit .portrait:after{display:none}
+@D #field .unit .power,@D #field .unit.rival .power{left:10un;right:auto;bottom:auto;top:125un;width:54un;min-width:0;height:46un;padding:0;font:36un/46un var(--num);letter-spacing:0;color:#0a0e13;background:none;box-shadow:none;text-shadow:none}@D #field .unit.rival .power{left:88un}
+@D #field .unitName{left:13un;right:13un;top:16un;background:#0a0e13e6;border-radius:0;font-size:max(17un,12px)}
+@D #field .ghost{translate:0 -6un;scale:1.05;box-shadow:none;filter:drop-shadow(0 0 2un #ffd98a) drop-shadow(0 0 12un #ffc45eb0) drop-shadow(0 12un 8un #000a)}
+@D #field .change{right:16un;bottom:26un;width:34un;height:34un;border-radius:0;background:var(--teal);clip-path:none;box-shadow:0 0 0 2un #0a0e13}@D #field .rival .change{right:auto;left:16un}@D #field .change:before{background:#0a0e13}@D #field .change.neg{background:#0a0e13;box-shadow:0 0 0 2un var(--teal)}@D #field .change.neg:before{background:var(--teal)}
+@D .tie.over{right:-8un;top:77un;width:16un;height:5un}@D .tie.down{bottom:-8un;left:66.5un;width:5un;height:16un}@D #field .tie{background:#74dccf}@D #field .tie.r{background:#ff7557}
+@D #field .cell.playable:after{inset:7un;border-width:3un;border-color:#8ff5e8;opacity:.75;background:radial-gradient(#74dccf00 30%,#74dccf55)}
+@D #field .cell.taken:not(.focused):after{inset:8un;right:8un;bottom:8un;border-color:#8ff5e8;background:#1c7d7466}@D #field .cell.taken.contest:not(.focused):after{background:repeating-linear-gradient(-55deg,#0f5f5a 0 12un,#0c4f4c 12un 24un);border:3un solid #8ff5e8;font-size:50un;color:#fff;text-shadow:0 3un 0 #0a0e13}
+@D #field .cell.sealed:after{inset:7un;background:repeating-linear-gradient(-55deg,#05070ab0 0 9un,#05070a59 9un 18un)}
+/* 提示条 */
+@D .ribbon{top:754un}@D #message{background:#0a0e13f7;border:1.5un solid #8a6d3b;border-radius:0;clip-path:polygon(10un 0,100% 0,calc(100% - 10un) 100%,0 100%);padding:0 30un;color:var(--bone)}@D #message:has(.sum){border-color:var(--gold5);box-shadow:none}@D #message .sum b{color:var(--teal)}@D #message .sum.bad b{color:var(--red)}
+@D #toast{background:var(--gold5);box-shadow:0 0 0 3un #0a0e13,0 8un 18un #000a;border-radius:0}
+/* 手牌：黑金卡框 */
+@D #hand{top:792un;height:278un;gap:4un;align-items:flex-start}
+@D #hand .card{width:235un;height:278un;background:none;border-radius:0;box-shadow:none;transition:transform .17s cubic-bezier(.2,.9,.3,1),filter .17s}
+@D #hand .inside{overflow:visible;border-radius:0}@D #hand .inside:after{content:'';display:block;position:absolute;inset:0;width:auto;height:auto;background:var(--l-card-frame) 0 0/100% 100%;z-index:1;border:0;box-shadow:none;transform:none;opacity:1;animation:none;pointer-events:none}
+@D #hand .portrait{inset:auto;left:10un;top:10un;width:215un;height:155un;background:var(--card) var(--ux) var(--uy)/800% 1109.7%!important}@D #hand .portrait:after{display:none}
+@D #hand .power{left:6un;top:7un;width:52un;height:52un;background:none;clip-path:none;color:#0a0e13;font:41un/52un var(--num);text-shadow:none}@D #hand .power:before{display:none}
+@D #hand .name{left:42un;right:58un;bottom:auto;top:165un;height:44un;text-align:center;font-size:26un;line-height:44un;color:#14100a;z-index:2}@D #hand .long .name{font-size:23un}
+@D #hand .pattern{right:3un;bottom:-45un;width:42un;height:41un;padding:3un;border:0;background:#0a0e13;gap:2.5un}@D #hand .pattern i{background:#323b44}@D #hand .pattern .to,@D #read5 .pattern .to{background:var(--teal)}@D #hand .pattern .from,@D #read5 .pattern .from{background:var(--gold5)}
+@D #hand .card .desc{display:flex;flex-direction:column;justify-content:center;position:absolute;left:11un;right:11un;top:208un;bottom:10un;width:auto;height:auto;margin:0;padding:0;background:none;border:0;z-index:2;text-align:center;font:max(20un,13px)/1.2 var(--sans);letter-spacing:0;color:var(--bone);text-shadow:none;overflow:hidden;transform:none;-webkit-line-clamp:none}@D #hand .desc>span{display:block;white-space:nowrap}@D #hand .card:has(.brief) .desc{display:none}@D #hand .brief{position:absolute;left:8un;right:8un;top:208un;bottom:10un;display:flex;flex-direction:column;justify-content:center;text-align:center;font:max(20un,13px)/1.2 var(--sans);color:var(--bone);z-index:2;white-space:nowrap}@D #hand .desc:not(:has(span)){font-size:max(17un,12px);line-height:1.13;text-align:center;text-wrap:balance;padding:0 2un}
+@D #hand .rank,@D #read5 .rank{border-radius:0;color:var(--gold5);background:#0a0e13;box-shadow:inset 0 0 0 1.5un var(--gold5)}@D #hand .rank{right:5un;top:5un;padding:3un 8un;font-size:max(15un,11px)}@D #hand .rank2,@D #hand .rank3,@D #read5 .rank2,@D #read5 .rank3{background:var(--gold5);color:#0a0e13}@D #hand .rank0,@D #read5 .rank0{display:none}
+@D #hand .cupRole{left:5un;bottom:8un;background:#0a0e13;color:var(--teal);padding:2un 7un;border-radius:0}
+@D #arena:not(.dragging) #hand .card:is(:hover,:focus-visible){transform:translateY(-8un)}
+@D #hand .card.selected,@D #arena:not(.dragging) #hand .card.selected{transform:translateY(-16un);box-shadow:none;filter:drop-shadow(0 0 2un #fff3cf) drop-shadow(0 0 14un #ffc45e)}
+@D #hand:has(.selected) .card:not(.selected,:hover){filter:brightness(.6)}@D #arena.foeTurn #hand .card{filter:brightness(.55) saturate(.6)}
+@D .carried{border-radius:0;background:#0a0e13;border-color:#e5af5a;color:#f7eedb}@D .carried .pattern .to{background:#74dccf}@D .carried .pattern .from{background:#e5af5a}
+/* 悬停大图 */
+@D #read5{background:#0a0e13;border-radius:0;box-shadow:0 0 0 3un #0a0e13,0 0 0 6un var(--gold5),0 0 0 8un #0a0e13,0 24un 50un #000d}@D #read5 .portrait{border-radius:0}
+@D #read5 .power{left:0;top:0;width:82un;height:72un;padding-right:12un;background:var(--gold5);color:#0a0e13;font:56un/72un var(--num);text-shadow:none;clip-path:polygon(0 0,100% 0,82% 100%,0 100%)!important}
+@D #read5 .txt{border-top:0;padding:0 0 16un}@D #read5 .hd{background:var(--gold5);color:#14100a;padding:7un 12un;margin:0}@D #read5 .hd b{font-size:31un}@D #read5 .desc{padding:13un 16un 0;color:var(--bone)}@D #read5 .pattern{border:0}
+/* 两角 */
+@D #library{left:162un;top:880un;width:260un;height:166un;gap:0;font-size:21un;letter-spacing:.02em}@D #library .deckback{width:152un;height:166un;padding:0;margin-right:2un;rotate:0deg;border-radius:0;background:var(--l-deck) 0 0/100% 100%;box-shadow:none}@D #library .deckback>svg{display:none}@D #library .deckback b{right:auto;bottom:auto;left:100un;top:107un;width:44un;height:44un;background:none;box-shadow:none;rotate:0deg;font-size:25un;color:var(--bone)}
+@D #commands{left:1528un;top:901un;width:298un;gap:8un}@D #commands button,@D #commands .gold{position:relative;height:60un;border-radius:0;background:var(--l-btn) 0 0/100% 100%;box-shadow:none;font-size:22un;letter-spacing:.02em;padding:0 0 0 24un;text-shadow:none;color:var(--bone)}@D #commands button svg{position:absolute;left:58un;color:var(--gold5);width:26un;height:26un}@D #commands button:hover{filter:brightness(1.5)}
+@D #commands [data-ui=trInfo]:before{content:'';position:absolute;left:46un;top:6un;width:50un;height:48un;background:var(--l-ic-star) 0 0/100% 100%}@D #commands:has(button~button~button){gap:0}@D #commands:has(button~button~button) button{height:54un}
+/* 领袖技名牌 */
+.cutin b{color:#f7eedb;letter-spacing:0;transform:skewX(-8deg);text-shadow:0 0 4un #0a0e13,6un 6un 0 #0f6d66,0 0 40un #5fe0cc88}.cutin.r b{text-shadow:0 0 4un #0a0e13,6un 6un 0 #9c3219,0 0 40un #ff735088}.cutin small,.cutin.r small{background:var(--gold5);color:#0a0e13;box-shadow:none;clip-path:polygon(10un 0,100% 0,calc(100% - 10un) 100%,0 100%)}
+html.d5 dialog{--gold:#e5af5a;--honey:#f7eedb;--blue:#74dccf;--red:#ff7557;background:#0c1116fa;border:2px solid #e5af5a;border-radius:0}
+#lab5{z-index:40}html.d5 #lab5.open{background:#0a0e13fa}
+/* 没有 3D 时的平面立绘 */
+@D .hero .face .u2{background:var(--b2) 50% 100%/112% auto no-repeat!important}

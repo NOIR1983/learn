@@ -143,23 +143,25 @@ const bytes=async s=>new Response(new Blob([Uint8Array.from(atob(s),c=>c.charCod
 const loader=()=>{const l=new GLTFLoader();l.setMeshoptDecoder(MeshoptDecoder);return l}
 const open=async f=>loader().parseAsync(window.D5_GLB?.[f]?await bytes(window.D5_GLB[f]):await(await fetch('模型/'+f)).arrayBuffer(),'')
 const $port=()=>document.getElementById('port')
-const INK=new T.ShaderMaterial({depthTest:false,depthWrite:false,transparent:true,blending:T.NoBlending,uniforms:{C:{value:null},D:{value:null},R:{value:new T.Vector2()},k:{value:1},ring:{value:new T.Color()},nf:{value:new T.Vector2()},o:{value:new T.Vector2()},...Object.fromEntries(Object.keys(INKDEF).map(k=>['i_'+k,{value:0}]))},
-vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`varying vec2 u;uniform sampler2D C,D;uniform vec2 R,nf,o;uniform float k,i_edge,i_ring,i_dots,i_pitch,i_flat,i_inner,i_grain;uniform vec3 ring;
+const INK=new T.ShaderMaterial({depthTest:false,depthWrite:false,transparent:true,blending:T.NoBlending,uniforms:{C:{value:null},D:{value:null},R:{value:new T.Vector2()},k:{value:1},ring:{value:new T.Color()},nf:{value:new T.Vector2()},o:{value:new T.Vector2()},face:{value:new T.Vector3()},...Object.fromEntries(Object.keys(INKDEF).map(k=>['i_'+k,{value:0}]))},
+vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`varying vec2 u;uniform sampler2D C,D;uniform vec2 R,nf,o;uniform float k,i_edge,i_ring,i_dots,i_pitch,i_flat,i_inner,i_grain;uniform vec3 ring,face;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 x){vec2 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float z(vec2 p){float d=texture2D(D,p).r;return nf.x*nf.y/(nf.y-d*(nf.y-nf.x));}
 float L(vec2 p){vec4 c=texture2D(C,p);return pow(dot(c.rgb,vec3(.3,.59,.11)),.4545);}
 void main(){vec2 P=u*R/k,px=k/R;vec4 c=texture2D(C,u);float w1=i_edge*(.85+.35*n(P*.035)),w2=w1+i_ring,a1=c.a,a2=c.a;
  for(int i=0;i<28;i++){float a=float(i)*.22440;vec2 d=vec2(cos(a),sin(a));a1=max(a1,texture2D(C,u+d*w1*px).a);a1=max(a1,texture2D(C,u+d*w1*.5*px).a);a2=max(a2,texture2D(C,u+d*w2*px).a);}
  vec3 col=pow(max(c.rgb,0.),vec3(.4545));float l=dot(col,vec3(.3,.59,.11));
- float g=i_grain*((n(P*.45)-.5)*.16+(n(P*vec2(.10,.7))-.5)*.10)*smoothstep(.22,.42,l);float q=l+g;
- float s=smoothstep(.0,.02,q-.20)*.30+smoothstep(.0,.03,q-.40)*.32+smoothstep(0.,.03,q-.66)*.38;vec3 hue=col/max(l,.02);vec3 flat_=hue*mix(l,mix(.05,.93,s),i_flat);
- vec2 m=(P-o)*mat2(.7071,-.7071,.7071,.7071)/i_pitch,f=fract(m)-.5;float tone=smoothstep(.84,.42,l)*smoothstep(.20,.34,l);float dots=smoothstep(.07,-.07,length(f)-.34*sqrt(tone))*step(.01,tone);flat_*=1.-i_dots*dots;
+ // 脸：阴影放轻，不打网点、不起颗粒，网点只留在衣料上
+ vec2 fd=(P-face.xy)/vec2(face.z*.86,face.z);float F=face.z>0.?smoothstep(1.15,.85,length(fd)):0.;col=mix(col,col*pow(max(l,.02),-.22),F);l=dot(col,vec3(.3,.59,.11));
+ float g=(1.-F)*i_grain*((n(P*.45)-.5)*.16+(n(P*vec2(.10,.7))-.5)*.10)*smoothstep(.22,.42,l);float q=l+g;
+ float s=smoothstep(.0,.02,q-.20)*.30+smoothstep(.0,.03,q-.40)*.32+smoothstep(0.,.03,q-.66)*.38;vec3 hue=col/max(l,.02);vec3 flat_=hue*mix(l,mix(.05,.93,s),i_flat*(1.-.75*F));
+ vec2 m=(P-o)*mat2(.7071,-.7071,.7071,.7071)/i_pitch,f=fract(m)-.5;float tone=smoothstep(.84,.42,l)*smoothstep(.20,.34,l);float dots=smoothstep(.07,-.07,length(f)-.34*sqrt(tone))*step(.01,tone);flat_*=1.-i_dots*dots*(1.-.92*F);
  float e=0.,ec=0.,z0=z(u),in_=1.;for(int i=0;i<8;i++){float a=float(i)*.7854;in_=min(in_,texture2D(C,u+vec2(cos(a),sin(a))*px*4.5).a);}for(int i=0;i<4;i++){float a=float(i)*.7854;vec2 d=vec2(cos(a),sin(a))*px*1.5;float za=z(u+d),zb=z(u-d);e=max(e,abs(za+zb-2.*z0));ec=max(ec,abs(L(u+d)-L(u-d)));}
  float line=max(smoothstep(.014,.030,e),smoothstep(.20,.34,ec)*.75)*i_inner*smoothstep(.2,.9,in_);flat_=mix(flat_,vec3(.035,.035,.05),line);
  vec3 K=vec3(.028,.035,.05);vec3 body=mix(K,flat_,smoothstep(.45,.95,c.a));float A=max(a1,a2*.95);vec3 O=mix(ring,body,smoothstep(.35,.65,a1));
  gl_FragColor=vec4(O*A,A);}`})
 const QUAD=new T.Scene(),QC=new T.OrthographicCamera(-1,1,1,-1,0,1);{const q=new T.Mesh(new T.PlaneGeometry(2,2),INK);q.frustumCulled=false;QUAD.add(q)}
-let RT
+let RT;const HV=new T.Vector3()
 async function boot(){
  const L=window.Look,arena=document.querySelector('#arena'),html=document.documentElement;if(!window.D5_HEROES)return
  const c=document.createElement('canvas');c.id='heroes';$port().after(c);window.Harbor?.front?.(c)
@@ -169,11 +171,11 @@ async function boot(){
   const b=new T.DirectionalLight(RIM[p],3);b.position.set(p?2.4:-2.4,2.2,-2.6);s.add(k,k.target,b,new T.HemisphereLight(0xa9c4cc,0x3a2a22,1.1));return s})
  const cam=new T.PerspectiveCamera(20,1,.1,40),now=[null,null],who=[-1,-1],cache={},over=[null,null],wide=[0,0],far=[0,0];let tier=0,slow=0,last=performance.now(),W=0,H=0,n=0,still=0
  const size=()=>{const b=arena.getBoundingClientRect();W=b.width;H=b.height;r.setPixelRatio([min(devicePixelRatio,1.75),1,.66][tier]);r.setSize(W,H,false)}
- const put=(p,g,cfg)=>{if(now[p])scene[p].remove(now[p].root);const h=new Hero(g,cfg,p);now[p]=h;h.goal=L.pressure?.[p]??0;scene[p].add(h.root);still=0;html.classList.add('solid'+p);return h}
- const cast=p=>{const i=+(document.querySelector('#hero'+p)?.dataset.leader??-1),wild=document.querySelector('#hero'+p+' .face .portrait')?.dataset.face,id=+wild>2?-1:i;if(id===who[p]||over[p])return;who[p]=id;if(now[p]){scene[p].remove(now[p].root);now[p]=null}html.classList.remove('solid'+p);const cfg=window.D5_HEROES[id];if(!cfg)return
-  ;(cache[cfg.file]??=open(cfg.file)).then(g=>{if(who[p]===id&&!over[p])put(p,g,cfg)}).catch(e=>console.error('主将模型没有加载到：'+cfg.file,e))}
+ const put=(p,g,cfg)=>{if(now[p])scene[p].remove(now[p].root);const h=new Hero(g,cfg,p);now[p]=h;h.goal=L.pressure?.[p]??0;scene[p].add(h.root);still=0;html.classList.add('solid'+p);html.classList.remove('wait'+p);return h}
+ const cast=p=>{const i=+(document.querySelector('#hero'+p)?.dataset.leader??-1),wild=document.querySelector('#hero'+p+' .face .portrait')?.dataset.face,id=+wild>2?-1:i;if(id===who[p]||over[p])return;who[p]=id;if(now[p]){scene[p].remove(now[p].root);now[p]=null}html.classList.remove('solid'+p);const cfg=window.D5_HEROES[id];html.classList.toggle('wait'+p,!!cfg);if(!cfg)return
+  ;(cache[cfg.file]??=open(cfg.file)).then(g=>{if(who[p]===id&&!over[p])put(p,g,cfg)}).catch(e=>{if(who[p]===id)html.classList.remove('wait'+p);console.error('主将模型没有加载到：'+cfg.file,e)})}
  function frame(t){requestAnimationFrame(frame);const real=t-last;if(document.hidden||!document.body.hasAttribute('data-district')){last=t;return}
-  if(n++%12===0){cast(0);cast(1);if(abs(arena.clientWidth-W)>1||abs(arena.clientHeight-H)>1){size();still=0}}
+  if(n++%3===0){cast(0);cast(1);if(abs(arena.clientWidth-W)>1||abs(arena.clientHeight-H)>1){size();still=0}}
   if(calm.matches&&still>40)return;still++
   // 机器吃力就先降清晰度，再关阴影，不拖慢出牌
   if(real>34)slow++;else slow=max(0,slow-.5);if(slow>40&&tier<2){tier++;slow=0;size();if(tier===2){r.shadowMap.enabled=false;scene.forEach(s=>s.traverse(o=>{for(const m of [o.material].flat())if(m)m.needsUpdate=true}))}}
@@ -185,7 +187,7 @@ async function boot(){
    cam.aspect=view/H;cam.position.set(0,1.25,d);cam.lookAt(0,1.25,0);cam.updateProjectionMatrix();const sx=2*(cx/960)-1,wy=1.86,y0=540-(wy-1.25)*px,m=cam.projectionMatrix.elements;m[8]-=p?-sx:sx;m[9]-=-(top-y0)/540;cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()
    r.setViewport(vx,0,view,H);r.setScissor(vx,0,view,H);{const q=r.getPixelRatio(),w=Math.round(view*q),hh=Math.round(H*q);if(!RT||RT.width!==w||RT.height!==hh){RT?.dispose();RT=new T.WebGLRenderTarget(w,hh,{samples:4,type:T.HalfFloatType});RT.depthTexture=new T.DepthTexture(w,hh)}
      r.setRenderTarget(RT);r.clear();r.render(scene[p],cam);r.setRenderTarget(null);const U=INK.uniforms,inkw=.55+.45*Math.min(1,Math.max(0,1-h.wide)); // 领袖技拉远时墨线跟着变细
-     U.C.value=RT.texture;for(const q in INKDEF)U['i_'+q].value=C[q]*(q==='edge'||q==='ring'?inkw:1);U.D.value=RT.depthTexture;U.R.value.set(w,hh);U.k.value=hh/1080;U.nf.value.set(cam.near,cam.far);U.ring.value.set(...(p?[1,.60,.27]:[.42,.91,.83]));U.o.value.set(cx,1080-top);r.render(QUAD,QC)}}
+     U.C.value=RT.texture;for(const q in INKDEF)U['i_'+q].value=C[q]*(q==='edge'||q==='ring'?inkw:1);U.D.value=RT.depthTexture;U.R.value.set(w,hh);U.k.value=hh/1080;U.nf.value.set(cam.near,cam.far);U.ring.value.set(...(p?[1,.60,.27]:[.42,.91,.83]));U.o.value.set(cx,1080-top);const hb=h.bone.head;if(hb){const v=HV.setFromMatrixPosition(hb.matrixWorld),z=d/(d-v.z);U.face.value.set((p?960-cx:cx)+v.x*px*z,1080-top-(1.86-v.y-.09)*px*z,.135*px*z)}else U.face.value.z=0;r.render(QUAD,QC)}}
  }
  size();requestAnimationFrame(frame)
  window.Heroes={
